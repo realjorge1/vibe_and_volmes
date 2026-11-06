@@ -30,8 +30,12 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files — NEVER commit a real key (see constants/aiConfig.ts: keys
+# come from app config `extra` or env, and the LLM key lives on the backend)
+.env
+.env.*
+!.env.example
+*.keystore
 
 # typescript
 *.tsbuildinfo
@@ -43,10 +47,13 @@ app-example
 /android
 .photo-cache/
 
-# beat engine tools + review renders, people-photo generation work files
-scripts/beats/.tools/
-scripts/beats/.review/
-scripts/photos/people/.raw/
+# downloaded script toolchains (beat engine soundfonts/binaries, etc.),
+# review renders, people-photo generation work files
+scripts/*/.tools/
+scripts/*/.review/
+scripts/*/.raw/
+scripts/*/*/.tools/
+scripts/*/*/.raw/
 __pycache__/
 
 # native module build output
@@ -55,3 +62,11 @@ modules/*/android/.gradle/
 
 # playtest bot output
 scripts/playtest/out/
+
+# content review queue working output (batches themselves ARE tracked)
+scripts/content/out/
+
+# editor / tooling local state
+.vscode/.react/
+.claude/settings.local.json
+.claude/scheduled_tasks.*
