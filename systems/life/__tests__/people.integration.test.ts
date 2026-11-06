@@ -27,6 +27,28 @@ function withRandom<T>(value: number, fn: () => T): T {
   }
 }
 
+/**
+ * Varied but repeatable randomness, so a test that samples the event slate
+ * asserts the same thing on every run (the engine draws from `Math.random`;
+ * the playtest bot seeds it the same way).
+ */
+function withSeededRandom<T>(seed: number, fn: () => T): T {
+  const original = Math.random;
+  let s = seed >>> 0;
+  Math.random = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  try {
+    return fn();
+  } finally {
+    Math.random = original;
+  }
+}
+
 function start(archetype: PlayerArchetype = 'rich-kid'): void {
   resetFakeDb();
   if (usePlayerStore.getState().player) retireCareer();
@@ -172,10 +194,13 @@ test('events mention the artist\'s people by name', () => {
   // And through the real slate: with only people events in play, whatever
   // is slated names somebody real.
   const ctx: EventContext = { ...buildEventContext(), controversyActive: true, hasReleasedTrack: true };
-  const slate: GameEvent[] = [];
-  for (let i = 0; i < 40; i++) {
-    slate.push(...generateWeekEvents(ctx).filter((e) => e.id.startsWith('people-')));
-  }
+  const slate: GameEvent[] = withSeededRandom(7, () => {
+    const out: GameEvent[] = [];
+    for (let i = 0; i < 40; i++) {
+      out.push(...generateWeekEvents(ctx).filter((e) => e.id.startsWith('people-')));
+    }
+    return out;
+  });
   assert.ok(slate.length > 0, 'people events get slated');
   for (const e of slate) {
     const text = JSON.stringify(e);
