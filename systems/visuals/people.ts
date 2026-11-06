@@ -1,5 +1,6 @@
 import { PEOPLE, type PeoplePhoto } from '../../data/photos/peoplePack';
 import { hashOf } from './photoIndex';
+import { isReservedFace } from './artist';
 
 /**
  * The people pack, indexed for the drama layer: faces for accounts and DM
@@ -22,12 +23,19 @@ export function peopleByKey(key: string | null | undefined): PeoplePhoto | null 
   return key ? (BY_KEY.get(key) ?? null) : null;
 }
 
-/** A face for someone: matching gender, everyday look (or a glam one for admirers). */
+/**
+ * A face for someone: matching gender, everyday look (or a glam one for
+ * admirers). Never the artist's own face (or their famous parent's): the
+ * crowd can't wear it.
+ */
 export function faceFor(seed: string, gender?: Gender, admirer = false): PeoplePhoto | null {
   const pool = SELFIES.filter((p) => (!gender || p.gender === gender) && (admirer ? p.admirer : !p.admirer));
-  if (pool.length > 0) return pickOf(pool, `face:${seed}`);
   // Any face of the right gender beats none.
-  return pickOf(SELFIES.filter((p) => !gender || p.gender === gender), `face:${seed}`);
+  const list = pool.length > 0 ? pool : SELFIES.filter((p) => !gender || p.gender === gender);
+  // Re-draw only the accounts that landed on a reserved face, so everyone else keeps theirs.
+  let pick = pickOf(list, `face:${seed}`);
+  for (let i = 1; pick && isReservedFace(pick.key) && i < 12; i++) pick = pickOf(list, `face:${seed}:${i}`);
+  return pick && !isReservedFace(pick.key) ? pick : null;
 }
 
 /** A reaction face for a meme. */

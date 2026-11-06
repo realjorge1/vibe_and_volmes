@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Player, PlayerStats, CreatePlayerData, MusicGenre } from '../types/player';
+import type { Player, PlayerSelfie, PlayerStats, CreatePlayerData, MusicGenre } from '../types/player';
 import { getArchetype, buildStartingStats } from '../data/archetypes';
 import { applyStatDelta } from '../utils/statHelpers';
 import { clamp } from '../utils/random';
@@ -15,6 +15,8 @@ interface PlayerStore {
   updateStats: (changes: Array<{ stat: keyof PlayerStats; delta: number }>) => void;
   setStatDirect: (stat: keyof PlayerStats, value: number) => void;
   addMoney: (amount: number) => void;
+  /** The artist's face: a synthetic portrait and/or the player's own photo (systems/look). */
+  setLook: (patch: { portraitId?: string; selfie?: PlayerSelfie | null }) => void;
   save: () => void;
   reset: () => void;
 }
@@ -38,6 +40,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       week: 1,
       createdAt: Date.now(),
       startAge: Math.max(MIN_START_AGE, Math.round(data.startAge)),
+      ...(data.portraitId ? { portraitId: data.portraitId } : {}),
     };
     set({ player });
     saveData('player', player);
@@ -70,6 +73,13 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     const { player } = get();
     if (!player) return;
     set({ player: { ...player, money: Math.max(0, player.money + amount) } });
+  },
+
+  setLook(patch) {
+    const { player } = get();
+    if (!player) return;
+    set({ player: { ...player, ...patch } });
+    saveData('player', get().player);
   },
 
   save() {

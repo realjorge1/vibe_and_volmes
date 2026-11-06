@@ -2,6 +2,8 @@ import type { Moment, PostMeme, PostPoll, Take } from '../../types/drama';
 import type { AccountType, PostSentiment } from '../../types/social';
 import type { Gender } from '../../types/player';
 import { MEMES, POLLS, TAKES, THIRST, type TopicKind } from '../../data/drama/takes';
+import { FIT_TAKES, KIND_ERA_LINES, NEW_LOOK_POLLS, NEW_LOOK_TAKES, NEW_LOOK_THIRST } from '../../data/drama/lookTakes';
+import { hasNegative } from '../social/protect';
 import type { CrowdGender, CrowdVibe } from './crowd';
 import { admirerGender } from './crowd';
 
@@ -41,6 +43,30 @@ export interface DiscourseInput {
   moments: readonly Moment[];
   rival: DiscourseRival | null;
   partnerName: string | null;
+  /** The artist's look (systems/look): their era look, what they wear. */
+  look?: DiscourseLook;
+}
+
+/**
+ * How the artist looks right now, as the internet sees it. A new era look
+ * gets talked about for a few weeks; what they wear gets named.
+ */
+export interface DiscourseLook {
+  /** The era look, lowercase ("western"); null outside an era. */
+  label: string | null;
+  /** The era's name. */
+  era: string | null;
+  /** A new era look dropped in the last few weeks. */
+  fresh: boolean;
+  /** What they wear, worth naming ("a velvet couture gown"), or null. */
+  fit: string | null;
+  /**
+   * The portrait is a real photo of the player: the internet only says kind
+   * things about the new era, never anything about how they look.
+   */
+  realFace: boolean;
+  /** The era look's photo key fan pages may post (a synthetic face only; null otherwise). */
+  photo?: string | null;
 }
 
 export interface Topic {
@@ -171,8 +197,29 @@ export function topicsFor(input: DiscourseInput): Topic[] {
     topics.push({ kind: 'romance', weight: 0.6 + r, takes: { love: 2, banter: 2, shade: 1, hate: 1 } });
   }
 
-  // Looks: a little thirst, never the whole feed.
-  topics.push({ kind: 'looks', weight: 0.35 + 1.1 * r, takes: { thirst: 1 } });
+  const look = input.look;
+  if (look?.realFace) {
+    // A real photo of the player: a new era gets kind words, and their looks are never the topic.
+    if (look.fresh && look.era) topics.push({ kind: 'looks', weight: 1 + r, takes: { wholesome: 1 } });
+  } else if (look?.fresh && look.label) {
+    // A new era look: everyone has an opinion for a few weeks.
+    topics.push({
+      kind: 'looks',
+      weight: 2.2 + 1.6 * r,
+      takes: {
+        love: (3 + 2 * r) * (1 + 0.5 * tilt),
+        hate: (1 + 1.6 * r) * (1 - 0.5 * tilt),
+        banter: 2,
+        thirst: 0.6 + r,
+        wholesome: 0.6,
+        poll: 0.5 + 0.5 * r,
+        news: 0.2 + r * r,
+      },
+    });
+  } else {
+    // Looks: a little thirst (and a word on the fit, if there's one to name), never the whole feed.
+    topics.push({ kind: 'looks', weight: 0.35 + 1.1 * r, takes: look?.fit ? { thirst: 1, love: 0.5, banter: 0.25 } : { thirst: 1 } });
+  }
 
   return topics.filter((t) => t.weight > 0);
 }
@@ -214,6 +261,10 @@ export interface FillVars {
   topic?: string;
   rival?: string;
   partner?: string;
+  /** The era look ("western"), the era's name, and what they wore. */
+  look?: string;
+  era?: string;
+  fit?: string;
 }
 
 export function fillText(text: string, input: Pick<DiscourseInput, 'playerName' | 'gender' | 'genre' | 'city' | 'trackTitle'>, v: FillVars = {}): string {
@@ -226,6 +277,9 @@ export function fillText(text: string, input: Pick<DiscourseInput, 'playerName' 
     .replace(/\{topic\}/g, v.topic ?? 'all this')
     .replace(/\{rival\}/g, v.rival ?? 'the other guy')
     .replace(/\{partner\}/g, v.partner ?? 'the mystery date')
+    .replace(/\{look\}/g, v.look ?? 'new')
+    .replace(/\{era\}/g, v.era ?? 'new')
+    .replace(/\{fit\}/g, v.fit ?? 'that fit')
     .replace(/\{(He's|he's|He|he|Him|him|His|his|himself|king|bro|spouse)\}/g, (_m, k: string) => {
       const lower = k.charAt(0).toLowerCase() + k.slice(1);
       const val = p[lower] ?? k;
@@ -284,7 +338,14 @@ function pickLine(lines: readonly string[] | undefined, rnd: () => number): stri
 }
 
 /** Lines for a take on a topic, falling back to the general vibe pool. */
-function linesFor(topic: TopicKind, take: Take, gender: Gender): readonly string[] | undefined {
+function linesFor(topic: TopicKind, take: Take, gender: Gender, look?: DiscourseLook): readonly string[] | undefined {
+  if (topic === 'looks' && look) {
+    if (look.realFace) return KIND_ERA_LINES;
+    const fit = look.fit ? (FIT_TAKES[take] ?? []) : [];
+    if (take === 'thirst') return look.fresh ? [...THIRST[gender], ...NEW_LOOK_THIRST, ...NEW_LOOK_THIRST] : THIRST[gender];
+    if (look.fresh) return [...(NEW_LOOK_TAKES[take] ?? []), ...fit];
+    if (fit.length > 0) return fit;
+  }
   if (take === 'thirst') return THIRST[gender];
   if (take === 'subtweet') return TAKES.rival.subtweet;
   return TAKES[topic]?.[take] ?? TAKES.vibe[take];
@@ -311,10 +372,17 @@ export function composePost(topic: Topic, input: DiscourseInput, rnd: () => numb
   const take = weighted(topic.takes, rnd);
   if (!take) return null;
   if (take === 'subtweet' && !input.rival) return null;
+  const look = input.look;
+  const aboutLooks = topic.kind === 'looks' && !!look;
+  // Under a real photo of the player, only the kind lines (and nothing that reads negative once filled).
+  if (aboutLooks && look.realFace && take !== 'wholesome') return null;
   const vars: FillVars = {
     topic: topic.moment?.topic,
     rival: topic.moment?.rivalName ?? input.rival?.name,
     partner: topic.moment?.partnerName ?? input.partnerName ?? undefined,
+    look: look?.label ?? undefined,
+    era: look?.era ?? undefined,
+    fit: look?.fit ?? undefined,
   };
   const fill = (s: string) => fillText(s, input, vars);
   const base = {
@@ -326,15 +394,15 @@ export function composePost(topic: Topic, input: DiscourseInput, rnd: () => numb
   };
 
   if (take === 'poll') {
-    const polls = POLLS[topic.kind] ?? POLLS.vibe;
+    const polls = aboutLooks && look.fresh ? NEW_LOOK_POLLS : (POLLS[topic.kind] ?? POLLS.vibe);
     const p = polls && polls[Math.floor(rnd() * polls.length)];
     if (!p) return null;
     const votes = Math.round(200 + rnd() * 4000 * (1 + 20 * reach(input.fans)));
     return { ...base, text: fill(p.q), poll: { options: [fill(p.a), fill(p.b)], pct: pollPct(topic, input, rnd), votes } };
   }
 
-  // Memes on visual apps: a reaction face with a caption.
-  if ((take === 'meme' || take === 'banter') && opts.visual && rnd() < 0.7) {
+  // Memes on visual apps: a reaction face with a caption (the look gets talked about in words).
+  if ((take === 'meme' || take === 'banter') && !aboutLooks && opts.visual && rnd() < 0.7) {
     const memes = MEMES[topic.kind] ?? MEMES.vibe;
     const m = memes && memes[Math.floor(rnd() * memes.length)];
     if (m) {
@@ -349,9 +417,11 @@ export function composePost(topic: Topic, input: DiscourseInput, rnd: () => numb
     }
   }
 
-  const line = pickLine(linesFor(topic.kind, take, input.gender), rnd);
+  const line = pickLine(linesFor(topic.kind, take, input.gender, look), rnd);
   if (!line) return null;
   const text = fill(line);
+  // The era name is typed by the player: the filled line must still read kind (systems/social/protect).
+  if (aboutLooks && look.realFace && hasNegative(text)) return null;
 
   // Visual apps repost hot takes as screenshots of a Chirp post.
   if (opts.visual && (take === 'hate' || take === 'drag' || take === 'banter' || take === 'thirst') && rnd() < 0.3) {

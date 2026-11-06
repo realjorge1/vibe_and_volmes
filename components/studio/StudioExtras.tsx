@@ -14,6 +14,8 @@ import { announceComeback, canAnnounceComeback } from '../../systems/career/come
 import { buyBackMasters, canRerecord, rerecord } from '../../systems/music/mastersActions';
 import { buybackPrice, heldMasters, trackRoyalty, weeklyRoyalties } from '../../systems/music/royalties';
 import { canStartEra } from '../../systems/identity/eraActions';
+import { REMIX_MIN_FAME, canDeluxe, canRemix, deluxe, deluxeEras, remix, remixPartner, remixable } from '../../systems/music/catalogMoves';
+import { getFameLevelNumber , formatStreams } from '../../utils/statHelpers';
 import { saveProgress } from '../../systems/persistence';
 import { Grid } from '../ui/Grid';
 import { ListGroup } from '../ui/ListGroup';
@@ -23,7 +25,6 @@ import { Button } from '../ui/Button';
 import { PressableScale } from '../ui/PressableScale';
 import { Tile3D } from '../fx/Tile3D';
 import { formatMoney } from '../../utils/formatters';
-import { formatStreams } from '../../utils/statHelpers';
 import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
 
 /** One key in the studio's "more" grid: an icon, a name, a status line. */
@@ -67,6 +68,8 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
   const comeback = useIdentityStore((s) => s.comeback);
   const contract = useLabelStore((s) => s.contract);
   usePlayerStore((s) => s.player?.money);
+  const fans = usePlayerStore((s) => s.player?.stats.fans ?? 0);
+  useIdentityStore((s) => s.eras);
   const [message, setMessage] = useState<string | null>(null);
 
   const tonight = showsTonight();
@@ -111,6 +114,20 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
     const r = rerecord(id);
     setMessage(r.ok ? `"${r.title}" is out, and it's yours.` : r.reason);
   };
+
+  const doRemix = (id: string) => {
+    const r = remix(id);
+    setMessage(r.ok ? `"${r.title}" is out.` : r.reason);
+  };
+
+  const doDeluxe = (eraId: string) => {
+    const r = deluxe(eraId);
+    setMessage(r.ok ? `The deluxe is out, with "${r.title}" on it.` : r.reason);
+  };
+
+  const remixOpen = getFameLevelNumber(fans) >= REMIX_MIN_FAME;
+  const songs = remixOpen ? remixable(3) : [];
+  const eras = deluxeEras();
 
   const doBuyBack = () => {
     if (buyBackMasters()) {
@@ -158,6 +175,54 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
         <Text variant="caption" muted center style={styles.message}>
           Inside, the only studio is a prison phone (Life · Inside).
         </Text>
+      ) : null}
+
+      {songs.length > 0 || eras.length > 0 ? (
+        <>
+          <RuleLabel color={COLORS.accent}>CATALOG MOVES</RuleLabel>
+          <ListGroup>
+            {songs.map((t) => {
+              const check = canRemix(t);
+              const partner = remixPartner(t.id);
+              return (
+                <View key={t.id} style={styles.row}>
+                  <Ionicons name="repeat" size={15} color={COLORS.accent} />
+                  <View style={styles.flex}>
+                    <Text variant="body" weight="semibold" numberOfLines={1}>
+                      {t.title}
+                    </Text>
+                    <Text variant="caption" muted numberOfLines={1}>
+                      {check.ok
+                        ? `Remix${partner ? ` with ${partner.name}` : ''} · ${formatMoney(check.cost)}`
+                        : `${formatStreams(t.totalStreams)} streams · ${check.reason}`}
+                    </Text>
+                  </View>
+                  <Button label="Remix" variant="secondary" disabled={!check.ok || inJail} onPress={() => doRemix(t.id)} />
+                </View>
+              );
+            })}
+            {eras.map((e) => {
+              const check = canDeluxe(e);
+              return (
+                <View key={e.id} style={styles.row}>
+                  <Ionicons name="albums" size={15} color={e.color} />
+                  <View style={styles.flex}>
+                    <Text variant="body" weight="semibold" numberOfLines={1}>
+                      {`${e.name} (Deluxe)`}
+                    </Text>
+                    <Text variant="caption" muted numberOfLines={1}>
+                      {check.ok ? `${e.trackIds.length} songs back, one new · ${formatMoney(check.cost)}` : check.reason}
+                    </Text>
+                  </View>
+                  <Button label="Release" variant="secondary" disabled={!check.ok || inJail} onPress={() => doDeluxe(e.id)} />
+                </View>
+              );
+            })}
+          </ListGroup>
+          <Text variant="caption" muted center style={styles.message}>
+            A remix puts a song in front of someone else’s fans. A deluxe brings a whole era back.
+          </Text>
+        </>
       ) : null}
 
       {discography.length > 0 ? (

@@ -729,4 +729,226 @@ export const CAREER_EVENTS: GameEvent[] = [
     tags: ['career', 'milestone', 'streaming'],
     cooldown: 15,
   },
+  // ─── More of the work (2026-10 content pass) ───────────────────────────────
+  {
+    id: 'career-morning-tv',
+    category: 'career',
+    title: 'Morning TV',
+    description:
+      'A local morning show wants you live at 7:40 a.m. between the weather and a segment about a dog that can skateboard. Thirty seconds of interview, one song.',
+    weight: 5,
+    triggers: [{ type: 'fans_gte', value: 3_000 }, { type: 'fans_lte', value: 150_000 }, { type: 'not_in_jail' }],
+    cooldown: 30,
+    tags: ['media'],
+    choices: [
+      {
+        id: 'go',
+        text: 'Show up at 6 a.m. and be charming.',
+        consequences: {
+          fansDelta: 1_500,
+          statChanges: [{ stat: 'charisma', delta: 3 }, { stat: 'energy', delta: -10 }],
+          flavorText: 'You were charming at an hour that should be illegal. The dog was better. Your song still trended locally.',
+        },
+      },
+      {
+        id: 'pass',
+        text: 'Pass. You don’t do mornings.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 1 }],
+          flavorText: 'You slept in. The dog got your slot and an extra two minutes.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'career-hard-drive',
+    category: 'career',
+    title: 'The Hard Drive Died',
+    description:
+      'The drive with every unfinished song you have, two years of ideas, just made a clicking sound and stopped. The backup was “next week’s job” for about a year.',
+    weight: 4,
+    unique: true,
+    triggers: [{ type: 'has_released_track' }, { type: 'week_gte', value: 12 }],
+    tags: ['studio', 'loss'],
+    choices: [
+      {
+        id: 'recover',
+        text: 'Pay for data recovery. Whatever it costs.',
+        consequences: {
+          moneyDelta: -4_000,
+          flavorText: 'They got back most of it. You lost one song, the one you keep telling people was the best one.',
+        },
+      },
+      {
+        id: 'restart',
+        text: 'Let it go. Write new ones.',
+        consequences: {
+          statChanges: [{ stat: 'creativity', delta: 4 }, { stat: 'mentalHealth', delta: -3 }],
+          flavorText: 'You grieved for a weekend, then wrote three songs in a week. Two of them are better than anything on the drive.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'career-sample-clearance',
+    category: 'career',
+    title: 'The Sample Isn’t Cleared',
+    description:
+      'Your new song is built on a sample from a 1979 soul record. The original writer’s estate found out. They want fifty percent of the song, or it comes down.',
+    weight: 5,
+    triggers: [{ type: 'has_released_track' }, { type: 'fans_gte', value: 10_000 }],
+    cooldown: 40,
+    tags: ['legal', 'studio'],
+    choices: [
+      {
+        id: 'pay',
+        text: 'Give them the fifty. It was their song first.',
+        consequences: {
+          moneyDelta: -6_000,
+          statChanges: [{ stat: 'industryRespect', delta: 3 }],
+          flavorText: 'You paid. The estate posted a thank-you with a photo of the writer in 1979. Your fans went and found the original.',
+        },
+      },
+      {
+        id: 'replay',
+        text: 'Have musicians replay it so it’s not technically a sample.',
+        consequences: {
+          moneyDelta: -2_500,
+          statChanges: [{ stat: 'creativity', delta: 2 }],
+          flavorText: 'The replayed version is almost the same. Almost is legally enough. Morally, you’re still thinking about it.',
+        },
+      },
+      {
+        id: 'pull',
+        text: 'Pull the song.',
+        consequences: {
+          statChanges: [{ stat: 'fanLoyalty', delta: -2 }],
+          flavorText: 'The song came down. It lives on in screen recordings and in a few fans’ grudges.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'career-writing-camp',
+    category: 'opportunity',
+    title: 'A Songwriting Camp',
+    description:
+      'Twenty writers, ten producers, a house by the sea for a week. Every song written there belongs to whoever buys it. Half the hits on the radio started at camps like this.',
+    weight: 5,
+    triggers: [{ type: 'stat_gte', stat: 'writing', value: 40 }, { type: 'fans_gte', value: 5_000 }, { type: 'not_in_jail' }],
+    cooldown: 40,
+    tags: ['writing', 'studio'],
+    choices: [
+      {
+        id: 'go',
+        text: 'Go. Write with strangers all week.',
+        consequences: {
+          statChanges: [{ stat: 'writing', delta: 5 }, { stat: 'industryRespect', delta: 3 }, { stat: 'energy', delta: -15 }],
+          moneyDelta: 3_000,
+          flavorText: 'You wrote fourteen songs with nine people. One got sold to a pop star. Your name is in the credits, in very small print.',
+        },
+      },
+      {
+        id: 'own',
+        text: 'Stay home and write your own.',
+        consequences: {
+          statChanges: [{ stat: 'creativity', delta: 3 }],
+          flavorText: 'You wrote alone all week. It was quieter. The songs sound more like you, which is the point.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'career-song-leaked',
+    category: 'career',
+    title: 'Your Unreleased Song Leaked',
+    description:
+      'A full song you weren’t done with is on every forum. Somebody had access to your files. The fans are already calling it “the best thing you’ve made.”',
+    weight: 4,
+    triggers: [{ type: 'has_released_track' }, { type: 'fans_gte', value: 40_000 }],
+    cooldown: 40,
+    tags: ['leak', 'studio'],
+    choices: [
+      {
+        id: 'release',
+        text: 'Release it officially, tomorrow.',
+        consequences: {
+          releaseTrack: 'leak',
+          statChanges: [{ stat: 'fanLoyalty', delta: 3 }],
+          flavorText: 'You put it out the next day, unfinished and all. The fans felt like they had won something. In a way, they had.',
+        },
+      },
+      {
+        id: 'hunt',
+        text: 'Find out who leaked it.',
+        consequences: {
+          mentalChanges: [{ axis: 'paranoia', delta: 8 }],
+          statChanges: [{ stat: 'discipline', delta: 2 }],
+          flavorText: 'It was an intern’s cousin. Or it wasn’t. You changed every password and stopped trusting cloud folders.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'career-session-legend',
+    category: 'opportunity',
+    title: 'A Legend Wants to Play on Your Record',
+    description:
+      'A session guitarist who played on records your parents danced to heard your song and offered to play on the next one. For free. “I like what you’re doing,” he said.',
+    weight: 4,
+    unique: true,
+    triggers: [{ type: 'fans_gte', value: 25_000 }, { type: 'stat_gte', stat: 'industryRespect', value: 30 }],
+    tags: ['studio'],
+    choices: [
+      {
+        id: 'yes',
+        text: 'Book the session tonight.',
+        consequences: {
+          statChanges: [{ stat: 'creativity', delta: 4 }, { stat: 'industryRespect', delta: 4 }],
+          flavorText: 'He played one take, said “that’s it,” and was right. You kept the tape running while he told stories for three hours.',
+        },
+      },
+      {
+        id: 'nervous',
+        text: 'Say yes, then overthink it for a month.',
+        consequences: {
+          statChanges: [{ stat: 'writing', delta: 2 }],
+          mentalChanges: [{ axis: 'anxiety', delta: 4 }],
+          flavorText: 'You rewrote the song six times to be worthy of him. He played on version six. Version one was better.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'career-fan-cover',
+    category: 'career',
+    title: 'A Fan’s Cover Is Beating You',
+    description:
+      'A bedroom acoustic cover of your song has more streams this week than your version. It’s good. Really good. The singer has eleven followers and tagged you, terrified.',
+    weight: 4,
+    triggers: [{ type: 'has_released_track' }, { type: 'fans_gte', value: 8_000 }],
+    cooldown: 40,
+    tags: ['fans', 'social'],
+    choices: [
+      {
+        id: 'feature',
+        text: 'Bring them on stage at your next show.',
+        consequences: {
+          fansDelta: 3_000,
+          statChanges: [{ stat: 'fanLoyalty', delta: 5 }],
+          socialReaction: 'viral',
+          moment: { kind: 'best', headline: '{playerName} Brought a Fan Who Covered Their Song On Stage', topic: 'the cover singer', heat: 50, valence: 85, tags: ['fans'] },
+          flavorText: 'They shook through the first verse and owned the second. The video of their face when the crowd sang along is the best thing on the internet this week.',
+        },
+      },
+      {
+        id: 'like',
+        text: 'Like it and move on.',
+        consequences: {
+          statChanges: [{ stat: 'fanLoyalty', delta: 1 }],
+          flavorText: 'You liked it. They screenshotted the notification and made it their profile picture.',
+        },
+      },
+    ],
+  },
 ];

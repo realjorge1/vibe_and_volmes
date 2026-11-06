@@ -46,6 +46,8 @@ export type TriggerType =
   // ─── Life: people ───
   | 'has_partner'
   | 'has_child'
+  /** The artist has a child at least `value` years old. */
+  | 'child_age_gte'
   | 'has_person'
   | 'lacks_person'
   | 'person_affinity_lte'
@@ -189,7 +191,7 @@ export interface EventConsequence {
   /** Sign a deal on the spot (no shopping around). */
   signDeal?: 'predatory' | 'fair';
   /** Put a song out from here (no studio session). */
-  releaseTrack?: 'holiday' | 'jail-tape' | 'tribute';
+  releaseTrack?: 'holiday' | 'jail-tape' | 'tribute' | 'leak';
   /** Something the signee at the center of a label event does (`npcId` bound when slated). */
   signee?: { action: 'leave' | 'renegotiate' | 'loyal'; npcId?: string };
   flavorText: string;
@@ -237,6 +239,14 @@ export interface GameEvent {
   cooldown?: number;  // weeks before same event can re-trigger
   unique?: boolean;   // only once per playthrough
   /**
+   * Other ways to tell the same moment (same choices and outcomes). One of
+   * the base text and these is picked when the event is slated, so an event
+   * that comes back years later doesn't read word for word the same.
+   */
+  variants?: EventVariant[];
+  /** Filled when slated: which telling was used (0 = the base text). */
+  telling?: number;
+  /**
    * Slated ahead of the random draw whenever eligible (court dates, the past
    * coming back, the calendar). At most a couple a week.
    */
@@ -246,6 +256,12 @@ export interface GameEvent {
   seedId?: string;
   /** Shown on the card: what the artist did, and when. */
   callback?: { week: number; note: string };
+}
+
+export interface EventVariant {
+  /** Keeps the base title when omitted. */
+  title?: string;
+  description: string;
 }
 
 export interface EventHistoryEntry {

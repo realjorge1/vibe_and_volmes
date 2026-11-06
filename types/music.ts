@@ -1,4 +1,5 @@
 import type { MusicGenre } from './player';
+import type { PromoChannelId, VideoTierId } from './audio';
 
 export type TrackType = 'single' | 'ep' | 'album';
 export type TrackStatus = 'charting' | 'fading' | 'classic' | 'forgotten';
@@ -52,6 +53,11 @@ export interface Track {
   // ─── Story stamps ─────────────────────────────────────────────────────────
   /** Comes back every holiday season. */
   seasonal?: 'holiday';
+  /**
+   * The weekly streams a seasonal song comes back to each season, fixed the
+   * first time it returns (so seasons don't compound on their own totals).
+   */
+  seasonalBase?: number;
   /** The era it was released in. */
   eraId?: string;
   /** Released as a comeback record. */
@@ -60,6 +66,30 @@ export interface Track {
   jailTape?: boolean;
   /** Samples a past life's hit (the title). */
   sampleOf?: string;
+  /** A remix: the id of the song it remixes. */
+  remixOf?: string;
+  /** Set on a song once it has had its remix. */
+  remixed?: boolean;
+  /** The bonus track of an era's deluxe edition (the era id). */
+  deluxeOf?: string;
+  // ─── Promotion ────────────────────────────────────────────────────────────
+  /** Promo channels booked for the release. */
+  promo?: PromoChannelId[];
+  /** The music video that went with it. */
+  video?: VideoTierId;
+  // ─── Milestones ───────────────────────────────────────────────────────────
+  /** The highest certification the song has earned (see systems/stardom/certifications). */
+  cert?: TrackCert;
+}
+
+export type CertLevel = 'gold' | 'platinum' | 'diamond';
+
+export interface TrackCert {
+  level: CertLevel;
+  /** Platinum multiples (2× Platinum = 2); 1 for gold and diamond. */
+  multiple: number;
+  /** The week it was certified. */
+  week: number;
 }
 
 /**

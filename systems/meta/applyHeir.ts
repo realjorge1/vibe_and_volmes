@@ -62,6 +62,7 @@ export function applyHeir(heir: HeirInheritance): void {
     traits: [...m.traits],
     sinceWeek: 0,
     lastSeenWeek: week,
+    ...(m.face ? { face: m.face } : {}),
   }));
   usePeopleStore.getState().setPeople(family);
   game.addWeekSummaryNotes([introLine(heir)], 'personal');

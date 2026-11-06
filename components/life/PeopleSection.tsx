@@ -16,9 +16,11 @@ import {
 } from '../../systems/life/peopleEngine';
 import { currentAge } from '../../systems/life/lifeContext';
 import { playerInteract } from '../../systems/simulation/playerActions';
-import { STAT_LABELS } from '../../constants/gameConfig';
+import { hireStaff, letGo, openPositions } from '../../systems/team/teamActions';
+import { STAFF_ROLES, getStaffRole, getTemperament } from '../../data/team/staff';
+import { FAME_LEVELS , STAT_LABELS } from '../../constants/gameConfig';
+import { getFameLevelNumber , formatFanCount } from '../../utils/statHelpers';
 import { formatMoney } from '../../utils/formatters';
-import { formatFanCount } from '../../utils/statHelpers';
 import type { Person, PersonRole } from '../../types/people';
 import type { EventConsequence } from '../../types/events';
 import { Card } from '../ui/Card';
@@ -37,7 +39,7 @@ const GROUPS: { label: string; roles: PersonRole[]; color: string }[] = [
   { label: 'Love', roles: ['partner', 'ex'], color: '#FF7EBD' },
   { label: 'Kids', roles: ['child'], color: COLORS.gold },
   { label: 'Friends', roles: ['friend'], color: COLORS.positive },
-  { label: 'Team', roles: ['manager', 'producer'], color: COLORS.primary },
+  { label: 'Team', roles: ['manager', 'producer', 'publicist', 'stylist', 'agent'], color: COLORS.primary },
 ];
 
 const BOND_LABEL = { dating: 'Dating', engaged: 'Engaged', married: 'Married' } as const;
@@ -68,6 +70,9 @@ function affinityColor(a: number): string {
 
 function subtitle(p: Person, week: number): string {
   const parts = [capitalize(p.title.replace(/^your /, ''))];
+  if (p.salary !== undefined) {
+    parts.push(getTemperament(p.temperament).label, `${formatMoney(p.salary)}/wk`);
+  }
   if (p.bond) parts.push(BOND_LABEL[p.bond]);
   if (p.role === 'child') parts.push(`Age ${childAge(p, week)}`);
   if (p.npcId) parts.push('In the industry');
@@ -113,6 +118,7 @@ export function PeopleSection() {
   const gifted = usePeopleStore((s) => s.giftedIn(week));
 
   const [open, setOpen] = useState<string | null>(null);
+  const [hiring, setHiring] = useState<string | null>(null);
   const [last, setLast] = useState<LastResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -232,6 +238,20 @@ export function PeopleSection() {
                     </PressableScale>
                     {expanded && (
                       <Animated.View entering={ifAnimated(FadeIn.duration(220))} style={styles.actions}>
+                        {getStaffRole(p.role) ? (
+                          <PressableScale
+                            onPress={() => {
+                              letGo(p.id);
+                              setOpen(null);
+                            }}
+                            style={[styles.action, styles.actionOff]}
+                          >
+                            <Ionicons name="exit" size={14} color={COLORS.negative} />
+                            <Text variant="caption" weight="semibold" color={COLORS.text}>
+                              {`Let go · saves ${formatMoney(p.salary ?? 0)}/wk`}
+                            </Text>
+                          </PressableScale>
+                        ) : null}
                         {options.map((i) => {
                           const av = interactionAvailability(i, p, ctx);
                           return (
@@ -266,11 +286,124 @@ export function PeopleSection() {
           </View>
         );
       })}
+
+      <HireTeam
+        fame={getFameLevelNumber(player.stats.fans)}
+        money={player.money}
+        open={hiring}
+        onToggle={(role) => setHiring(hiring === role ? null : role)}
+        onError={setError}
+        onHired={() => setHiring(null)}
+      />
+    </View>
+  );
+}
+
+/**
+ * The open jobs on the team: each role the artist can hire and doesn't have,
+ * with this week's two people who'd take it. Hidden until the first opens.
+ */
+function HireTeam({
+  fame,
+  money,
+  open,
+  onToggle,
+  onError,
+  onHired,
+}: {
+  fame: number;
+  money: number;
+  open: string | null;
+  onToggle: (role: string) => void;
+  onError: (reason: string | null) => void;
+  onHired: () => void;
+}) {
+  const positions = openPositions();
+  const next = STAFF_ROLES.filter((r) => fame < r.minFame).sort((a, b) => a.minFame - b.minFame)[0];
+  if (positions.length === 0 && !next) return null;
+  return (
+    <View>
+      <RuleLabel color={COLORS.gold}>HIRE A TEAM</RuleLabel>
+      {positions.length > 0 ? (
+        <ListGroup>
+          {positions.map(({ role, candidates }) => {
+            const def = getStaffRole(role)!;
+            const expanded = open === role;
+            return (
+              <View key={role} style={expanded ? { backgroundColor: withAlpha(def.color, 0.07) } : null}>
+                <PressableScale onPress={() => onToggle(role)} scaleTo={0.98} style={styles.personHead}>
+                  <Tile3D icon={def.icon} color={def.color} size={36} />
+                  <View style={styles.flex}>
+                    <Text variant="subheading">{def.label}</Text>
+                    <Text variant="caption" muted numberOfLines={2}>
+                      {def.blurb}
+                    </Text>
+                  </View>
+                  <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.textMuted} />
+                </PressableScale>
+                {expanded ? (
+                  <View style={styles.candidates}>
+                    {candidates.map((c) => {
+                      const t = getTemperament(c.temperament);
+                      const afford = money >= c.salary;
+                      return (
+                        <View key={c.name} style={styles.candidate}>
+                          <View style={styles.flex}>
+                            <Text variant="body" weight="semibold">
+                              {c.name}
+                            </Text>
+                            <Text variant="caption" muted>
+                              {`${t.label} · ${t.blurb}`}
+                            </Text>
+                            <Text variant="caption" color={COLORS.textSecondary}>
+                              {`Skill ${c.skill} · ${formatMoney(c.salary)} a week`}
+                            </Text>
+                          </View>
+                          <PressableScale
+                            onPress={() => {
+                              const r = hireStaff(c);
+                              if (r.ok) {
+                                onError(null);
+                                onHired();
+                              } else onError(r.reason);
+                            }}
+                            style={[
+                              styles.action,
+                              afford
+                                ? { borderColor: withAlpha(def.color, 0.5), backgroundColor: withAlpha(def.color, 0.12) }
+                                : styles.actionOff,
+                            ]}
+                          >
+                            <Text variant="caption" weight="semibold" color={afford ? COLORS.text : COLORS.textMuted}>
+                              Hire
+                            </Text>
+                          </PressableScale>
+                        </View>
+                      );
+                    })}
+                    <Text variant="caption" muted center>
+                      {def.perks.join(' · ')}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </ListGroup>
+      ) : null}
+      {next ? (
+        <Text variant="caption" muted center style={styles.nextHire}>
+          {`A ${next.label.toLowerCase()} worth hiring takes your calls at ${FAME_LEVELS[next.minFame].label}.`}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  candidates: { gap: SPACING.sm, paddingHorizontal: SPACING.md, paddingBottom: SPACING.md },
+  candidate: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.xs },
+  nextHire: { marginTop: SPACING.sm },
   dimFace: { opacity: 0.45 },
   flex: { flex: 1 },
   resultLine: { marginTop: SPACING.sm },

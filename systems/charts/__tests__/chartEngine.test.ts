@@ -22,8 +22,8 @@ const ZERO = {
 test('streamScore: monotonic and bounded 0-100', () => {
   assert.equal(streamScore(0), 0);
   assert.ok(streamScore(1_000) < streamScore(1_000_000));
-  assert.ok(streamScore(50_000_000) <= 100);
-  assert.ok(streamScore(50_000_000) >= 99); // saturates near the top
+  assert.ok(streamScore(200_000_000) <= 100);
+  assert.ok(streamScore(100_000_000) >= 99); // saturates at a superstar's week
 });
 
 test('computeChartScore: bounded, and streams are the dominant factor', () => {

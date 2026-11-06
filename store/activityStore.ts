@@ -22,6 +22,8 @@ interface ActivityState {
   pendingReactions: SocialReactionType[];
   /** Story ids since the last transition (feed posts can reference them). */
   pendingStoryIds: string[];
+  /** Activities done this life, by category (weekly challenges count these). */
+  counts: Partial<Record<string, number>>;
 }
 
 interface ActivityActions {
@@ -31,7 +33,11 @@ interface ActivityActions {
     week: number;
     earned: number;
     reaction: SocialReactionType;
+    /** The activity's category, for the lifetime counts. */
+    category?: string;
   }) => void;
+  /** Count something done outside the activity menu (time with people). */
+  tally: (key: string) => void;
   /** Queue a reaction from outside the activity menu (people, …). */
   queueReaction: (reaction: SocialReactionType, storyId: string) => void;
   /** Hand the queued reactions to the week transition and clear them. */
@@ -48,6 +54,7 @@ const DEFAULT_STATE: ActivityState = {
   lastDone: {},
   pendingReactions: [],
   pendingStoryIds: [],
+  counts: {},
 };
 
 const SAVE_KEY = 'activities';
@@ -62,7 +69,7 @@ export const useActivityStore = create<ActivityState & ActivityActions>((set, ge
       : { done: 0, earned: 0 };
   },
 
-  record({ activityId, week, earned, reaction }) {
+  record({ activityId, week, earned, reaction, category }) {
     const tally = get().weekTally(week);
     const s = get();
     set({
@@ -70,10 +77,16 @@ export const useActivityStore = create<ActivityState & ActivityActions>((set, ge
       doneThisWeek: tally.done + 1,
       earnedThisWeek: tally.earned + earned,
       lastDone: { ...s.lastDone, [activityId]: week },
+      counts: category ? { ...s.counts, [category]: (s.counts[category] ?? 0) + 1 } : s.counts,
       pendingReactions:
         reaction === 'none' ? s.pendingReactions : [...s.pendingReactions, reaction],
       pendingStoryIds: [...s.pendingStoryIds, `activity:${activityId}`],
     });
+  },
+
+  tally(key) {
+    const counts = get().counts;
+    set({ counts: { ...counts, [key]: (counts[key] ?? 0) + 1 } });
   },
 
   queueReaction(reaction, storyId) {
@@ -92,7 +105,7 @@ export const useActivityStore = create<ActivityState & ActivityActions>((set, ge
   },
 
   save() {
-    const { week, doneThisWeek, earnedThisWeek, lastDone, pendingReactions, pendingStoryIds } =
+    const { week, doneThisWeek, earnedThisWeek, lastDone, pendingReactions, pendingStoryIds, counts } =
       get();
     saveData(SAVE_KEY, {
       week,
@@ -101,6 +114,7 @@ export const useActivityStore = create<ActivityState & ActivityActions>((set, ge
       lastDone,
       pendingReactions,
       pendingStoryIds,
+      counts,
     });
   },
 

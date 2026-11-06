@@ -7,6 +7,7 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useCareerStore } from '../../store/careerStore';
 import { traitEffects } from '../identity/traits';
 import { checkIdentityNow } from '../identity/identityTick';
+import { checkMilestones } from '../stardom/milestoneTick';
 import { getPersona, ERA_NOVELTY_MULT, ERA_NOVELTY_WEEKS, ERA_STALE_MULT, ERA_STALE_WEEKS } from '../../data/eras/eraStyles';
 import { INDIE_SHARE, OWN_LABEL_SHARE } from './royalties';
 import { spawnMoment } from '../drama/publish';
@@ -91,6 +92,8 @@ export function afterRelease(result: ReleaseResult): void {
 
   if (identity.comeback) resolveComeback(result, week);
   checkIdentityNow();
+  // Release-day fans can carry the artist into a new fame tier.
+  checkMilestones();
 }
 
 function resolveComeback(result: ReleaseResult, week: number): void {

@@ -264,7 +264,9 @@ export type IncomeKind =
   | 'feature'
   | 'label'
   | 'venture'
-  | 'shows';
+  | 'shows'
+  /** Film and TV fees. */
+  | 'acting';
 
 export type ExpenseKind =
   | 'lifestyle'
@@ -277,7 +279,11 @@ export type ExpenseKind =
   | 'upkeep'
   | 'masters'
   | 'signing'
-  | 'fines';
+  | 'fines'
+  /** Promo runs and music videos. */
+  | 'marketing'
+  /** The team's weekly pay. */
+  | 'staff';
 
 export interface LedgerEntry {
   week: number;

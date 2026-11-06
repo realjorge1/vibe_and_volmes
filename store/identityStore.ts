@@ -10,6 +10,7 @@ import type {
   Seed,
   WantLogEntry,
 } from '../types/identity';
+import type { WeeklyRun } from '../types/weekly';
 import { saveData, loadData } from '../database/gameRepository';
 
 /**
@@ -34,6 +35,8 @@ interface IdentityState {
   currentEraId: string | null;
   comeback: ComebackState | null;
   challenge: ChallengeRun | null;
+  /** This life's run at the current real week's challenge. */
+  weekly: WeeklyRun | null;
   scenarioId: string | null;
   /** Traits earned this life, with when and how. */
   traitLog: { week: number; trait: string; line: string }[];
@@ -53,6 +56,7 @@ interface IdentityActions {
   currentEra: () => Era | null;
   setComeback: (c: ComebackState | null) => void;
   setChallenge: (c: ChallengeRun | null) => void;
+  setWeekly: (run: WeeklyRun | null) => void;
   setScenario: (id: string | null) => void;
   logTrait: (week: number, trait: string, line: string) => void;
   save: () => void;
@@ -73,6 +77,7 @@ const DEFAULT_STATE: IdentityState = {
   currentEraId: null,
   comeback: null,
   challenge: null,
+  weekly: null,
   scenarioId: null,
   traitLog: [],
 };
@@ -142,6 +147,10 @@ export const useIdentityStore = create<IdentityState & IdentityActions>((set, ge
     set({ challenge });
   },
 
+  setWeekly(weekly) {
+    set({ weekly });
+  },
+
   setScenario(scenarioId) {
     set({ scenarioId });
   },
@@ -165,6 +174,7 @@ export const useIdentityStore = create<IdentityState & IdentityActions>((set, ge
       currentEraId: s.currentEraId,
       comeback: s.comeback,
       challenge: s.challenge,
+      weekly: s.weekly,
       scenarioId: s.scenarioId,
       traitLog: s.traitLog,
     });

@@ -16,6 +16,9 @@ import { notifyPost } from '../notifications/triggers';
 
 type Verdict = NonNullable<PurchaseResult['verdict']>;
 
+/** Clothes from this price up are a flex the internet reacts to; cheaper ones just go in the wardrobe. */
+export const WARDROBE_FLEX_COST = 5_000;
+
 /** The internet's read on a purchase, weighted by who the artist is. */
 function decideVerdict(tone: FlexTone, authenticity: number, reputation: number): Verdict {
   if (tone === 'iconic') return 'iconic';
@@ -136,34 +139,41 @@ export function purchaseLuxury(itemId: string): PurchaseResult {
   usePlayerStore.getState().addMoney(-item.cost);
   status.addOwned({ itemId, boughtAtWeek: week, boughtAtCost: item.cost });
 
-  // 2. The verdict.
+  // 2. The verdict. Clothes are cosmetic (systems/look/style): they move no stats,
+  // and only a piece worth flexing gets the internet's verdict.
+  const outfit = !!item.wardrobe;
+  const flex = !outfit || item.cost >= WARDROBE_FLEX_COST;
   const verdict = decideVerdict(item.tone, player.stats.authenticity, player.stats.reputation);
-  usePlayerStore.getState().updateStats(statDeltas(verdict, item.statusValue));
+  if (!outfit) usePlayerStore.getState().updateStats(statDeltas(verdict, item.statusValue));
 
   // 2b. It is part of the story.
   useGameStore.getState().addStoryLine(
-    `You bought the ${item.name}. ${VERDICT_COPY[verdict].toast}`,
+    flex ? `You bought the ${item.name}. ${VERDICT_COPY[verdict].toast}` : `You bought the ${item.name}. It's in the wardrobe.`,
     'opportunity',
     `luxury:${item.id}`
   );
 
   // 3. The feed reacts now.
-  const posts = reactionPosts(verdict, player.artistName, week);
-  const social = useSocialStore.getState();
-  social.setFeed([...posts, ...social.feed].slice(0, 60));
-  social.addToHistory(posts);
-  notifyPost(posts[0] ?? null, 6000);
+  if (flex) {
+    const posts = reactionPosts(verdict, player.artistName, week);
+    const social = useSocialStore.getState();
+    social.setFeed([...posts, ...social.feed].slice(0, 60));
+    social.addToHistory(posts);
+    notifyPost(posts[0] ?? null, 6000);
+  }
 
   // 4. Status is progression.
   const toneMult = item.tone === 'iconic' ? 2.5 : item.tone === 'flashy' ? 1.5 : 1;
-  awardXp('luxury', Math.round(XP_REWARDS.luxury * toneMult), `Acquired ${item.name}`);
+  const xpMult = outfit && !flex ? 0.25 : 1;
+  awardXp('luxury', Math.round(XP_REWARDS.luxury * toneMult * xpMult), `Acquired ${item.name}`);
 
   pushNotification({
     kind: 'info',
     title: item.name,
-    body: VERDICT_COPY[verdict].toast,
-    color:
-      verdict === 'plant' || verdict === 'changed'
+    body: flex ? VERDICT_COPY[verdict].toast : 'In the wardrobe.',
+    color: !flex
+      ? '#00D4AA'
+      : verdict === 'plant' || verdict === 'changed'
         ? '#EF4444'
         : verdict === 'iconic'
           ? '#FFD700'

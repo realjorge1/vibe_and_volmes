@@ -31,6 +31,28 @@ export interface LuxuryItem {
   flexLine: string;
   /** Weekly cost of owning it: insurance, staff, storage, fuel. */
   upkeep: number;
+  /** Clothes: what the piece does for the artist's look (systems/look/style). */
+  wardrobe?: WardrobeInfo;
+}
+
+/**
+ * An outfit in the wardrobe. Style is cosmetic and story only: it decides
+ * best- or worst-dressed talk and what the posts say the artist wore,
+ * never money or fans on its own.
+ */
+export interface WardrobeInfo {
+  /** 0..10: how much it lifts the artist's style (a styling team is 0 but helps every look). */
+  style: number;
+  /** How the copy names it, after "in": "a rhinestone western set". */
+  piece: string | { man: string; woman: string };
+  /** Era looks it belongs to (data/eras/eraStyles): wearing it in that era reads as intentional. */
+  vibes: readonly string[];
+  /** Built for a red carpet (gowns, tuxes, couture). */
+  carpet?: boolean;
+  /** 0..1: daring pieces swing harder, best dressed or a meme. */
+  risk?: number;
+  /** A styling team: lifts every look instead of being worn. */
+  stylist?: boolean;
 }
 
 export interface OwnedLuxury {

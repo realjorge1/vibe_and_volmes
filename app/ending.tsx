@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -10,12 +11,18 @@ import { Text } from '../components/ui/Typography';
 import { Orb3D } from '../components/fx/Orb3D';
 import { GradientText } from '../components/fx/GradientText';
 import { RingGauge } from '../components/fx/RingGauge';
+import { ArtistPortrait } from '../components/look/ArtistPortrait';
 import { COLORS, GRADIENTS, RADIUS, SPACING, ifAnimated, withAlpha } from '../constants/theme';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
 import { usePeopleStore } from '../store/peopleStore';
 import { useMetaStore } from '../store/metaStore';
-import { buildDossier, toStoryCard, shareStoryCard } from '../systems/legacy';
+import { buildDossier, toStoryCard } from '../systems/legacy';
+import { buildCareerFacts } from '../systems/legacy/careerFacts';
+import { awardTitles, titleCollection } from '../systems/legacy/careerTitles';
+import { endingCard } from '../systems/share/shareCards';
+import { openShareCard } from '../store/shareStore';
+import { getCareerTitle } from '../data/legacy/careerTitles';
 import { IDENTITY_TITLES } from '../systems/legacy/chronicleEngine';
 import { endCareer, type EndCareerResult } from '../systems/legacy/endCareer';
 import { getEnding } from '../data/life/endings';
@@ -47,10 +54,17 @@ export default function Ending() {
   const ending = useGameStore((s) => s.ending);
   const people = usePeopleStore((s) => s.people);
   const earned = useMetaStore((s) => s.identitiesEarned);
+  const titlesEarned = useMetaStore((s) => s.titlesEarned);
   const [result, setResult] = useState<EndCareerResult | null>(null);
 
   // One snapshot: the career is over, nothing below changes it.
   const dossier = useMemo(() => (player && ending ? buildDossier(ending.week) : null), [player, ending]);
+  // The titles this life earned (the same ones retirement records).
+  const titles = useMemo(() => {
+    if (!dossier || !ending) return [];
+    const facts = buildCareerFacts(dossier, ending.id);
+    return facts ? awardTitles(facts) : [];
+  }, [dossier, ending]);
 
   // After the career is closed the stores are empty; show what it minted.
   if (result) {
@@ -74,6 +88,11 @@ export default function Ending() {
           {unlocks > 0 && (
             <Text variant="body" color={COLORS.primary} style={styles.gap}>
               ✦ {unlocks} new inheritance{unlocks === 1 ? '' : 's'} unlocked for your next artist.
+            </Text>
+          )}
+          {result.newTitles.length > 0 && (
+            <Text variant="body" color={COLORS.gold} style={styles.gap}>
+              {`✦ New in your collection: ${result.newTitles.map((id) => getCareerTitle(id)?.label ?? id).join(', ')}.`}
             </Text>
           )}
           {result.heir && (
@@ -113,11 +132,19 @@ export default function Ending() {
   });
 
   const finish = (childId?: string) => setResult(endCareer(childId));
+  // The collection as it will be once this life's titles are in.
+  const collection = titleCollection({
+    ...titlesEarned,
+    ...Object.fromEntries(titles.map((t) => [t.id, (titlesEarned[t.id] ?? 0) + 1])),
+  });
 
   return (
     <Screen scroll tint={COLORS.gold}>
       <Animated.View entering={ifAnimated(ZoomIn.springify().damping(13))} style={styles.center}>
-        <Orb3D size={104} color={COLORS.gold} icon="trophy" />
+        {/* The face the world remembers, in their last era's look. */}
+        <View style={styles.portrait}>
+          <ArtistPortrait size={124} height={156} shape="rounded" radius={20} color={COLORS.gold} />
+        </View>
       </Animated.View>
 
       <Animated.View entering={ifAnimated(FadeInDown.delay(150).springify().damping(15))} style={styles.ribbon}>
@@ -193,6 +220,67 @@ export default function Ending() {
         </View>
       </Card>
 
+      <Card accent={COLORS.gold}>
+        <Text variant="label" muted>
+          {titles.length > 0 ? `TITLES THIS LIFE EARNED · ${titles.length}` : 'TITLES'}
+        </Text>
+        {titles.length === 0 ? (
+          <Text variant="caption" muted style={styles.gap}>
+            No titles this time. Every life after this one is another shot at them.
+          </Text>
+        ) : (
+          <View style={styles.titleList}>
+            {titles.map((t) => {
+              const fresh = !titlesEarned[t.id];
+              return (
+                <View key={t.id} style={styles.titleRow}>
+                  <View style={[styles.titleIcon, { backgroundColor: withAlpha(t.color, 0.18) }]}>
+                    <Ionicons name={t.icon as keyof typeof Ionicons.glyphMap} size={16} color={t.color} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text variant="subheading" color={t.color}>
+                      {t.label}
+                    </Text>
+                    <Text variant="caption" muted>
+                      {t.blurb}
+                    </Text>
+                  </View>
+                  {fresh ? (
+                    <Text variant="label" color={COLORS.gold}>
+                      NEW
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        )}
+        <Text variant="label" muted style={styles.collectionHead}>
+          {`YOUR COLLECTION · ${collection.have.length}/${collection.have.length + collection.missing.length}`}
+        </Text>
+        <View style={styles.ribbons}>
+          {collection.have.map(({ def }) => (
+            <View key={def.id} style={[styles.chip, styles.chipEarned, titles.some((t) => t.id === def.id) && styles.chipNow]}>
+              <Text variant="caption" weight="semibold" color={COLORS.gold}>
+                {def.label}
+              </Text>
+            </View>
+          ))}
+          {collection.missing.map(({ def }) => (
+            <View key={def.id} style={styles.chip}>
+              <Text variant="caption" color={COLORS.textMuted}>
+                {def.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {collection.missing.length > 0 ? (
+          <Text variant="caption" muted style={styles.gap}>
+            {`Still missing ${collection.missing.length}. How to earn each one is in Story · Bloodline.`}
+          </Text>
+        ) : null}
+      </Card>
+
       <Card>
         <Text variant="label" muted>
           RIBBONS ·{' '}
@@ -220,7 +308,11 @@ export default function Ending() {
         label="Share the story"
         icon="share-social"
         variant="outline"
-        onPress={() => shareStoryCard(card)}
+        onPress={() =>
+          openShareCard(
+            endingCard(dossier, { label: def.label, age: ending.age, finalLine: fillFinalLine(def, player.artistName, ending.age) }, titles.map((t) => t.label))
+          )
+        }
         style={styles.gap}
       />
 
@@ -256,6 +348,12 @@ export default function Ending() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', marginTop: SPACING.lg },
+  portrait: {
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: withAlpha(COLORS.gold, 0.55),
+    boxShadow: '0px 16px 30px rgba(0,0,0,0.55)',
+  },
   flex: { flex: 1 },
   ribbon: {
     marginTop: SPACING.lg,
@@ -290,6 +388,10 @@ const styles = StyleSheet.create({
   },
   chipEarned: { borderColor: withAlpha(COLORS.gold, 0.5), backgroundColor: withAlpha(COLORS.gold, 0.08) },
   chipNow: { backgroundColor: withAlpha(COLORS.gold, 0.22) },
+  titleList: { marginTop: SPACING.md, gap: SPACING.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  titleIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  collectionHead: { marginTop: SPACING.lg },
   gap: { marginTop: SPACING.sm },
   next: { marginTop: SPACING.lg },
 });

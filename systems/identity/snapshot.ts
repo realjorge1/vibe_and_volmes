@@ -15,6 +15,12 @@ import { useLegalStore } from '../../store/legalStore';
 import { useMogulStore } from '../../store/mogulStore';
 import { useShowStore } from '../../store/showStore';
 import { useWorldStore } from '../../store/worldStore';
+import { useDramaStore } from '../../store/dramaStore';
+import { useSocialStore } from '../../store/socialStore';
+import { useActivityStore } from '../../store/activityStore';
+import { useCrossoverStore } from '../../store/crossoverStore';
+import { getLuxuryItem } from '../../data/luxury/catalog';
+import { getFameLevelNumber } from '../../utils/statHelpers';
 import { activePeople, partnerOf } from '../life/peopleEngine';
 import { ageAtWeek, lifeStageForAge } from '../life/age';
 import { careerYear, yearWeek } from '../calendar/calendar';
@@ -73,6 +79,12 @@ export function buildIdentitySnapshot(): IdentitySnapshot | null {
     const stage = world?.npcs[r.npcId]?.stage;
     return stage === 'star' || stage === 'legend';
   }).length;
+
+  // What being known has done: the drama layer's memory (moments burn out
+  // and the archive is capped, so these are "recent memory" counts).
+  const drama = useDramaStore.getState();
+  const remembered = [...drama.moments, ...drama.archive];
+  const social = useSocialStore.getState();
 
   const parentAffinities = people.filter((p) => p.role === 'parent').map((p) => p.affinity);
   const exes = usePeopleStore.getState().people.filter((p) => p.role === 'ex').length;
@@ -144,5 +156,27 @@ export function buildIdentitySnapshot(): IdentitySnapshot | null {
     eras: identity.eras.length,
     dreamsFulfilled: identity.dreamLog.filter((d) => d.fulfilled).length,
     wantsMet: identity.wantsMet,
+    fameLevel: getFameLevelNumber(player.stats.fans),
+    obsessedFans: drama.dms.filter((d) => d.kind === 'obsessed').length,
+    uglyMoments: remembered.filter((m) => m.kind === 'ugly').length,
+    memeMoments: remembered.filter((m) => m.kind === 'meme').length,
+    hateMoments: remembered.filter((m) => m.valence <= -40).length,
+    collabs: disc.filter((t) => (t.collabReach ?? 0) > 0).length,
+    postsMade: social.authored.length + social.myComments.length,
+    ownsSecurity: status.owned.some((o) => getLuxuryItem(o.itemId)?.category === 'security'),
+    activityCounts: { ...useActivityStore.getState().counts },
+    videos: disc.filter((t) => !!t.video).length,
+    promoted: disc.filter((t) => (t.promo?.length ?? 0) > 0).length,
+    remixes: disc.filter((t) => !!t.remixOf).length,
+    charted: peaks.length,
+    top40s: peaks.filter((p) => p <= 40).length,
+    certified: disc.filter((t) => !!t.cert).length,
+    acclaimed: disc.filter((t) => (t.criticsScore ?? 0) >= 75).length,
+    showLog: shows.map((s) => ({ week: s.week, score: s.score })),
+    postWeeks: social.authored.map((p) => p.week),
+    charityWeeks: career.history.filter((h) => h.kind === 'charity').map((h) => h.week),
+    brandDeals: useCrossoverStore.getState().deals.length,
+    actingCredits: useCrossoverStore.getState().credits.length,
+    staff: usePeopleStore.getState().people.filter((p) => p.salary !== undefined).length,
   };
 }

@@ -18,6 +18,7 @@ import { SectionTitle } from '../ui/SectionTitle';
 import { ListGroup } from '../ui/ListGroup';
 import { Grid } from '../ui/Grid';
 import { Tile3D } from '../fx/Tile3D';
+import { CrossoverSection } from './CrossoverSection';
 import { Avatar } from '../phone/Avatar';
 import { getLabel } from '../../data/industry/labels';
 import { DEAL_KIND_LABEL } from '../../data/industry/contractTemplates';
@@ -120,6 +121,9 @@ export function BusinessSection() {
           {formatMoney(economy.lifetimeEarnings)}
         </Text>
       </Card>
+
+      {/* Brand deals, acting, the halftime show */}
+      <CrossoverSection />
 
       {/* Label / Contract */}
       <SectionTitle accent={COLORS.primary}>Label & Contracts</SectionTitle>

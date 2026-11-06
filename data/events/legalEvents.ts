@@ -471,4 +471,186 @@ export const LEGAL_EVENTS: GameEvent[] = [
     tags: LEGAL,
     cooldown: 8,
   },
+  // ─── More of life inside (2026-10 content pass) ────────────────────────────
+  {
+    id: 'jail-cellmate-story',
+    category: 'personal',
+    title: 'Your Cellmate’s Story',
+    description:
+      'Lights out, and your cellmate starts talking. How he got here, the daughter he hasn’t seen in four years, the song he used to sing her. He asks if you’d ever put it in a record.',
+    weight: 6,
+    triggers: [{ type: 'in_jail' }],
+    cooldown: 12,
+    tags: [...LEGAL, 'jail'],
+    choices: [
+      {
+        id: 'write',
+        text: 'Write it down. Every word.',
+        consequences: {
+          statChanges: [{ stat: 'writing', delta: 4 }, { stat: 'authenticity', delta: 3 }],
+          flavorText: 'You filled six pages in the dark. When you get out, there’s a song in there that isn’t only yours.',
+        },
+      },
+      {
+        id: 'listen',
+        text: 'Just listen.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 3 }],
+          flavorText: 'You listened until he fell asleep mid-sentence. In the morning neither of you mentioned it, and both of you were kinder.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'jail-guard-autograph',
+    category: 'social',
+    title: 'The Guard Is a Fan',
+    description:
+      'The guard on nights stops at your door, looks both ways, and slides a notebook through. “For my daughter,” he says. “Don’t tell anybody. Spell her name right. It’s Brianna with two n’s.”',
+    weight: 6,
+    triggers: [{ type: 'in_jail' }, { type: 'fans_gte', value: 5_000 }],
+    cooldown: 20,
+    tags: [...LEGAL, 'jail'],
+    choices: [
+      {
+        id: 'sign',
+        text: 'Sign it, and write her a whole page.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 3 }, { stat: 'fanLoyalty', delta: 2 }],
+          flavorText: 'You wrote her a page about being brave. Two n’s. The guard’s nights got a little gentler on your block.',
+        },
+      },
+      {
+        id: 'trade',
+        text: 'Sign it, for an extra phone call a week.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 4 }, { stat: 'reputation', delta: -1 }],
+          flavorText: 'He agreed, a little disappointed. The extra calls home kept you going. The deal stayed between you two.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'jail-library',
+    category: 'personal',
+    title: 'The Prison Library',
+    description:
+      'The library is one shelf and a cart. On the cart: a beaten paperback of poems from a hundred years ago, half the pages loose. You read one standing up and then you sit down.',
+    weight: 5,
+    triggers: [{ type: 'in_jail' }],
+    cooldown: 16,
+    tags: [...LEGAL, 'jail'],
+    choices: [
+      {
+        id: 'read',
+        text: 'Read it cover to cover. Twice.',
+        consequences: {
+          statChanges: [{ stat: 'writing', delta: 5 }, { stat: 'creativity', delta: 2 }],
+          flavorText: 'You read it twice and copied out your favorite lines on the back of the menu. Your next verses will have a hundred-year-old rhythm in them.',
+        },
+      },
+      {
+        id: 'teach',
+        text: 'Start a reading group on the block.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 3 }, { stat: 'mentalHealth', delta: 3 }],
+          flavorText: 'Four guys showed up the first week. Nine the second. One of them writes better than you, and you told him so.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'jail-talent-show',
+    category: 'social',
+    title: 'The Facility Talent Show',
+    description:
+      'There’s a talent show in the gym. Everybody knows who you are. Nobody expects you to sign up. The sign-up sheet is right there.',
+    weight: 5,
+    triggers: [{ type: 'in_jail' }],
+    cooldown: 24,
+    tags: [...LEGAL, 'jail', 'performance'],
+    choices: [
+      {
+        id: 'perform',
+        text: 'Sign up. Perform like it’s a stadium.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 3 }, { stat: 'mentalHealth', delta: 4 }],
+          flavorText: 'Three hundred people in orange, stomping on bleachers. One of the best shows of your life, and nobody filmed it.',
+        },
+      },
+      {
+        id: 'judge',
+        text: 'Offer to be a judge instead.',
+        consequences: {
+          statChanges: [{ stat: 'industryRespect', delta: 1 }, { stat: 'mentalHealth', delta: 2 }],
+          flavorText: 'You judged. A man named Theo did a gospel run that made the warden cry. You gave him your lawyer’s card for when he gets out.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'jail-strike',
+    category: 'drama',
+    title: 'The Block Is Planning a Strike',
+    description:
+      'The food has been worse than usual for a month. The block is planning a hunger strike, and they want you in it, because when you do something the news shows up.',
+    weight: 4,
+    triggers: [{ type: 'in_jail' }, { type: 'fans_gte', value: 20_000 }],
+    cooldown: 40,
+    tags: [...LEGAL, 'jail'],
+    choices: [
+      {
+        id: 'join',
+        text: 'Join it. Say why to anyone who calls.',
+        consequences: {
+          statChanges: [{ stat: 'authenticity', delta: 5 }, { stat: 'energy', delta: -10 }],
+          socialReaction: 'viral',
+          moment: { kind: 'best', headline: '{playerName} Joined a Prison Hunger Strike Over Conditions', topic: 'the hunger strike', heat: 55, valence: 45, tags: ['jail'] },
+          flavorText: 'Four days in, the news came. The food changed by the second week. The men on your block will remember who stood with them.',
+        },
+      },
+      {
+        id: 'stay',
+        text: 'Stay out of it. You need a clean record in here.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: -1 }],
+          mentalChanges: [{ axis: 'isolation', delta: 5 }],
+          flavorText: 'You stayed out. It worked anyway, mostly. Some people on your block stopped saying good morning.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'jail-count-time',
+    category: 'personal',
+    title: 'Count Time, Again',
+    description:
+      'Count time, five times a day. Stand by the bunk, say your number, wait. Somewhere outside, your song is playing in a car and you’re a number standing next to a bed.',
+    weight: 5,
+    triggers: [{ type: 'in_jail' }],
+    cooldown: 10,
+    tags: [...LEGAL, 'jail'],
+    variants: [
+      { description: 'The days are all the same shape: count, chow, yard, count. You’ve started marking them with lines on the inside of the notebook cover, like in movies, which you swore you’d never do.' },
+    ],
+    choices: [
+      {
+        id: 'routine',
+        text: 'Build a routine. Push-ups, pages, sleep.',
+        consequences: {
+          statChanges: [{ stat: 'discipline', delta: 4 }, { stat: 'mentalHealth', delta: 2 }],
+          flavorText: 'A hundred push-ups, ten pages, lights out. You are, against every expectation, in the best shape of your life.',
+        },
+      },
+      {
+        id: 'drift',
+        text: 'Let the days blur. Survive.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: -3 }],
+          mentalChanges: [{ axis: 'depression', delta: 4 }],
+          flavorText: 'The days blurred. Some of them you can’t remember at all, and that might be a mercy.',
+        },
+      },
+    ],
+  },
 ];

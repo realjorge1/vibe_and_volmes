@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useRelationshipStore } from '../../store/relationshipStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useProgressionStore } from '../../store/progressionStore';
+import { useCommunityStore } from '../../store/communityStore';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Typography';
@@ -14,8 +15,11 @@ import { StatBar } from '../ui/StatBar';
 import { SectionTitle } from '../ui/SectionTitle';
 import { ListGroup } from '../ui/ListGroup';
 import { Grid } from '../ui/Grid';
+import { DoorRow } from '../ui/DoorRow';
+import { LevelBadge } from '../progression/LevelBadge';
 import { TrackCard } from '../music/TrackCard';
 import { DramaSection } from './DramaSection';
+import { PlaqueWall } from '../stardom/PlaqueWall';
 import { Orb3D } from '../fx/Orb3D';
 import { Tile3D } from '../fx/Tile3D';
 import { getCultureBias } from '../../systems/culture/cultureEngine';
@@ -50,7 +54,11 @@ function Unlock({ icon, label, value }: { icon: string; label: string; value: st
   );
 }
 
-/** Empire · Overview — career stage, era, legacy, discography, people, history. */
+/**
+ * Empire · Overview — level, career stage, plaques, era, legacy (the door to
+ * the Story), the community, discography, people, history. Sections with
+ * nothing in them yet stay out of the way until they do.
+ */
 export function OverviewSection() {
   const router = useRouter();
   const discography = useMusicStore((s) => s.discography);
@@ -60,6 +68,7 @@ export function OverviewSection() {
   const relationships = useRelationshipStore((s) => s.relationships);
   const fans = usePlayerStore((s) => s.player?.stats.fans ?? 0);
   const level = useProgressionStore((s) => s.level);
+  const rank = useCommunityStore((s) => s.rank);
   const culture = getCultureBias();
   const legacy = computeLegacy();
   const identity = deriveIdentity();
@@ -72,6 +81,8 @@ export function OverviewSection() {
 
   return (
     <View>
+      <LevelBadge />
+      <View style={styles.levelGap} />
       <Card accent={COLORS.primary}>
         <View style={styles.stageRow}>
           <View style={styles.flex}>
@@ -117,6 +128,8 @@ export function OverviewSection() {
         </Grid>
       </Card>
 
+      {discography.length > 0 ? <PlaqueWall /> : null}
+
       <View style={styles.era}>
         <View style={styles.eraHead}>
           <Ionicons name="pulse" size={16} color={eraColor} />
@@ -155,88 +168,92 @@ export function OverviewSection() {
           {identity.title} · {fans.toLocaleString('en-US')} fans
         </Text>
         <Button
-          label="Open Chronicle"
+          label="Your story"
           icon="book"
           variant="outline"
-          onPress={() => router.push('/chronicle-modal')}
+          onPress={() => router.push({ pathname: '/story-modal', params: { zoom: 'career' } })}
         />
       </Card>
 
-      <SectionTitle accent={COLORS.secondary} meta={`${discography.length}`}>
-        Discography
-      </SectionTitle>
-      {discography.length === 0 ? (
-        <Text variant="body" muted>
-          No releases yet.
-        </Text>
-      ) : (
-        <ListGroup>
-          {discography.map((t) => (
-            <TrackCard key={t.id} track={t} />
-          ))}
-        </ListGroup>
-      )}
+      <DoorRow
+        icon="earth"
+        color={COLORS.positive}
+        title="Community"
+        sub="Anonymous world standings and events"
+        value={rank ? `${rank.tier} · top ${(100 - rank.percentile).toFixed(0)}%` : undefined}
+        onPress={() => router.push('/community-modal')}
+      />
+
+      {discography.length > 0 ? (
+        <>
+          <SectionTitle accent={COLORS.secondary} meta={`${discography.length}`}>
+            Discography
+          </SectionTitle>
+          <ListGroup>
+            {discography.map((t) => (
+              <TrackCard key={t.id} track={t} />
+            ))}
+          </ListGroup>
+        </>
+      ) : null}
 
       <DramaSection />
 
-      <SectionTitle accent={COLORS.accent} meta={`${knownArtists.length}`}>
-        Relationships
-      </SectionTitle>
-      {knownArtists.length === 0 ? (
-        <Text variant="body" muted>
-          You haven&apos;t crossed paths with anyone in the industry yet.
-        </Text>
-      ) : (
-        <ListGroup>
-          {knownArtists.map((a) => {
-            const rel = relationships[a.id];
-            const aff = rel?.affinity ?? 0;
-            const c = affinityColor(aff);
-            return (
-              <View key={a.id} style={styles.relRow}>
-                <View style={[styles.relAvatar, { backgroundColor: withAlpha(c, 0.18), borderColor: withAlpha(c, 0.5) }]}>
-                  <Text variant="subheading" color={shade(c, 0.3)} weight="bold">
-                    {a.name.trim()[0]?.toUpperCase() ?? '?'}
+      {knownArtists.length > 0 ? (
+        <>
+          <SectionTitle accent={COLORS.accent} meta={`${knownArtists.length}`}>
+            Relationships
+          </SectionTitle>
+          <ListGroup>
+            {knownArtists.map((a) => {
+              const rel = relationships[a.id];
+              const aff = rel?.affinity ?? 0;
+              const c = affinityColor(aff);
+              return (
+                <View key={a.id} style={styles.relRow}>
+                  <View style={[styles.relAvatar, { backgroundColor: withAlpha(c, 0.18), borderColor: withAlpha(c, 0.5) }]}>
+                    <Text variant="subheading" color={shade(c, 0.3)} weight="bold">
+                      {a.name.trim()[0]?.toUpperCase() ?? '?'}
+                    </Text>
+                  </View>
+                  <View style={styles.flex}>
+                    <Text variant="subheading">{a.name}</Text>
+                    <Text variant="caption" muted>
+                      {a.genre} · {rel?.type ?? 'neutral'}
+                    </Text>
+                  </View>
+                  <Text variant="metric" color={c} style={styles.affinity}>
+                    {aff > 0 ? `+${aff}` : aff}
                   </Text>
                 </View>
-                <View style={styles.flex}>
-                  <Text variant="subheading">{a.name}</Text>
-                  <Text variant="caption" muted>
-                    {a.genre} · {rel?.type ?? 'neutral'}
-                  </Text>
-                </View>
-                <Text variant="metric" color={c} style={styles.affinity}>
-                  {aff > 0 ? `+${aff}` : aff}
+              );
+            })}
+          </ListGroup>
+        </>
+      ) : null}
+
+      {historyLog.length > 0 ? (
+        <>
+          <SectionTitle accent={COLORS.textSecondary}>History</SectionTitle>
+          <View>
+            {historyLog.slice(0, 20).map((e, i) => (
+              <View key={i} style={styles.logRow}>
+                <View style={styles.logDot} />
+                <Text variant="caption" muted style={styles.logLine}>
+                  {e.flavorText}
                 </Text>
               </View>
-            );
-          })}
-        </ListGroup>
-      )}
-
-      <SectionTitle accent={COLORS.textSecondary}>History</SectionTitle>
-      {historyLog.length === 0 ? (
-        <Text variant="body" muted>
-          Your story hasn&apos;t started yet.
-        </Text>
-      ) : (
-        <View>
-          {historyLog.slice(0, 20).map((e, i) => (
-            <View key={i} style={styles.logRow}>
-              <View style={styles.logDot} />
-              <Text variant="caption" muted style={styles.logLine}>
-                {e.flavorText}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
+            ))}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  levelGap: { height: SPACING.sm + 2 },
   stageRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   stageName: { marginTop: SPACING.xs },
   blurb: { marginTop: SPACING.xs },

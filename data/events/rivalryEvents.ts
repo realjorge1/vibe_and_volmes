@@ -396,4 +396,200 @@ export const RIVALRY_EVENTS: GameEvent[] = [
     cooldown: 20,
     unique: false,
   },
+  // ─── More rivals (2026-10 content pass) ────────────────────────────────────
+  {
+    id: 'rival-same-producer',
+    category: 'rivalry',
+    title: '{rival} Booked Your Producer',
+    description:
+      'The producer who made your best song just posted a studio selfie with {rival}. Same room, same board, same snare you thought was yours.',
+    weight: 5,
+    triggers: [{ type: 'fans_gte', value: 5_000 }],
+    cooldown: 30,
+    tags: ['rivalry', 'studio'],
+    choices: [
+      {
+        id: 'shrug',
+        text: 'It’s a business. Book someone new.',
+        consequences: {
+          statChanges: [{ stat: 'creativity', delta: 3 }],
+          flavorText: 'You found a kid in a basement with a sound nobody’s heard. Sometimes losing a producer is how you find the next one.',
+        },
+      },
+      {
+        id: 'call',
+        text: 'Call the producer. Loyalty matters.',
+        consequences: {
+          statChanges: [{ stat: 'industryRespect', delta: -2 }],
+          rivalryIntensityDelta: { delta: 8 },
+          flavorText: 'The producer said “it’s just work, man.” {rival} heard about the call by dinner.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'rival-birthday-party',
+    category: 'rivalry',
+    title: 'Same Party, Same Room',
+    description:
+      'A friend you share with {rival} is throwing a birthday party. You’re both invited. Everybody there knows it, and some people are only coming to watch.',
+    weight: 5,
+    triggers: [{ type: 'rivalry_intensity_gte', value: 25 }],
+    cooldown: 30,
+    tags: ['rivalry', 'nightlife'],
+    choices: [
+      {
+        id: 'talk',
+        text: 'Walk over and say hi first.',
+        consequences: {
+          rivalryIntensityDelta: { delta: -12 },
+          warSwing: 4,
+          statChanges: [{ stat: 'charisma', delta: 2 }],
+          flavorText: 'You walked over. {rival} looked surprised, then laughed. You talked for ten minutes about nothing. The room exhaled.',
+        },
+      },
+      {
+        id: 'ignore',
+        text: 'Opposite corners all night.',
+        consequences: {
+          rivalryIntensityDelta: { delta: 3 },
+          flavorText: 'Two corners, one party, a hundred people glancing back and forth. Somebody posted a photo that looks like a boxing poster.',
+        },
+      },
+      {
+        id: 'skip',
+        text: 'Send a gift and stay home.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 2 }],
+          flavorText: 'You sent a good gift. {rival} showed up and was, apparently, unbearable. Your friend thanked you for staying home.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'rival-fake-account',
+    category: 'rivalry',
+    title: 'A Fake {rival} Account',
+    description:
+      'Someone made an account pretending to be {rival} and is posting awful things about you. Half the internet thinks it’s real. {rival} hasn’t said anything yet.',
+    weight: 4,
+    triggers: [{ type: 'fans_gte', value: 20_000 }],
+    cooldown: 40,
+    tags: ['rivalry', 'social'],
+    choices: [
+      {
+        id: 'clear',
+        text: 'Post that it’s fake, even though it helps them.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: 3 }],
+          rivalryIntensityDelta: { delta: -8 },
+          warSwing: 5,
+          flavorText: 'You cleared {rival}’s name before they did. People noticed which of you did it first.',
+        },
+      },
+      {
+        id: 'let',
+        text: 'Let it run. Not your problem.',
+        consequences: {
+          rivalryIntensityDelta: { delta: 10 },
+          statChanges: [{ stat: 'reputation', delta: -1 }],
+          flavorText: 'It ran for a week before anyone took it down. {rival} assumes you knew. You did.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'rival-health-scare',
+    category: 'rivalry',
+    title: '{rival} Is in the Hospital',
+    description:
+      'News broke an hour ago: {rival} collapsed after a show and is in the hospital. Nobody knows how bad. Your phone is full of people waiting to see what you say.',
+    weight: 3,
+    triggers: [{ type: 'rivalry_intensity_gte', value: 20 }, { type: 'random', value: 0.4 }],
+    cooldown: 60,
+    tags: ['rivalry'],
+    choices: [
+      {
+        id: 'kind',
+        text: 'Post something kind. Mean it.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: 4 }],
+          rivalryIntensityDelta: { delta: -20 },
+          warSwing: 6,
+          flavorText: '{rival} pulled through. Weeks later they sent a one-line message: “saw what you posted. thank you.”',
+        },
+      },
+      {
+        id: 'private',
+        text: 'Send flowers. Say nothing in public.',
+        consequences: {
+          rivalryIntensityDelta: { delta: -10 },
+          flavorText: 'Nobody knows you sent flowers except {rival}, which was the point.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'rival-copied-era',
+    category: 'rivalry',
+    title: '{rival}’s New Look Is Your Old One',
+    description:
+      'The colors, the fonts, the haircut, even the way the cover is lit. {rival}’s new era looks exactly like yours did. Your fans have made comparison slides.',
+    weight: 4,
+    triggers: [{ type: 'fans_gte', value: 50_000 }],
+    cooldown: 40,
+    tags: ['rivalry', 'era'],
+    choices: [
+      {
+        id: 'flattered',
+        text: '“Flattered.” One word. Post it.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 3 }],
+          warSwing: 6,
+          socialReaction: 'viral',
+          flavorText: 'One word, a million likes. {rival}’s comments are now entirely about you.',
+        },
+      },
+      {
+        id: 'evolve',
+        text: 'Change your look completely. Stay ahead.',
+        consequences: {
+          statChanges: [{ stat: 'creativity', delta: 4 }],
+          flavorText: 'By the time their era peaked, yours had moved on. Being copied is a compliment you can only enjoy from the front.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'rival-shared-stage',
+    category: 'rivalry',
+    title: 'Back to Back on the Bill',
+    description:
+      'The festival put you and {rival} back to back on the same stage. Whoever goes second gets the bigger crowd. The organizers want you two to sort it out.',
+    weight: 4,
+    triggers: [{ type: 'fans_gte', value: 30_000 }, { type: 'not_in_jail' }],
+    cooldown: 36,
+    tags: ['rivalry', 'performance'],
+    choices: [
+      {
+        id: 'first',
+        text: 'Go first. Burn the stage down for them.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 3 }, { stat: 'energy', delta: -10 }],
+          warSwing: 7,
+          fansDelta: 3_000,
+          flavorText: 'You left the crowd so tired that half of them sat down for {rival}’s set. The clips are brutal for them.',
+        },
+      },
+      {
+        id: 'second',
+        text: 'Demand the later slot.',
+        consequences: {
+          rivalryIntensityDelta: { delta: 6 },
+          fansDelta: 2_000,
+          flavorText: 'You got the slot and the bigger crowd. You also got a reputation with the festival as someone who negotiates through the press.',
+        },
+      },
+    ],
+  },
 ];

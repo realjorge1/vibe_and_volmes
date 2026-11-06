@@ -142,6 +142,12 @@ export type CreationStep =
  */
 export type ReleaseRollout = 'surprise' | 'standard' | 'campaign';
 
+/** Where a release gets promoted (data/music/promo.ts). */
+export type PromoChannelId = 'playlist-pitch' | 'toktalk-push' | 'podcast-circuit' | 'radio-tour' | 'late-night' | 'magazine-cover';
+
+/** How much went into the music video. */
+export type VideoTierId = 'visualizer' | 'indie-video' | 'big-budget';
+
 /** A featured artist credited on the record. */
 export interface FeatureCredit {
   artistId: string;
@@ -177,8 +183,12 @@ export interface SongDraft {
   collaborators: FeatureCredit[];
   /** Rollout strategy chosen on the Release Plan step. */
   rollout: ReleaseRollout;
-  /** Money committed to marketing this release. */
+  /** Money committed to marketing this release (legacy drafts; promo replaces it). */
   marketingBudget: number;
+  /** Promo channels booked for the release (data/music/promo). */
+  promo?: PromoChannelId[];
+  /** The music video, if any. */
+  video?: VideoTierId | null;
   createdAt: number;
   updatedAt: number;
 }

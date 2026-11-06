@@ -1,6 +1,8 @@
 import type { PostSentiment, SocialPost } from '../../types/social';
 import { hashOf, photoByKey, pickPhoto, pickPhotos, postPhotoKeys, type Orientation, type PhotoTag, type StockPhoto } from './photoIndex';
 import { faceFor, peopleByKey, reactionFace, rivalPhoto, scenePhoto, type Gender } from './people';
+import { artistLook, artistPhotoByKey, artistPhotoForPosts, castFaceBox } from './artist';
+import type { FaceBox } from '../../data/photos/artistPack';
 import { regularById } from '../../data/social/everyday/accounts';
 
 /**
@@ -130,6 +132,12 @@ function peopleScene(text: string, seed: string): StockPhoto | null {
  * or a people-pack scene name.
  */
 function sceneRef(scene: string, seed: string): StockPhoto | null {
+  // The artist's look, posted by them or fan pages: a pinned look key, or whatever they wear now.
+  // Synthetic faces only: a real photo of the player never resolves here.
+  if (scene.startsWith('artist:')) {
+    const key = scene.slice('artist:'.length);
+    return key === 'look' ? artistPhotoForPosts() : artistPhotoByKey(key);
+  }
   if (scene.startsWith('rival:')) {
     const [, id, shot] = scene.split(':');
     return rivalPhoto(id, shot === 'stage' ? 'stage' : 'portrait');
@@ -234,7 +242,8 @@ export function newsPhoto(post: SocialPost, orientation: Orientation = 'landscap
 // --- Avatars ----------------------------------------------------------------
 
 export type AvatarPlan =
-  | { kind: 'photo'; photo: StockPhoto }
+  /** `face`: where the face sits, so the circle crops to it (the artist's portrait). */
+  | { kind: 'photo'; photo: StockPhoto; face?: FaceBox }
   | { kind: 'logo'; text: string; bg: string; fg: string }
   | { kind: 'letter'; letter: string; bg: string }
   | { kind: 'default' };
@@ -333,7 +342,12 @@ function crowdAvatar(id: string, name: string, gender: Gender): AvatarPlan {
  * A rival's account shows the rival.
  */
 export function planAvatar(id: string, name: string): AvatarPlan {
-  if (id === 'player') return { kind: 'photo', photo: pickPhoto(['player'], `player:${name}`) };
+  if (id === 'player') {
+    // The artist's face (their era look, or their own photo); faceless only before they have one.
+    const look = artistLook();
+    if (look) return { kind: 'photo', photo: look.photo, ...(look.face ? { face: look.face } : {}) };
+    return { kind: 'photo', photo: pickPhoto(['player'], `player:${name}`) };
+  }
   const regular = regularById(id);
   if (regular) {
     const a = regular.avatar;
@@ -368,7 +382,11 @@ export function planAvatar(id: string, name: string): AvatarPlan {
     return { kind: 'default' };
   }
   const direct = peopleByKey(id.startsWith('face:') ? id.slice(5) : null);
-  if (direct) return { kind: 'photo', photo: direct };
+  if (direct) {
+    // A cast face (an heir's famous parent) crops to the face, like the artist's own avatar.
+    const box = castFaceBox(direct.key);
+    return { kind: 'photo', photo: direct, ...(box ? { face: box } : {}) };
+  }
   // News outlets, the game's and real publications (credited by name; no real logos).
   if (/^(news|industry|gossip|rw-src)-/.test(id)) {
     const [bg, fg] = LOGO_COLORS[hashOf(id) % LOGO_COLORS.length];
@@ -377,7 +395,14 @@ export function planAvatar(id: string, name: string): AvatarPlan {
   if (id.startsWith('critic-')) {
     return { kind: 'photo', photo: pickPhoto(['vinyl', 'headphones', 'music'], `avatar:${id}`) };
   }
-  if (id.startsWith('stan-')) return { kind: 'photo', photo: pickPhoto(['player', 'stage'], `avatar:${id}`) };
+  if (id.startsWith('stan-')) {
+    // Some stans use the artist's own photo (a synthetic face only: a real photo is never someone else's avatar).
+    const idol = artistLook();
+    if (idol && !idol.real && hashOf(`stan-av:${id}`) % 3 === 0) {
+      return { kind: 'photo', photo: idol.photo, ...(idol.face ? { face: idol.face } : {}) };
+    }
+    return { kind: 'photo', photo: pickPhoto(['player', 'stage'], `avatar:${id}`) };
+  }
   if (id.startsWith('rival-fan-')) return { kind: 'photo', photo: pickPhoto(['stage', 'mic'], `avatar:${id}`) };
   return casual(id, name);
 }

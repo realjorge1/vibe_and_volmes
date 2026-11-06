@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, StyleSheet, Share } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,8 @@ import type { WrappedCard } from '../types/calendar';
 import { usePlayerStore } from '../store/playerStore';
 import { useCalendarStore } from '../store/calendarStore';
 import { saveProgress } from '../systems/persistence';
+import { wrappedCard } from '../systems/share/shareCards';
+import { openShareCard } from '../store/shareStore';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
 import { PressableScale } from '../components/ui/PressableScale';
@@ -127,19 +129,8 @@ export default function WrappedModal() {
     router.back();
   };
 
-  const share = () => {
-    const text = [
-      `${player.artistName} · Year ${card.year} Wrapped`,
-      `${formatStreams(card.streams)} streams · ${card.fansGained >= 0 ? '+' : ''}${formatFanCount(card.fansGained)} fans`,
-      card.topSong ? `Song of the year: "${card.topSong.title}"` : null,
-      card.bestPeak !== null ? `Chart peak: #${card.bestPeak}` : null,
-      card.rankLine,
-      '— Vibe & Volumes',
-    ]
-      .filter(Boolean)
-      .join('\n');
-    void Share.share({ message: text });
-  };
+  // The year as a picture for the share sheet (text if a picture can't be made).
+  const share = () => openShareCard(wrappedCard(card, player.artistName));
 
   return (
     <View style={styles.root}>

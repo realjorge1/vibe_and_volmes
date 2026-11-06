@@ -8,6 +8,8 @@ interface StatusState {
   totalSpent: number;
   /** Where the artist lives. Null until the career's first week sets it. */
   homeId: HomeId | null;
+  /** The outfit the artist wears (a fashion item id); null lets the wardrobe pick for the era. */
+  wearing: string | null;
 }
 
 interface StatusActions {
@@ -18,6 +20,8 @@ interface StatusActions {
   /** Pure status score = sum of owned item status values. */
   statusScore: () => number;
   setHome: (id: HomeId) => void;
+  /** Pick what to wear from the wardrobe (null: let it choose). */
+  setWearing: (id: string | null) => void;
   save: () => void;
   load: () => void;
   reset: () => void;
@@ -29,6 +33,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   owned: [],
   totalSpent: 0,
   homeId: null,
+  wearing: null,
 
   addOwned(o) {
     set((s) => ({
@@ -39,7 +44,12 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
 
   removeOwned(itemId) {
     const lost = get().owned.find((o) => o.itemId === itemId);
-    if (lost) set({ owned: get().owned.filter((o) => o.itemId !== itemId) });
+    if (lost) {
+      set({
+        owned: get().owned.filter((o) => o.itemId !== itemId),
+        wearing: get().wearing === itemId ? null : get().wearing,
+      });
+    }
     return lost;
   },
 
@@ -58,9 +68,13 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     set({ homeId: id });
   },
 
+  setWearing(id) {
+    set({ wearing: id });
+  },
+
   save() {
-    const { owned, totalSpent, homeId } = get();
-    saveData('status', { owned, totalSpent, homeId });
+    const { owned, totalSpent, homeId, wearing } = get();
+    saveData('status', { owned, totalSpent, homeId, wearing });
   },
 
   load() {
@@ -70,11 +84,12 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
         owned: saved.owned ?? [],
         totalSpent: saved.totalSpent ?? 0,
         homeId: saved.homeId ?? null,
+        wearing: saved.wearing ?? null,
       });
     }
   },
 
   reset() {
-    set({ owned: [], totalSpent: 0, homeId: null });
+    set({ owned: [], totalSpent: 0, homeId: null, wearing: null });
   },
 }));

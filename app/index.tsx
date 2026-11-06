@@ -3,6 +3,8 @@ import { View, StyleSheet } from 'react-native';
 import { Redirect } from 'expo-router';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
+import { ensurePortrait, syncArtistLook } from '../systems/look/portrait';
+import { restoreSelfie } from '../systems/look/selfie';
 import { useMusicStore } from '../store/musicStore';
 import { useSocialStore } from '../store/socialStore';
 import { useRelationshipStore } from '../store/relationshipStore';
@@ -31,10 +33,14 @@ import { useCalendarStore } from '../store/calendarStore';
 import { useLegalStore } from '../store/legalStore';
 import { useMogulStore } from '../store/mogulStore';
 import { useShowStore } from '../store/showStore';
+import { useMilestoneStore } from '../store/milestoneStore';
+import { useCeremonyStore } from '../store/ceremonyStore';
+import { useCrossoverStore } from '../store/crossoverStore';
+import { useGuideStore } from '../store/guideStore';
 import { useRealPhotoStore } from '../store/realPhotoStore';
 import { ensureFamily } from '../systems/life/peopleTick';
 import { ensureHome } from '../systems/life/assetTick';
-import { startIdentity } from '../systems/identity/identityTick';
+import { setWeeklyChallengeLive, startIdentity } from '../systems/identity/identityTick';
 import { refreshCommunity } from '../systems/community';
 import { bootstrapWorld } from '../systems/weekEngine';
 import { loadBudget } from '../ai/budget/ledger';
@@ -47,12 +53,18 @@ export default function Index() {
   const ended = useGameStore((s) => s.ending !== null);
 
   useEffect(() => {
+    // This week's challenge runs on the real clock, in the app only.
+    setWeeklyChallengeLive(true);
     usePlayerStore.getState().loadPlayer();
     useGameStore.getState().loadGameState();
     useMusicStore.getState().load();
     useSocialStore.getState().load();
     // After the social store: real photos no post uses any more are deleted.
     useRealPhotoStore.getState().load();
+    // The artist's face: older saves get one; a real photo of the player is re-registered
+    // after the real-photo store (which resets the registry).
+    ensurePortrait();
+    restoreSelfie();
     useRelationshipStore.getState().load();
     useAudioStore.getState().load();
     useLabelStore.getState().load();
@@ -77,10 +89,16 @@ export default function Index() {
     useLegalStore.getState().load();
     useMogulStore.getState().load();
     useShowStore.getState().load();
+    useMilestoneStore.getState().load();
+    useCeremonyStore.getState().load();
+    useCrossoverStore.getState().load();
+    useGuideStore.getState().load();
     // Account-level premium entitlements (own table; survive retirement).
     usePremiumStore.getState().load();
     usePremiumStore.getState().ensureStarter();
     loadBudget();
+    // Every store is in: the photo planners get the artist's current look.
+    syncArtistLook();
 
     // Living world (NPC life engine). Load the saved world; if a career exists
     // but predates this system, bootstrap one now so it starts remembering.

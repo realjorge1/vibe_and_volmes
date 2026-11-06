@@ -2,7 +2,7 @@ import type { EventConsequence, EventTrigger, GameEvent } from '../../types/even
 import { PERSON_ROLES, type Person, type PersonRole } from '../../types/people';
 import type { LuxuryCategory } from '../../types/status';
 import type { Seed, SeedPlant } from '../../types/identity';
-import { activePeople, capitalize } from '../life/peopleEngine';
+import { activePeople, capitalize, childAge } from '../life/peopleEngine';
 import { FIRST_NAMES } from '../../data/life/names';
 import { seedForEvent } from '../identity/seedEngine';
 import { agoPhrase } from '../calendar/calendar';
@@ -78,6 +78,7 @@ function eventTexts(event: GameEvent): string[] {
   return [
     event.title,
     event.description,
+    ...(event.variants ?? []).flatMap((v) => [v.title ?? '', v.description]),
     ...event.choices.flatMap((c) => [
       c.text,
       c.consequences.flavorText,
@@ -146,8 +147,12 @@ export function rolesInEvent(event: GameEvent): Set<PersonRole> {
  * it true (the coldest for `_lte`, the warmest for `_gte`); otherwise the
  * closest person in that role.
  */
-export function bindPeople(event: GameEvent, people: Person[]): Partial<Record<PersonRole, Person>> {
-  const pool = activePeople(people);
+export function bindPeople(event: GameEvent, people: Person[], week?: number): Partial<Record<PersonRole, Person>> {
+  // An event about an older child names a child that old.
+  const minAge = event.triggers.find((t) => t.type === 'child_age_gte')?.value;
+  const pool = activePeople(people).filter(
+    (p) => p.role !== 'child' || minAge === undefined || week === undefined || childAge(p, week) >= minAge
+  );
   const bindings: Partial<Record<PersonRole, Person>> = {};
   const trigger = (role: PersonRole): EventTrigger | undefined =>
     event.triggers.find(
@@ -318,7 +323,7 @@ export function personalizeEvent(
       ? cast.signees[Math.floor(rng() * cast.signees.length)]
       : null;
   const b: Binding = {
-    people: bindPeople(event, cast.people),
+    people: bindPeople(event, cast.people, cast.week),
     newcomer: !wantsNew
       ? null
       : fromWorld && newcomers.length > 0
@@ -364,10 +369,17 @@ export function personalizeEvent(
     signee: c.signee && b.signee ? { ...c.signee, npcId: b.signee.npcId } : c.signee,
   });
 
+  // One telling of the moment: the base text or one of its variants.
+  const tellings = [{ title: event.title, description: event.description }, ...(event.variants ?? [])];
+  const telling = Math.floor(rng() * tellings.length);
+  const told = tellings[telling] ?? tellings[0];
+
   return {
     ...event,
-    title: f(event.title),
-    description: f(event.description),
+    title: f(told.title ?? event.title),
+    description: f(told.description),
+    variants: undefined,
+    telling,
     choices: event.choices.map((ch) => ({
       ...ch,
       text: f(ch.text),

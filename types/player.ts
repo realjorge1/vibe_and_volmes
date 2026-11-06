@@ -53,6 +53,29 @@ export interface Player {
   startAge: number;
   /** 1 for a first career, 2 for a child continuing it, and so on. */
   generation?: number;
+  /**
+   * The artist's face: the people-pack key of a synthetic portrait
+   * (data/photos/artistPack). Each era wears it with a different look
+   * (systems/look). Saves from before faces get one on load.
+   */
+  portraitId?: string;
+  /**
+   * A real photo of the player, picked from their phone, used as the
+   * portrait instead. It never leaves the phone and nothing negative is
+   * ever said about it (systems/look/realFace).
+   */
+  selfie?: PlayerSelfie | null;
+}
+
+/** The player's own photo as the artist portrait: a private copy on the phone. */
+export interface PlayerSelfie {
+  /** A real-photo key (`real…`), so the protection engine recognises it. */
+  key: string;
+  /** file:// uri of the private copy. */
+  uri: string;
+  w: number;
+  h: number;
+  at: number;
 }
 
 export interface CreatePlayerData {
@@ -63,4 +86,6 @@ export interface CreatePlayerData {
   city: string;
   archetype: PlayerArchetype;
   startAge: number;
+  /** The face picked at creation (people-pack key). */
+  portraitId?: string;
 }

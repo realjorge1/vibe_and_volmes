@@ -31,7 +31,17 @@ import { publishStoryBeat } from '../social/storyPost';
 import { announceComeback, COMEBACK_TAG } from '../career/comeback';
 
 /** A song put out from a story beat (no studio session). */
-function releaseFromStory(kind: 'holiday' | 'jail-tape' | 'tribute'): void {
+function releaseFromStory(kind: 'holiday' | 'jail-tape' | 'tribute' | 'leak'): void {
+  if (kind === 'leak') {
+    // The leaked song, made official while everyone is still talking about it.
+    const r = releaseQuickTrack({ streamsMult: 1.3, buzz: 60, respect: 1 });
+    if (r) {
+      useGameStore
+        .getState()
+        .addStoryLine(`"${r.track.title}" is out officially, leak and all. The people who found it first feel like they own it.`, 'career', 'release:leak');
+    }
+    return;
+  }
   if (kind === 'holiday') {
     const r = releaseQuickTrack({ title: holidayTitle(), streamsMult: 1.3, extra: { seasonal: 'holiday' } });
     if (r) {

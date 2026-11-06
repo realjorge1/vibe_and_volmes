@@ -104,6 +104,15 @@ export const MOTION = {
  */
 export const ANIMATIONS_ENABLED = false;
 
+/**
+ * Motion for the big reveals only, on even while ANIMATIONS_ENABLED is off:
+ * a release's first numbers, chart day, award envelopes, certification
+ * plaques, a new fame tier. Everything else stays still. These animations opt
+ * out of the forced reduced motion one by one (see components/ceremony/motion).
+ * Flip to false to still them too.
+ */
+export const CEREMONY_MOTION = true;
+
 /** An `entering` animation that only plays when ANIMATIONS_ENABLED is on. */
 export function ifAnimated<T>(animation: T): T | undefined {
   return ANIMATIONS_ENABLED ? animation : undefined;

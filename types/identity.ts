@@ -51,6 +51,12 @@ export interface TraitDef {
   color: string;
   /** Offered at the start of a life; the rest are earned. */
   starter: boolean;
+  /**
+   * A fame quirk: something being famous does to a person (Paranoid,
+   * Recluse, Larger Than Life). Earned from fame experiences, and some fade
+   * once the artist works through them. See data/identity/quirks.ts.
+   */
+  quirk?: boolean;
   /** Traits it cannot coexist with: gaining one drops the other. */
   conflicts?: string[];
   effects: TraitEffects;
@@ -64,6 +70,22 @@ export interface TraitRule {
   test: (s: IdentitySnapshot) => boolean;
   /** The Deck line when it is earned. */
   line: string;
+}
+
+/**
+ * A fame quirk's rule: gained the first week `gain` passes; held quirks with a
+ * `fade` lose it the week `fade` passes (and never come back that life).
+ */
+export interface QuirkRule {
+  quirk: string;
+  gain: (s: IdentitySnapshot) => boolean;
+  /** Chance per week, while `gain` holds, that it actually takes hold (default QUIRK_ODDS). */
+  odds?: number;
+  /** The Deck line when it's gained. */
+  line: string;
+  fade?: (s: IdentitySnapshot) => boolean;
+  /** The Deck line when it fades. */
+  fadeLine?: string;
 }
 
 // ─── The snapshot every goal reads ────────────────────────────────────────────
@@ -143,6 +165,52 @@ export interface IdentitySnapshot {
   eras: number;
   dreamsFulfilled: number;
   wantsMet: number;
+  // Fame (what being known does to a person)
+  /** 0..9, the FAME_LEVELS index for the live fan count. */
+  fameLevel: number;
+  /** Obsessed fans who found their way into the DMs. */
+  obsessedFans: number;
+  /** Embarrassing moments the internet has had (recent memory). */
+  uglyMoments: number;
+  /** Times the artist became a meme format (recent memory). */
+  memeMoments: number;
+  /** Moments the public read as ugly or cruel (recent memory). */
+  hateMoments: number;
+  /** Released songs with featured artists on them. */
+  collabs: number;
+  /** Posts and comments the artist wrote themselves. */
+  postsMade: number;
+  /** Owns personal security. */
+  ownsSecurity: boolean;
+  // Lifetime counters (weekly challenges measure the change since a week began)
+  /** Activities done this life, by category; `people` is time spent with someone (Life · People). */
+  activityCounts: Partial<Record<ActivityCategory | 'people', number>>;
+  /** Released songs that had a music video. */
+  videos: number;
+  /** Released songs that had a promo run. */
+  promoted: number;
+  /** Remixes released. */
+  remixes: number;
+  /** Songs that ever made the Hot 50. */
+  charted: number;
+  /** Songs that peaked in the top 40. */
+  top40s: number;
+  /** Songs with a certification (gold or better). */
+  certified: number;
+  /** Releases the critics scored 75 or more. */
+  acclaimed: number;
+  /** Recent live shows (newest first, capped): the game week and the score. */
+  showLog: { week: number; score: number }[];
+  /** The game week of each recent post the artist wrote (newest first, capped). */
+  postWeeks: number[];
+  /** The game week of each recent act of charity (newest first, capped). */
+  charityWeeks: number[];
+  /** Brand deals signed this life. */
+  brandDeals: number;
+  /** Screen roles finished this life. */
+  actingCredits: number;
+  /** People on the payroll (publicist, stylist, agent...). */
+  staff: number;
 }
 
 // ─── Wants & fears ────────────────────────────────────────────────────────────
@@ -324,6 +392,8 @@ export interface Era {
   trackIds: string[];
   /** Best chart peak of a song released in the era. */
   peak: number | null;
+  /** The week its deluxe edition came out, if it had one. */
+  deluxeWeek?: number;
 }
 
 // ─── Comeback ─────────────────────────────────────────────────────────────────

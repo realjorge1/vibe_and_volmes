@@ -4,7 +4,10 @@ import { useCalendarStore } from '../../store/calendarStore';
 import { useCareerStore } from '../../store/careerStore';
 import { spawnMoment } from '../drama/publish';
 import { applyConsequence } from '../events/consequenceApplicator';
-import { chance } from '../../utils/random';
+import { liveTeamEffects } from '../team/teamActions';
+import { publishStoryBeat } from '../social/storyPost';
+import { wardrobeRead, wearOutfit } from '../look/lookState';
+import { carpetLine, carpetLineKind, carpetPiece, carpetVerdict, dressedLists, type CarpetLook } from '../look/style';
 
 /**
  * Award night, the choices: what the artist wears, what they say when they
@@ -12,7 +15,7 @@ import { chance } from '../../utils/random';
  * in calendarTick (once, when the night starts).
  */
 
-export type CarpetLook = 'classic' | 'daring' | 'statement';
+export type { CarpetLook };
 export type SpeechKind = 'fans' | 'family' | 'real' | 'rival';
 export type LossReaction = 'clap' | 'side-eye' | 'storm';
 
@@ -20,30 +23,61 @@ function line(text: string, category: 'career' | 'drama' | 'social' | 'opportuni
   useGameStore.getState().addStoryLine(text, category, 'awards');
 }
 
-export function walkRedCarpet(look: CarpetLook): string {
+/**
+ * The red carpet. What the artist owns decides how it goes (systems/look/style):
+ * the style score sets the odds a daring look lands, the outfit is named in
+ * every line and headline, and the gossip pages post the night's best- and
+ * worst-dressed lists. The stat effects are the same as ever; clothes add
+ * story, never money. With a real photo of the player as the portrait, a
+ * miss is never a meme about how they look.
+ */
+export function walkRedCarpet(look: CarpetLook, fitId?: string | null): string {
   const cal = useCalendarStore.getState();
   if (!cal.awards || cal.awards.redCarpet) return '';
   cal.patchAwards({ redCarpet: look });
   const ps = usePlayerStore.getState();
-  let text: string;
-  if (look === 'classic') {
-    ps.updateStats([{ stat: 'reputation', delta: 1 }]);
-    text = 'A perfect black suit, a perfect smile. Every outlet called it timeless. Nobody called it exciting.';
-  } else if (look === 'daring') {
-    if (chance(0.6)) {
-      ps.updateStats([{ stat: 'charisma', delta: 2 }, { stat: 'fans', delta: Math.round(1_000 + ps.player!.stats.fans * 0.01) }]);
-      spawnMoment({ kind: 'best', headline: '{playerName} wins the red carpet', topic: 'the red carpet look', heat: 55, valence: 70, hashtag: 'BestDressed' });
-      text = 'Your look broke the internet in the good way. Best dressed on every list.';
-    } else {
+  const player = ps.player!;
+  // The outfit picked for tonight is what they wear from now on.
+  if (fitId !== undefined) wearOutfit(fitId);
+  const read = wardrobeRead();
+  const real = !!player.selfie;
+  const verdict = carpetVerdict(look, read, Math.random(), liveTeamEffects().carpetEdge);
+  const piece = carpetPiece(look, read, player.gender);
+  const named = read.fit ? ` in ${piece}` : '';
+
+  switch (verdict) {
+    case 'timeless':
+      ps.updateStats([{ stat: 'reputation', delta: 1 }]);
+      spawnMoment({ kind: 'best', headline: `{playerName} makes the best-dressed lists${named}`, topic: 'the red carpet look', heat: 30, valence: 55, hashtag: 'BestDressed' }, { quiet: true });
+      break;
+    case 'fine':
+    case 'forgettable':
+      ps.updateStats([{ stat: 'reputation', delta: 1 }]);
+      break;
+    case 'best':
+      ps.updateStats([{ stat: 'charisma', delta: 2 }, { stat: 'fans', delta: Math.round(1_000 + player.stats.fans * 0.01) }]);
+      spawnMoment({ kind: 'best', headline: `{playerName} wins the red carpet${named}`, topic: 'the red carpet look', heat: 55, valence: 70, hashtag: 'BestDressed' });
+      break;
+    case 'worst':
       ps.updateStats([{ stat: 'reputation', delta: -2 }]);
-      spawnMoment({ kind: 'meme', headline: 'What was {playerName} wearing?', topic: 'the red carpet look', heat: 55, valence: -30, hashtag: 'WorstDressed' });
-      text = 'The look did not land. You are a meme template by the second category.';
-    }
-  } else {
-    ps.updateStats([{ stat: 'authenticity', delta: 3 }, { stat: 'fans', delta: Math.round(500 + ps.player!.stats.fans * 0.008) }]);
-    spawnMoment({ kind: 'meme', headline: '{playerName}’s red carpet statement has everyone talking', topic: 'the statement look', heat: 70, valence: 10, hashtag: 'TheStatement' });
-    text = 'You wore a statement. Half the room got it. The other half is still writing think pieces.';
+      if (!real) {
+        spawnMoment({ kind: 'meme', headline: `What was {playerName} wearing?${read.fit ? ` (${piece}, apparently)` : ''}`, topic: 'the red carpet look', heat: 55, valence: -30, hashtag: 'WorstDressed' });
+      }
+      break;
+    case 'statement':
+      ps.updateStats([{ stat: 'authenticity', delta: 3 }, { stat: 'fans', delta: Math.round(500 + player.stats.fans * 0.008) }]);
+      spawnMoment({ kind: 'meme', headline: '{playerName}’s red carpet statement has everyone talking', topic: 'the statement look', heat: 70, valence: 10, hashtag: 'TheStatement' });
+      break;
   }
+
+  // The lists go up while everyone is still inside.
+  const others = cal.awards.nominations.flatMap((n) => n.nominees.filter((x) => !x.isPlayer).map((x) => x.name));
+  const lists = dressedLists(verdict, player.artistName, piece, others, cal.awards.show, real);
+  const week = useGameStore.getState().week;
+  publishStoryBeat({ sentiment: 'news', from: 'gossip', text: lists.best, trend: 'BestDressed' }, `carpet-best-${week}`);
+  publishStoryBeat({ sentiment: 'meme', from: 'gossip', text: lists.worst }, `carpet-worst-${week}`);
+
+  const text = real ? carpetLineKind(verdict, piece) : carpetLine(verdict, piece);
   line(text, 'social');
   return text;
 }

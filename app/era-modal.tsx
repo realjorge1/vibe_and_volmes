@@ -16,6 +16,9 @@ import { PressableScale } from '../components/ui/PressableScale';
 import { Orb3D } from '../components/fx/Orb3D';
 import { Tile3D } from '../components/fx/Tile3D';
 import { formatMoney } from '../utils/formatters';
+import { ArtistPortrait } from '../components/look/ArtistPortrait';
+import { faceKeyOf } from '../systems/look/portrait';
+import { hasLook } from '../systems/look/faces';
 import { COLORS, FONTS, RADIUS, SPACING, withAlpha } from '../constants/theme';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
@@ -35,6 +38,9 @@ export default function EraModal() {
   const [error, setError] = useState<string | null>(null);
   if (!player) return null;
 
+  // A real photo of the player has no era looks to preview.
+  const preview = !player.selfie;
+  const faceKey = faceKeyOf(player);
   const check = canStartEra();
   const cost = eraRolloutCost(player.stats.fans);
   const ideas = ERA_NAME_IDEAS.slice(0, 6);
@@ -53,7 +59,7 @@ export default function EraModal() {
       <ScreenHeader
         eyebrow="A NEW ERA"
         title={name.trim() ? `The ${name.trim()} era` : 'Name your era'}
-        subtitle="A look, a color and a persona. The persona moves your numbers for as long as it lasts."
+        subtitle="A look, a color and a persona. Same face, new look. The persona moves your numbers for as long as it lasts."
         accent={color}
         right={<Orb3D size={52} color={color} icon="color-palette" />}
       />
@@ -106,9 +112,15 @@ export default function EraModal() {
                   {a.label}
                 </Text>
               </View>
-              <Text variant="caption" muted style={styles.small}>
-                {a.blurb}
-              </Text>
+              <View style={styles.lookRow}>
+                {/* Your face in this look, once its photoshoot exists. */}
+                {preview && hasLook(faceKey, a.id) ? (
+                  <ArtistPortrait size={40} height={50} shape="rounded" radius={10} aesthetic={a.id} synthetic />
+                ) : null}
+                <Text variant="caption" muted style={[styles.small, styles.flex]}>
+                  {a.blurb}
+                </Text>
+              </View>
             </PressableScale>
           );
         })}
@@ -199,6 +211,8 @@ const styles = StyleSheet.create({
     minHeight: 92,
   },
   optionHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  lookRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  flex: { flex: 1 },
   small: { marginTop: 4, lineHeight: 17 },
   footer: { marginTop: SPACING.xl, gap: SPACING.sm },
   warn: { lineHeight: 18 },

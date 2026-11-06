@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
 import { useIdentityStore } from '../store/identityStore';
+import { usePremiumStore } from '../store/premiumStore';
 import { getTrait } from '../data/identity/traits';
 import { getDream } from '../data/identity/dreams';
 import { getAesthetic, getPersona } from '../data/eras/eraStyles';
@@ -11,9 +13,15 @@ import { getScenario } from '../data/meta/scenarios';
 import { getChallenge } from '../data/meta/challenges';
 import { traitsFromTags } from '../systems/identity/traitTags';
 import { chooseDream } from '../systems/identity/identityTick';
+import { personalityPending } from '../systems/identity/personality';
+import { TraitPicker } from '../components/identity/TraitPicker';
+import { WeeklyChallengeCard } from '../components/identity/WeeklyChallenge';
+import { SettingsSheet } from '../components/identity/SettingsSheet';
 import { weeksLeft } from '../systems/identity/wantsEngine';
 import { saveProgress } from '../systems/persistence';
 import { ageAtWeek, lifeStageForAge } from '../systems/life/age';
+import { STAT_LABELS } from '../constants/gameConfig';
+import { archetypeLabel, genreLabel } from '../utils/formatters';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Card } from '../components/ui/Card';
@@ -24,8 +32,12 @@ import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
 import { StatBar } from '../components/ui/StatBar';
 import { PressableScale } from '../components/ui/PressableScale';
-import { Orb3D } from '../components/fx/Orb3D';
+import { Hint } from '../components/ui/Hint';
 import { Tile3D } from '../components/fx/Tile3D';
+import { FameDisplay } from '../components/home/FameDisplay';
+import { QuickStats } from '../components/home/QuickStats';
+import { LookSection } from '../components/look/LookSection';
+import { ArtistPortrait } from '../components/look/ArtistPortrait';
 import { COLORS, RADIUS, SPACING, withAlpha } from '../constants/theme';
 import type { WantOutcome } from '../types/identity';
 
@@ -38,12 +50,31 @@ const OUTCOME: Record<WantOutcome, { label: string; color: string; icon: string 
   faced: { label: 'Faced down', color: COLORS.accent, icon: 'shield-checkmark' },
 };
 
+/** The skills, in the order the old artist profile showed them. */
+const SKILLS: (keyof typeof STAT_LABELS)[] = [
+  'talent',
+  'writing',
+  'vocalSkill',
+  'charisma',
+  'authenticity',
+  'creativity',
+  'discipline',
+  'reputation',
+  'fanLoyalty',
+  'industryRespect',
+  'mentalHealth',
+  'energy',
+];
+
 /**
- * Who the artist is: their traits, the dream for this stretch of life, the
- * wants and fears in play, their eras, and a comeback if one is building.
+ * Who the artist is, all in one place: the personality, this week's
+ * challenge, the dream, the wants and fears, the vitals and skills, traits,
+ * the comeback, eras, and the life challenge. Settings sit behind the gear,
+ * the Store behind the Vibes count.
  */
 export default function YouModal() {
   const router = useRouter();
+  const { settings } = useLocalSearchParams<{ settings?: string }>();
   const player = usePlayerStore((s) => s.player);
   const week = useGameStore((s) => s.week);
   const tags = useGameStore((s) => s.playerTags);
@@ -57,6 +88,11 @@ export default function YouModal() {
   const comeback = useIdentityStore((s) => s.comeback);
   const challenge = useIdentityStore((s) => s.challenge);
   const scenarioId = useIdentityStore((s) => s.scenarioId);
+  const vibes = usePremiumStore((s) => s.currency);
+  const [showSettings, setShowSettings] = useState(settings === '1');
+  useEffect(() => {
+    if (settings === '1') setShowSettings(true);
+  }, [settings]);
   if (!player) return null;
 
   const age = ageAtWeek(player.startAge, week);
@@ -70,20 +106,53 @@ export default function YouModal() {
   const challengeDef = challenge ? getChallenge(challenge.id) : undefined;
   const dreamDef = dream ? getDream(dream.defId) : undefined;
   const fulfilled = dreamLog.filter((d) => d.fulfilled);
+  const pending = personalityPending(tags);
+  const accent = era?.color ?? '#FF7EBD';
 
   const pick = (id: string) => {
     if (chooseDream(id)) saveProgress();
   };
 
   return (
-    <Screen scroll tint={era?.color ?? '#FF7EBD'}>
+    <Screen scroll tint={accent}>
       <ScreenHeader
         eyebrow="WHO YOU ARE"
         title={player.artistName}
         subtitle={`${age} · ${stage.label}${scenario && scenario.id !== 'classic' ? ` · ${scenario.label}` : ''}`}
-        accent={era?.color ?? '#FF7EBD'}
-        right={<Orb3D size={52} color={era?.color ?? '#FF7EBD'} icon="person" />}
+        accent={accent}
+        right={
+          <PressableScale onPress={() => setShowSettings(true)} scaleTo={0.9} style={styles.gear} accessibilityLabel="Settings">
+            <Ionicons name="settings-outline" size={20} color={COLORS.textSecondary} />
+          </PressableScale>
+        }
       />
+
+      {/* The person behind the name, and the Store (cosmetics only). */}
+      <View style={styles.profile}>
+        <Text variant="caption" muted style={styles.flex} numberOfLines={2}>
+          {`${player.realName} · ${genreLabel(player.genre)} · ${archetypeLabel(player.archetype)}`}
+        </Text>
+        <PressableScale onPress={() => router.push('/store-modal')} scaleTo={0.94} style={styles.vibes} accessibilityLabel="Store">
+          <Ionicons name="diamond" size={13} color={COLORS.gold} />
+          <Text variant="caption" weight="bold" color={COLORS.gold}>
+            {vibes.toLocaleString('en-US')}
+          </Text>
+          <Text variant="label" muted style={styles.vibesLabel}>
+            STORE
+          </Text>
+        </PressableScale>
+      </View>
+
+      {/* ─── The face, this era's look, the wardrobe ─── */}
+      <LookSection />
+
+      <Hint screen="you" />
+
+      {/* ─── Who they are (asked after the first week, not at the start) ─── */}
+      {pending ? <TraitPicker /> : null}
+
+      {/* ─── This week's challenge ─── */}
+      <WeeklyChallengeCard />
 
       {/* ─── The dream ─── */}
       {dreamOffer ? (
@@ -182,6 +251,19 @@ export default function YouModal() {
         </View>
       ) : null}
 
+      {/* ─── Vitals and skills ─── */}
+      <RuleLabel color={COLORS.accent}>VITALS</RuleLabel>
+      <FameDisplay fans={player.stats.fans} reputation={player.stats.reputation} />
+      <View style={styles.vitals}>
+        <QuickStats stats={player.stats} />
+      </View>
+      <RuleLabel color={COLORS.accent}>SKILLS</RuleLabel>
+      <Grid columns={2} gap={SPACING.base}>
+        {SKILLS.map((key) => (
+          <StatBar key={key} label={STAT_LABELS[key]} value={player.stats[key as keyof typeof player.stats] as number} />
+        ))}
+      </Grid>
+
       {/* ─── Traits ─── */}
       <RuleLabel color={'#FF7EBD'}>{`TRAITS · ${traits.length}`}</RuleLabel>
       <Grid columns={2} gap={SPACING.sm}>
@@ -228,7 +310,7 @@ export default function YouModal() {
       {era ? (
         <Card accent={era.color}>
           <View style={styles.row}>
-            <View style={[styles.swatch, { backgroundColor: era.color }]} />
+            <ArtistPortrait size={44} height={52} shape="rounded" radius={12} aesthetic={era.aesthetic} color={era.color} />
             <View style={styles.flex}>
               <Text variant="heading">{`${era.name} era`}</Text>
               <Text variant="caption" muted style={styles.small}>
@@ -239,7 +321,7 @@ export default function YouModal() {
         </Card>
       ) : (
         <Text variant="caption" muted center style={styles.lead}>
-          No era yet. An era is a look, a color and a persona — and it moves your numbers.
+          No era yet. An era is a look, a color and a persona, and it moves your numbers.
         </Text>
       )}
       <Button label={era ? 'Start a new era' : 'Start your first era'} icon="color-palette" variant="secondary" onPress={() => router.push('/era-modal')} />
@@ -247,6 +329,7 @@ export default function YouModal() {
         <View style={styles.log}>
           {pastEras.map((e) => (
             <View key={e.id} style={styles.logRow}>
+              <ArtistPortrait size={24} aesthetic={e.aesthetic} synthetic color={e.color} />
               <View style={[styles.miniSwatch, { backgroundColor: e.color }]} />
               <Text variant="caption" style={styles.flex}>
                 {`${e.name} era`}
@@ -259,29 +342,31 @@ export default function YouModal() {
         </View>
       ) : null}
 
-      {/* ─── Challenge ─── */}
+      {/* ─── The life challenge (picked in Story · Bloodline) ─── */}
+      <RuleLabel color={challengeDef?.color ?? COLORS.accent}>LIFE CHALLENGE</RuleLabel>
       {challengeDef && challenge ? (
-        <>
-          <RuleLabel color={challengeDef.color}>CHALLENGE</RuleLabel>
-          <PressableScale onPress={() => router.push('/legacy-modal')}>
-            <Card accent={challengeDef.color}>
-              <Text variant="subheading">{challengeDef.title}</Text>
-              {challengeDef.steps.map((step, i) => (
-                <View key={step.label} style={styles.logRow}>
-                  <Ionicons
-                    name={challenge.done[i] ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={14}
-                    color={challenge.done[i] ? COLORS.positive : COLORS.textMuted}
-                  />
-                  <Text variant="caption" color={challenge.done[i] ? COLORS.text : COLORS.textSecondary}>
-                    {step.label}
-                  </Text>
-                </View>
-              ))}
-            </Card>
-          </PressableScale>
-        </>
-      ) : null}
+        <Card accent={challengeDef.color} onPress={() => router.push({ pathname: '/story-modal', params: { zoom: 'bloodline' } })}>
+          <Text variant="subheading">{challengeDef.title}</Text>
+          {challengeDef.steps.map((step, i) => (
+            <View key={step.label} style={styles.logRow}>
+              <Ionicons name={challenge.done[i] ? 'checkmark-circle' : 'ellipse-outline'} size={14} color={challenge.done[i] ? COLORS.positive : COLORS.textMuted} />
+              <Text variant="caption" color={challenge.done[i] ? COLORS.text : COLORS.textSecondary}>
+                {step.label}
+              </Text>
+            </View>
+          ))}
+        </Card>
+      ) : (
+        <Button
+          label="Pick a life challenge"
+          icon="flag"
+          variant="ghost"
+          fullWidth
+          onPress={() => router.push({ pathname: '/story-modal', params: { zoom: 'bloodline' } })}
+        />
+      )}
+
+      <SettingsSheet visible={showSettings} onClose={() => setShowSettings(false)} />
     </Screen>
   );
 }
@@ -291,10 +376,34 @@ const styles = StyleSheet.create({
   lead: { marginBottom: SPACING.md },
   small: { marginTop: 3, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },
+  gear: {
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.md },
+  vibes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: withAlpha(COLORS.gold, 0.4),
+    backgroundColor: withAlpha(COLORS.gold, 0.08),
+  },
+  vibesLabel: { fontSize: 8.5, letterSpacing: 1 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm, paddingHorizontal: SPACING.md },
   dotIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   log: { marginTop: SPACING.md, gap: 6 },
   logRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: 4 },
+  vitals: { marginTop: SPACING.lg },
   trait: {
     borderRadius: RADIUS.md,
     borderWidth: 1,
@@ -303,6 +412,5 @@ const styles = StyleSheet.create({
   },
   traitHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   bar: { marginTop: SPACING.md },
-  swatch: { width: 40, height: 40, borderRadius: 12 },
   miniSwatch: { width: 12, height: 12, borderRadius: 4 },
 });

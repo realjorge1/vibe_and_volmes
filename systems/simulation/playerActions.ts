@@ -199,6 +199,7 @@ export function playerDoActivity(activityId: string): DoActivityResult {
     week,
     earned: result.earned,
     reaction: applied.socialReaction,
+    category: activity.category,
   });
   checkIdentityNow();
   saveProgress();
@@ -289,6 +290,9 @@ export function playerInteract(personId: string, interactionId: string): Interac
   useGameStore.getState().addStoryLine(result.line, interaction.logAs ?? 'personal', storyId);
   const posted = result.social ? publishStoryBeat(result.social, storyId) !== null : false;
   useActivityStore.getState().queueReaction(result.consequences.socialReaction ?? 'none', storyId);
+  // Time with people counts for the weekly challenge; with a partner, it's love too.
+  useActivityStore.getState().tally('people');
+  if (person.role === 'partner') useActivityStore.getState().tally('love');
 
   checkIdentityNow();
   saveProgress();

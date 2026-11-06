@@ -19,6 +19,7 @@ import { composePost, topicsFor, type DiscourseInput, type DiscourseRival, type 
 import { handleOf, toSocialPost } from './feedPosts';
 import { NPC_ACCOUNTS } from '../../data/social/npcAccounts';
 import { computeEngagement } from '../social/platformAlgorithms';
+import { discourseLook } from '../look/lookState';
 
 /**
  * Store-level glue for the drama layer: build the discourse input from the
@@ -64,6 +65,7 @@ export function discourseInput(): DiscourseInput | null {
     moments: useDramaStore.getState().moments,
     rival: hottestRival(),
     partnerName: partnerName(),
+    look: discourseLook(),
   };
 }
 
@@ -172,6 +174,31 @@ export function reactNow(moment: Moment, count: number): SocialPost[] {
     const c = composePost(topic, input, Math.random, { visual: Math.random() < 0.4 });
     if (!c) continue;
     const p = toSocialPost(c, input, { player, week: useGameStore.getState().week, rival, controversy: moment.valence < 0 ? 0.6 : 0.2, idPrefix: `react-${moment.id}` }, i, Math.random);
+    if (p) out.push(p);
+  }
+  if (out.length > 0) {
+    const social = useSocialStore.getState();
+    social.setFeed([...out, ...social.feed]);
+    social.addToHistory(out);
+  }
+  return out;
+}
+
+/**
+ * A new era look just dropped: a few posts about it straight onto the feed
+ * (the weekly feed keeps the talk going for a few weeks after).
+ */
+export function reactToNewLook(count: number): SocialPost[] {
+  const input = discourseInput();
+  const player = usePlayerStore.getState().player;
+  if (!input?.look?.fresh || !player) return [];
+  const topic = topicsFor(input).find((t) => t.kind === 'looks');
+  if (!topic) return [];
+  const out: SocialPost[] = [];
+  for (let i = 0; i < count * 4 && out.length < count; i++) {
+    const c = composePost(topic, input, Math.random, { visual: Math.random() < 0.5 });
+    if (!c) continue;
+    const p = toSocialPost(c, input, { player, week: useGameStore.getState().week, rival: input.rival, controversy: 0.2, idPrefix: 'newlook' }, i, Math.random);
     if (p) out.push(p);
   }
   if (out.length > 0) {

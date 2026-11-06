@@ -254,10 +254,10 @@ export function notifyStoryReplies(story: SocialPost): void {
   });
 }
 
-/** Level-ups, badges, a full tank: the game's own notifications. */
-export function notifyGame(kind: 'level' | 'achievement' | 'energy' | 'info', title: string, body: string, color: string): void {
+/** Level-ups, badges, a full tank: the game's own notifications. `to` overrides where a tap lands. */
+export function notifyGame(kind: 'level' | 'achievement' | 'energy' | 'info', title: string, body: string, color: string, to?: string): void {
   if (!usePlayerStore.getState().player) return;
-  const href = kind === 'level' || kind === 'achievement' ? '/(game)/empire' : '/(game)';
+  const href = to ?? (kind === 'level' || kind === 'achievement' ? '/(game)/empire' : '/(game)');
   schedule(300, () => gameDraft(kind, title, body, color, href));
 }
 

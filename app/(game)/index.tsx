@@ -6,7 +6,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { usePlayerStore } from '../../store/playerStore';
@@ -16,14 +16,10 @@ import { usePressStore } from '../../store/pressStore';
 import { useCareerFeed } from '../../hooks/useCareerFeed';
 import { useWeekEngine } from '../../hooks/useWeekEngine';
 import { Card } from '../../components/ui/Card';
-import { Grid } from '../../components/ui/Grid';
-import { RuleLabel } from '../../components/ui/RuleLabel';
 import { Text } from '../../components/ui/Typography';
 import { PressableScale } from '../../components/ui/PressableScale';
+import { Hint } from '../../components/ui/Hint';
 import { DeckHeader } from '../../components/home/DeckHeader';
-import { FameDisplay } from '../../components/home/FameDisplay';
-import { QuickStats } from '../../components/home/QuickStats';
-import { LevelBadge } from '../../components/progression/LevelBadge';
 import { WeekRule } from '../../components/home/WeekRule';
 import { LogLine } from '../../components/home/LogLine';
 import { AdvanceBar } from '../../components/home/AdvanceBar';
@@ -39,11 +35,18 @@ import { useCalendarStore } from '../../store/calendarStore';
 import { useLegalStore } from '../../store/legalStore';
 import { useTourStore } from '../../store/tourStore';
 import { useShowStore } from '../../store/showStore';
+import { useCrossoverStore } from '../../store/crossoverStore';
+import { ASK_FROM_WEEK, PERSONALITY_PENDING_TAG } from '../../systems/identity/personality';
 import { WantsStrip } from '../../components/identity/WantsStrip';
+import { WeeklyChallengeRow } from '../../components/identity/WeeklyChallenge';
+import { checkWeeklyNow } from '../../systems/identity/identityTick';
 import { showsTonight } from '../../systems/show/showActions';
 import { awardNightTonight } from '../../systems/calendar/calendarTick';
 import { slotLabel } from '../../systems/calendar/festivalEngine';
 import { formatMoney } from '../../utils/formatters';
+
+/** The game week the weekly challenge joins the Deck (a first session learns the loop first). */
+const WEEKLY_ON_DECK_FROM = 3;
 
 interface Alert {
   id: string;
@@ -54,31 +57,10 @@ interface Alert {
   onPress: () => void;
 }
 
-/** A quick-launch key: a 3D icon over its name, centered in its column. */
-function Shortcut({
-  icon,
-  color,
-  label,
-  onPress,
-}: {
-  icon: string;
-  color: string;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale onPress={onPress} scaleTo={0.92} style={styles.shortcut}>
-      <Tile3D icon={icon} color={color} size={50} />
-      <Text variant="caption" weight="semibold" color={COLORS.textSecondary} numberOfLines={1}>
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
-
 /**
  * The Deck — one scrolling career column with one primary action pinned
- * underneath it.
+ * underneath it, and nothing else that isn't live: the doors are the avatar
+ * (You), the book (Story) and the tabs.
  *
  * Everything that happens to the player is appended here: past weeks as log
  * lines, this week's resolved decisions with the outcome they produced, and
@@ -101,6 +83,8 @@ export default function Deck() {
   const festival = useCalendarStore((s) => s.festival);
   const awards = useCalendarStore((s) => s.awards);
   const legalCase = useLegalStore((s) => s.activeCase);
+  const crossoverOffers = useCrossoverStore((s) => s.offers);
+  const personalityPending = useGameStore((s) => s.playerTags.includes(PERSONALITY_PENDING_TAG));
   // Re-render when a show becomes (or stops being) tonight's.
   useTourStore((s) => s.activeTour);
   useShowStore((s) => s.gig);
@@ -111,6 +95,14 @@ export default function Deck() {
     useWeekEngine();
 
   const [turn, setTurn] = useState<{ week: number; subtitle?: string } | null>(null);
+
+  // The Deck coming into view starts (or advances) this real week's challenge,
+  // so its progress counts from before the player does anything.
+  useFocusEffect(
+    useCallback(() => {
+      checkWeeklyNow();
+    }, [])
+  );
 
   const scrollRef = useRef<ScrollView>(null);
   /**
@@ -177,7 +169,8 @@ export default function Deck() {
 
   if (!player) return null;
 
-  const activeControversies = controversies.filter((c) => !c.resolved);
+  // Only what still needs an answer: a controversy already responded to is waiting on the internet, not on you.
+  const activeControversies = controversies.filter((c) => !c.resolved && !c.strategyApplied);
 
   // Decisions that live outside the week's event slate. The week's own
   // events are no longer listed here — they are in the column itself.
@@ -223,7 +216,7 @@ export default function Deck() {
       sub: `${mine} nomination${mine === 1 ? '' : 's'}. Get dressed.`,
       onPress: () => router.push('/awards-modal'),
     });
-  } else if (awards && !awards.resolved && awards.nominations.some((n) => n.nominees.some((x) => x.isPlayer))) {
+  } else if (awards && !awards.resolved && awards.campaign === 0 && awards.nominations.some((n) => n.nominees.some((x) => x.isPlayer))) {
     alerts.push({
       id: 'awards-campaign',
       icon: 'ribbon',
@@ -268,6 +261,16 @@ export default function Deck() {
       onPress: () => router.push('/wrapped-modal'),
     });
   }
+  if (personalityPending && week >= ASK_FROM_WEEK) {
+    alerts.push({
+      id: 'personality',
+      icon: 'sparkles',
+      tone: '#A08BFF',
+      title: 'Who are you, really?',
+      sub: 'Pick two traits, or people will decide for you.',
+      onPress: () => router.push('/you-modal'),
+    });
+  }
   if (dreamOffer) {
     alerts.push({
       id: 'dream',
@@ -288,6 +291,19 @@ export default function Deck() {
       onPress: () => router.push('/interview-modal'),
     });
   }
+  if (crossoverOffers.length > 0) {
+    const halftime = crossoverOffers.some((o) => o.kind === 'halftime');
+    alerts.push({
+      id: 'crossover',
+      icon: halftime ? 'american-football' : 'pricetag',
+      tone: COLORS.gold,
+      title: halftime
+        ? 'The halftime show wants you'
+        : `${crossoverOffers.length} offer${crossoverOffers.length > 1 ? 's' : ''} outside music`,
+      sub: halftime ? 'Answer this week. Empire · Business.' : 'Brands and roles. Empire · Business.',
+      onPress: () => router.push({ pathname: '/(game)/empire', params: { section: 'business', at: String(Date.now()) } }),
+    });
+  }
   if (!contract && offers.length > 0) {
     alerts.push({
       id: 'offers',
@@ -295,7 +311,7 @@ export default function Deck() {
       tone: COLORS.primary,
       title: `${offers.length} label offer${offers.length > 1 ? 's' : ''} on the table`,
       sub: 'Review the terms in Empire · Business.',
-      onPress: () => router.push('/(game)/empire'),
+      onPress: () => router.push({ pathname: '/(game)/empire', params: { section: 'business', at: String(Date.now()) } }),
     });
   }
   if (activeControversies.length > 0) {
@@ -305,7 +321,7 @@ export default function Deck() {
       tone: COLORS.negative,
       title: `${activeControversies.length} active controvers${activeControversies.length > 1 ? 'ies' : 'y'}`,
       sub: 'The internet is waiting on a response.',
-      onPress: () => router.push('/(game)/empire'),
+      onPress: () => router.push({ pathname: '/(game)/empire', params: { section: 'business', at: String(Date.now()) } }),
     });
   }
 
@@ -316,8 +332,8 @@ export default function Deck() {
         player={player}
         week={week}
         age={ageAtWeek(player.startAge, week)}
-        onPressAvatar={() => router.push('/(game)/empire')}
-        onPressSettings={() => router.push('/stats-modal')}
+        onPressAvatar={() => router.push('/you-modal')}
+        onPressStory={() => router.push('/story-modal')}
       />
       <WantsStrip wants={wants} week={week} onPress={() => router.push('/you-modal')} />
 
@@ -329,12 +345,12 @@ export default function Deck() {
       >
         {truncated && (
           <PressableScale
-            onPress={() => router.push('/chronicle-modal')}
+            onPress={() => router.push({ pathname: '/story-modal', params: { zoom: 'career' } })}
             style={styles.earlier}
           >
             <Ionicons name="book" size={13} color={COLORS.primary} />
             <Text variant="caption" color={COLORS.textSecondary}>
-              Earlier career in the Chronicle
+              Earlier career in your Story
             </Text>
             <Ionicons name="arrow-forward" size={13} color={COLORS.textMuted} />
           </PressableScale>
@@ -395,6 +411,8 @@ export default function Deck() {
           </Animated.View>
         )}
 
+        <Hint screen="deck" pendingCount={pendingCount} />
+
         {alerts.length > 0 && (
           <Card accent={COLORS.negative} style={styles.block}>
             <View style={styles.alertHead}>
@@ -418,27 +436,9 @@ export default function Deck() {
           </Card>
         )}
 
-        {/* Opt-in depth — the dashboard sits under the log, never over it. */}
-        <RuleLabel>YOUR CAREER</RuleLabel>
-        <LevelBadge onPress={() => router.push('/(game)/empire')} />
-        <View style={styles.bare}>
-          <FameDisplay fans={player.stats.fans} reputation={player.stats.reputation} />
-        </View>
-        <View style={styles.bare}>
-          <QuickStats stats={player.stats} />
-        </View>
-        <Grid columns={4} style={styles.bare}>
-          <Shortcut icon="calendar" color={COLORS.accent} label="Plan" onPress={() => router.push('/plan-modal')} />
-          <Shortcut icon="book" color={COLORS.primary} label="Chronicle" onPress={() => router.push('/chronicle-modal')} />
-          <Shortcut icon="earth" color={COLORS.positive} label="Community" onPress={() => router.push('/community-modal')} />
-          <Shortcut icon="diamond" color={COLORS.gold} label="Store" onPress={() => router.push('/store-modal')} />
-        </Grid>
-        <Grid columns={4} style={styles.bare}>
-          <Shortcut icon="person" color={'#FF7EBD'} label="You" onPress={() => router.push('/you-modal')} />
-          <Shortcut icon="stats-chart" color={COLORS.accent} label="Charts" onPress={() => router.push('/chart-modal')} />
-          <Shortcut icon="today" color={'#FF8A3D'} label="Year" onPress={() => router.push('/year-modal')} />
-          <Shortcut icon="ribbon" color={COLORS.gold} label="Legacy" onPress={() => router.push('/legacy-modal')} />
-        </Grid>
+        {/* What's live and nothing else: this week's challenge while it's open
+            (after the first weeks, once the loop is learned; it counts from day one). */}
+        {week >= WEEKLY_ON_DECK_FROM ? <WeeklyChallengeRow onPress={() => router.push('/you-modal')} /> : null}
       </ScrollView>
 
       <AdvanceBar
@@ -498,6 +498,4 @@ const styles = StyleSheet.create({
   },
   alertRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
   alertRowGap: { marginTop: SPACING.md },
-  bare: { marginTop: SPACING.lg },
-  shortcut: { alignItems: 'center', gap: SPACING.sm },
 });

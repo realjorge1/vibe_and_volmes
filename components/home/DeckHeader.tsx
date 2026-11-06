@@ -6,13 +6,15 @@ import type { Player } from '../../types/player';
 import { useProgressionStore } from '../../store/progressionStore';
 import { useIdentityStore } from '../../store/identityStore';
 import { levelInfo, levelProgress } from '../../constants/progression';
-import { COLORS, RADIUS, SPACING, shade, withAlpha } from '../../constants/theme';
+import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
 import { formatFanCount, formatMoney } from '../../utils/statHelpers';
 import { formatWeek } from '../../utils/formatters';
 import { Text } from '../ui/Typography';
 import { PressableScale } from '../ui/PressableScale';
 import { RingGauge } from '../fx/RingGauge';
 import { AnimatedNumber } from '../fx/AnimatedNumber';
+import { FameStars } from './FameStars';
+import { ArtistPortrait } from '../look/ArtistPortrait';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
 
@@ -20,15 +22,10 @@ interface Props {
   player: Player;
   week: number;
   age: number;
+  /** The avatar: who you are. */
   onPressAvatar: () => void;
-  onPressSettings: () => void;
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
+  /** The book: your story. */
+  onPressStory: () => void;
 }
 
 function StatPill({
@@ -88,10 +85,12 @@ function StatPill({
 }
 
 /**
- * The Deck's heads-up display: avatar inside a glowing level ring, name,
- * week and age chips, and three live stat pills whose numbers roll.
+ * The Deck's heads-up display: avatar inside the XP level ring (tap: You),
+ * name, week and age chips, the Fame Stars (the one fame meter the world
+ * reacts to), the Story (the book), and three live stat pills whose numbers
+ * roll.
  */
-export function DeckHeader({ player, week, age, onPressAvatar, onPressSettings }: Props) {
+export function DeckHeader({ player, week, age, onPressAvatar, onPressStory }: Props) {
   const xp = useProgressionStore((s) => s.xp);
   const era = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId) ?? null);
   const prog = levelProgress(xp);
@@ -102,19 +101,10 @@ export function DeckHeader({ player, week, age, onPressAvatar, onPressSettings }
   return (
     <View style={styles.header}>
       <View style={styles.top}>
-        <PressableScale onPress={onPressAvatar} scaleTo={0.92}>
+        <PressableScale onPress={onPressAvatar} scaleTo={0.92} accessibilityLabel="You">
           <RingGauge progress={prog.ratio} size={58} stroke={4} color={info.color}>
-            <View style={styles.avatar}>
-              <LinearGradient
-                colors={[shade(info.color, 0.25), shade(info.color, -0.55)]}
-                start={{ x: 0.2, y: 0 }}
-                end={{ x: 0.8, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <Text variant="title" style={styles.initials}>
-                {initials(player.artistName)}
-              </Text>
-            </View>
+            {/* The artist's face in this era's look (initials only if there's no face at all). */}
+            <ArtistPortrait size={46} color={info.color} />
           </RingGauge>
           <View style={[styles.lvBadge, { backgroundColor: info.color }]}>
             <Text variant="label" color={COLORS.bg} style={styles.lvText}>
@@ -147,13 +137,12 @@ export function DeckHeader({ player, week, age, onPressAvatar, onPressSettings }
           <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={styles.name}>
             {player.artistName}
           </Text>
-          <Text variant="caption" color={info.color} numberOfLines={1} weight="semibold">
-            {info.title}
-          </Text>
+          {/* Fame is the headline number; the XP level rides on the avatar ring. */}
+          <FameStars fans={player.stats.fans} />
         </View>
 
-        <PressableScale onPress={onPressSettings} style={styles.iconBtn} scaleTo={0.9}>
-          <Ionicons name="options" size={19} color={COLORS.textSecondary} />
+        <PressableScale onPress={onPressStory} style={styles.iconBtn} scaleTo={0.9} accessibilityLabel="Your story">
+          <Ionicons name="book" size={19} color={COLORS.textSecondary} />
         </PressableScale>
       </View>
 
@@ -180,15 +169,6 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.md,
   },
   top: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: { fontSize: 16, lineHeight: 20, letterSpacing: 0 },
   lvBadge: {
     position: 'absolute',
     right: -4,

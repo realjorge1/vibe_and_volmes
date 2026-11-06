@@ -28,6 +28,21 @@ export interface DmCtx {
   trackTitle: string | null;
   city: string;
   stats?: Partial<Record<'charisma' | 'talent' | 'writing' | 'reputation' | 'authenticity', number>>;
+  /**
+   * The artist's portrait is a real photo of the player: nobody in the DMs
+   * comments on how they look (systems/look, systems/social/protect).
+   */
+  realFace?: boolean;
+}
+
+/** Lines about someone's looks: skipped when the portrait is a real photo of the player. */
+const LOOKS_TALK = /\b(cute|pretty|handsome|beautiful|gorgeous|fine|hot|sexy|attractive|stunning|your (face|smile|body|eyes|lips|jawline)|look(s|ing)? (so |even )?(good|better|amazing|great|incredible))\b/i;
+
+/** Their lines for a stage: never about the artist's looks when the portrait is the player's own face. */
+function sayFor(stage: DmStage, ctx: Pick<DmCtx, 'realFace'>): readonly (readonly string[])[] {
+  if (!ctx.realFace) return stage.say;
+  const kind = stage.say.filter((v) => !v.some((l) => LOOKS_TALK.test(l)));
+  return kind.length > 0 ? kind : [['hey! big fan of the music 🙏']];
 }
 
 export interface DmMemory {
@@ -157,7 +172,7 @@ export function optionsFor(stage: DmStage, ctx: Pick<DmCtx, 'partnerName'>): DmR
 function enterStage(thread: DmThread, arc: DmArc, stageId: string, ctx: DmCtx, rnd: () => number, startAt: number): DmThread {
   const stage = arc.stages[stageId];
   if (!stage) return { ...thread, options: [], state: 'closed' };
-  const lines = pick(stage.say, rnd);
+  const lines = pick(sayFor(stage, ctx), rnd);
   let at = startAt;
   const msgs = lines.map((l) => {
     at += 900 + Math.floor(rnd() * 1800);

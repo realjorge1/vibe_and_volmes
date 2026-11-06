@@ -10,6 +10,7 @@ import { simulateRelease, type ReleaseChartOpts } from '../music/musicEngine';
 import { liveChartReads } from '../charts/chartContext';
 import { combineFeatures } from '../../data/collabs/featureRoster';
 import { clamp } from '../../utils/random';
+import { combinePromo, promoteTrack, type PromoPlan } from '../music/promo';
 
 /** Marketing money → a 0-100 push score, with diminishing returns. */
 function marketingToScore(budget: number): number {
@@ -102,22 +103,28 @@ export function produceAndRelease(
   // Translate the release plan (beat, collaborators, rollout, marketing) +
   // live world state into the multi-factor chart inputs.
   const combo = combineFeatures(draft.collaborators);
-  const marketingScore = marketingToScore(draft.marketingBudget);
+  // The promo run (channels + video) replaces the old flat marketing budget;
+  // drafts from before promo keep the budget.
+  const plan = draftPlan(draft);
+  const promo = plan ? combinePromo(plan) : null;
+  const marketingScore = promo ? promo.marketing : marketingToScore(draft.marketingBudget);
   const reads = liveChartReads(player.stats);
   const opts: ReleaseChartOpts = {
     streamMultiplier:
       ROLLOUT_STREAM_MULT[draft.rollout] *
       (1 + (marketingScore / 100) * 0.8) *
       (1 + (combo.reach / 100) * 0.6) *
+      (promo?.streamsMult ?? 1) *
       boost.streamsMult,
-    criticsBonus: boost.criticsBonus,
+    criticsBonus: boost.criticsBonus + (promo?.critics ?? 0),
     chartFactors: {
-      socialBuzz: clamp(ROLLOUT_BUZZ[draft.rollout] + combo.reach * 0.25, 0, 100),
+      socialBuzz: clamp(ROLLOUT_BUZZ[draft.rollout] + combo.reach * 0.25 + (promo?.buzz ?? 0), 0, 100),
       playlistSupport: clamp(
         (beat?.producerReputation ?? 0) * 0.4 +
           marketingScore * 0.45 +
           reads.labelBacking * 0.15 +
-          combo.credibility * 0.2,
+          combo.credibility * 0.2 +
+          (promo?.playlist ?? 0),
         0,
         100
       ),
@@ -132,7 +139,9 @@ export function produceAndRelease(
     },
   };
 
-  const release = simulateRelease(player, track, opts);
+  const simulated = simulateRelease(player, track, opts);
+  // The plan behind it shapes the song's run (longevity, a chance to catch fire).
+  const release = plan && promo ? { ...simulated, track: promoteTrack(simulated.track, promo, plan) } : simulated;
 
   // Keep the produced-song record and the charted track in lock-step.
   song.popularity = clamp(
@@ -149,6 +158,12 @@ export function produceAndRelease(
     release,
     reactions: reactionsFor(release, song),
   };
+}
+
+/** The draft's promo plan, or null for a draft from before promo existed. */
+export function draftPlan(draft: SongDraft): PromoPlan | null {
+  if (draft.promo === undefined && draft.video === undefined) return null;
+  return { promo: draft.promo ?? [], video: draft.video ?? null };
 }
 
 /** Stat deltas applied to the player after a produced release. */

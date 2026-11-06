@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import type { HeirInheritance, MetaProfile, PastLife, RetiredCareer } from '../types/meta';
 import type { CareerDossier, LegacyTier } from '../types/legacy';
+import type { WeeklyRecord } from '../types/weekly';
 import { STARTING_PERKS } from '../data/meta/perks';
 import { BLOODLINES } from '../data/meta/bloodlines';
+import { EMPTY_STREAK, recordWeek, weeklyReward } from '../systems/meta/weeklyChallenge';
 import { saveMeta, loadMeta } from '../database/gameRepository';
 
 /**
@@ -47,6 +49,15 @@ interface MetaActions {
   recordChallenge: (id: string, artistName: string, legacy: number) => boolean;
   /** A dream came true (lifetime tally). */
   recordDream: (id: string) => void;
+  /**
+   * This week's challenge is done. Extends (or starts) the streak and mints
+   * its legacy; a week already counted (another life, same week) is a no-op.
+   */
+  recordWeekly: (rec: WeeklyRecord) => { counted: boolean; streak: number; legacy: number; vibes: number };
+  /** Career titles from a finished life. Returns the ones new to the collection. */
+  recordTitles: (ids: string[], artistName: string) => string[];
+  /** A hint was closed: it never shows again, in any life. */
+  dismissHint: (id: string) => void;
   load: () => void;
   save: () => void;
 }
@@ -67,6 +78,10 @@ const DEFAULT: MetaProfile = {
   pastLives: [],
   challengesCompleted: [],
   dreamsEarned: {},
+  weekly: EMPTY_STREAK,
+  titlesEarned: {},
+  titleLog: [],
+  hintsSeen: [],
 };
 
 export const useMetaStore = create<MetaStore>((set, get) => ({
@@ -187,6 +202,37 @@ export const useMetaStore = create<MetaStore>((set, get) => ({
     get().save();
   },
 
+  recordWeekly(rec) {
+    const s = get();
+    const next = recordWeek(s.weekly, rec);
+    if (next === s.weekly) return { counted: false, streak: s.weekly.count, legacy: 0, vibes: 0 };
+    const reward = weeklyReward(next.count);
+    set({ weekly: next, lifetimeLegacy: s.lifetimeLegacy + reward.legacy });
+    get().save();
+    return { counted: true, streak: next.count, legacy: reward.legacy, vibes: reward.vibes };
+  },
+
+  recordTitles(ids, artistName) {
+    const s = get();
+    const fresh = ids.filter((id) => !s.titlesEarned[id]);
+    const titlesEarned = { ...s.titlesEarned };
+    for (const id of ids) titlesEarned[id] = (titlesEarned[id] ?? 0) + 1;
+    const at = Date.now();
+    set({
+      titlesEarned,
+      titleLog: [...ids.map((id) => ({ id, artistName, at })), ...s.titleLog].slice(0, 200),
+    });
+    get().save();
+    return fresh;
+  },
+
+  dismissHint(id) {
+    const s = get();
+    if (s.hintsSeen.includes(id)) return;
+    set({ hintsSeen: [...s.hintsSeen, id] });
+    get().save();
+  },
+
   load() {
     const saved = loadMeta<MetaProfile>();
     if (saved) set({ ...DEFAULT, ...saved });
@@ -207,6 +253,10 @@ export const useMetaStore = create<MetaStore>((set, get) => ({
       pastLives,
       challengesCompleted,
       dreamsEarned,
+      weekly,
+      titlesEarned,
+      titleLog,
+      hintsSeen,
     } = get();
     saveMeta({
       lifetimeLegacy,
@@ -222,6 +272,10 @@ export const useMetaStore = create<MetaStore>((set, get) => ({
       pastLives,
       challengesCompleted,
       dreamsEarned,
+      weekly,
+      titlesEarned,
+      titleLog,
+      hintsSeen,
     });
   },
 }));

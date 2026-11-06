@@ -383,4 +383,222 @@ export const SOCIAL_EVENTS: GameEvent[] = [
     tags: ['social', 'positive', 'reputation'],
     cooldown: 20,
   },
+  // ─── More of the internet (2026-10 content pass) ───────────────────────────
+  {
+    id: 'social-old-video',
+    category: 'social',
+    title: 'The Video From When You Were Sixteen',
+    description:
+      'Someone found a video of you at sixteen, rapping in a school talent show in a borrowed blazer. It is bad. It is very, very bad. It has three million views.',
+    weight: 5,
+    unique: true,
+    triggers: [{ type: 'fans_gte', value: 20_000 }],
+    tags: ['social', 'meme'],
+    choices: [
+      {
+        id: 'own',
+        text: 'Duet it. Do the whole thing again, same blazer energy.',
+        consequences: {
+          fansDelta: 5_000,
+          statChanges: [{ stat: 'charisma', delta: 4 }, { stat: 'authenticity', delta: 2 }],
+          socialReaction: 'viral',
+          moment: { kind: 'meme', headline: '{playerName} Recreated Their Cringe High School Talent Show Video, Perfectly', topic: 'the talent show video', heat: 55, valence: 65, tags: ['meme'] },
+          flavorText: 'The duet got more views than the original. People who hated your music now like you, which is not the same thing but it’s close.',
+        },
+      },
+      {
+        id: 'removed',
+        text: 'Get it taken down.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: -2 }],
+          flavorText: 'It came down and came back up nine times. Now there’s a second video about you trying to take it down.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'social-snippet-leak',
+    category: 'social',
+    title: 'A Fan Account Posted Your Snippet',
+    description:
+      'Fifteen seconds of a song you haven’t finished is all over the internet. You only played it at one listening party. Someone filmed the speaker.',
+    weight: 5,
+    triggers: [{ type: 'has_released_track' }, { type: 'fans_gte', value: 10_000 }],
+    cooldown: 24,
+    tags: ['social', 'leak'],
+    choices: [
+      {
+        id: 'finish',
+        text: 'Finish the song this week. They clearly want it.',
+        consequences: {
+          statChanges: [{ stat: 'energy', delta: -10 }, { stat: 'fanLoyalty', delta: 3 }],
+          flavorText: 'You finished it in four nights. When it dropped, people said the leak sounded better. People always say that.',
+        },
+      },
+      {
+        id: 'scrap',
+        text: 'Scrap it. The surprise is gone.',
+        consequences: {
+          statChanges: [{ stat: 'creativity', delta: 2 }],
+          flavorText: 'You scrapped it. The fifteen seconds live on forever as the best song you never released.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'social-parent-comments',
+    category: 'social',
+    title: '{ParentTitle} Has Discovered Your Comments',
+    description:
+      '{parent} made an account. {parent} comments on every post. Mostly “so proud 😊” and once, under a thirst trap, “please put a shirt on.” Fans love {parent} now.',
+    weight: 5,
+    unique: true,
+    triggers: [{ type: 'has_person', role: 'parent' }, { type: 'fans_gte', value: 2_000 }],
+    tags: ['social', 'family'],
+    choices: [
+      {
+        id: 'embrace',
+        text: 'Reply to every one. Publicly.',
+        consequences: {
+          statChanges: [{ stat: 'fanLoyalty', delta: 4 }],
+          personChanges: [{ role: 'parent', delta: 10 }],
+          socialReaction: 'positive',
+          flavorText: 'Your replies with {parent} are a whole genre now. Fan accounts screenshot them like a sitcom.',
+        },
+      },
+      {
+        id: 'text',
+        text: 'Text {parent}: “maybe just like the posts?”',
+        consequences: {
+          personChanges: [{ role: 'parent', delta: -4 }],
+          flavorText: '{parent} stopped commenting and started liking everything from 2014. It’s worse.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'social-ai-cover',
+    category: 'social',
+    title: 'An AI Cover of Your Song Is Viral',
+    description:
+      'Someone made an AI version of your song in a dead legend’s voice. It has more plays this week than your original. The comments say “better.”',
+    weight: 5,
+    triggers: [{ type: 'has_released_track' }, { type: 'fans_gte', value: 50_000 }],
+    cooldown: 40,
+    tags: ['social', 'ai'],
+    choices: [
+      {
+        id: 'takedown',
+        text: 'Have it taken down. It’s your voice’s job.',
+        consequences: {
+          statChanges: [{ stat: 'industryRespect', delta: 3 }],
+          socialReaction: 'mixed',
+          flavorText: 'It came down. Re-uploads went up. The debate about it lasted longer than the song did.',
+        },
+      },
+      {
+        id: 'laugh',
+        text: 'Repost it with “ok but mine’s better.”',
+        consequences: {
+          fansDelta: 3_000,
+          statChanges: [{ stat: 'charisma', delta: 2 }],
+          socialReaction: 'viral',
+          flavorText: 'The internet held a vote. You lost by a little. Your streams went up by a lot.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'social-misheard-lyric',
+    category: 'social',
+    title: 'Everyone Is Singing the Wrong Words',
+    description:
+      'A misheard line from your song has become a meme. The wrong words are funnier than the real ones. Crowds at your shows now sing the wrong version, loudly, on purpose.',
+    weight: 5,
+    triggers: [{ type: 'has_released_track' }, { type: 'fans_gte', value: 15_000 }],
+    cooldown: 50,
+    tags: ['social', 'meme'],
+    choices: [
+      {
+        id: 'adopt',
+        text: 'Sing the wrong words at your next show.',
+        consequences: {
+          fansDelta: 2_500,
+          statChanges: [{ stat: 'charisma', delta: 3 }],
+          socialReaction: 'viral',
+          moment: { kind: 'meme', headline: '{playerName} Sang Their Own Misheard Lyric, and the Crowd Lost It', topic: 'the misheard lyric', heat: 45, valence: 60, tags: ['meme'] },
+          flavorText: 'You sang the wrong words and the room exploded. It’s the official version now, as far as anyone cares.',
+        },
+      },
+      {
+        id: 'correct',
+        text: 'Post the real lyrics.',
+        consequences: {
+          statChanges: [{ stat: 'writing', delta: 1 }],
+          flavorText: 'You posted the real lyrics. Nobody read them. The wrong version won.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'social-doppelganger',
+    category: 'social',
+    title: 'People Keep Mistaking You for Someone',
+    description:
+      'Three times this week, strangers called you by the name of a reality TV star. There are side-by-side photos. You have to admit the resemblance is real.',
+    weight: 4,
+    unique: true,
+    triggers: [{ type: 'fans_gte', value: 5_000 }],
+    tags: ['social', 'meme'],
+    choices: [
+      {
+        id: 'collab',
+        text: 'Message the reality star. Do a bit together.',
+        consequences: {
+          fansDelta: 4_000,
+          socialReaction: 'viral',
+          flavorText: 'The two of you swapped phones for a day and posted as each other. Both fanbases are confused and delighted.',
+        },
+      },
+      {
+        id: 'ignore',
+        text: 'Ignore it. You have your own name.',
+        consequences: {
+          statChanges: [{ stat: 'authenticity', delta: 1 }],
+          flavorText: 'It kept happening for a while. Then your name started being the one people said. That’s how you know.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'social-stream-troll',
+    category: 'social',
+    title: 'Something Ugly in the Livestream Chat',
+    description:
+      'You’re live, three thousand people watching, and someone in the chat writes something genuinely cruel about your family. It sits there, scrolling up slowly.',
+    weight: 4,
+    triggers: [{ type: 'fans_gte', value: 3_000 }],
+    cooldown: 30,
+    tags: ['social', 'hate'],
+    choices: [
+      {
+        id: 'address',
+        text: 'Stop the stream and say why.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: 3 }, { stat: 'mentalHealth', delta: -3 }],
+          socialReaction: 'positive',
+          flavorText: 'You ended the stream with thirty calm seconds about why. The clip of those thirty seconds did more good than the whole stream would have.',
+        },
+      },
+      {
+        id: 'ban',
+        text: 'Ban them and keep going like nothing happened.',
+        consequences: {
+          statChanges: [{ stat: 'discipline', delta: 2 }],
+          mentalChanges: [{ axis: 'anxiety', delta: 3 }],
+          flavorText: 'Banned, and the stream went on. You were fine until it ended, and then you weren’t, for a while.',
+        },
+      },
+    ],
+  },
 ];

@@ -15,6 +15,8 @@ interface Props {
   scaleTo?: number;
   style?: StyleProp<ViewStyle>;
   hitSlop?: number;
+  /** Read aloud by screen readers; set it on icon-only buttons. */
+  accessibilityLabel?: string;
 }
 
 /** A pressable that squishes on touch and springs back. */
@@ -25,6 +27,7 @@ export function PressableScale({
   scaleTo = MOTION.pressScale,
   style,
   hitSlop,
+  accessibilityLabel,
 }: Props) {
   const scale = useSharedValue(1);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -34,6 +37,8 @@ export function PressableScale({
       onPress={onPress}
       disabled={disabled || !onPress}
       hitSlop={hitSlop}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
       onPressIn={() => {
         scale.value = withTiming(scaleTo, { duration: MOTION.fast });
       }}

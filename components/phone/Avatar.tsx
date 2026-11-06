@@ -1,10 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useSyncExternalStore } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { planAvatar } from '../../systems/visuals/scenes';
+import { artistLookVersion, subscribeArtistLook } from '../../systems/visuals/artist';
 import { Photo } from '../visuals/Photo';
+import { PortraitImage } from '../look/ArtistPortrait';
 import { T } from './T';
+
+const NO_SUB = () => () => {};
+const NO_VERSION = () => 0;
 
 type Stops = readonly [string, string, ...string[]];
 
@@ -30,13 +35,21 @@ interface Props {
  * never changed the default.
  */
 export function Avatar({ id, name, size = 36, ring, ringColors = STORY_RING, gapColor = '#000', shape = 'circle' }: Props) {
-  const plan = useMemo(() => planAvatar(id, name), [id, name]);
+  // The artist's own avatar follows their look (a new era, their own photo): a change re-renders it.
+  const me = id === 'player';
+  useSyncExternalStore(me ? subscribeArtistLook : NO_SUB, me ? artistLookVersion : NO_VERSION);
+  const memo = useMemo(() => planAvatar(id, name), [id, name]);
+  const plan = me ? planAvatar(id, name) : memo;
   const radius = shape === 'circle' ? size / 2 : Math.round(size * 0.22);
   const box = { width: size, height: size, borderRadius: radius, overflow: 'hidden' as const };
 
   let face: React.ReactNode;
   if (plan.kind === 'photo') {
-    face = <Photo photo={plan.photo} style={box} />;
+    face = plan.face ? (
+      <PortraitImage photo={plan.photo} face={plan.face} width={size} height={size} radius={radius} />
+    ) : (
+      <Photo photo={plan.photo} style={box} />
+    );
   } else if (plan.kind === 'logo') {
     const lines = plan.text.split('\n');
     const longest = Math.max(...lines.map((l) => l.length));

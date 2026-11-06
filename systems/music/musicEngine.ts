@@ -6,12 +6,16 @@ import { generateTrackTitle } from '../../utils/nameGenerator';
 import { clamp, gaussRand, chance, randInt } from '../../utils/random';
 import { fameReach } from '../../utils/statHelpers';
 import { AUDIENCE_FLOOR, isUpcoming, planRelease } from './releaseCurve';
+import { dampFanGain } from './fanGrowth';
 import {
   getChartPosition,
   computeChartScore,
   chartPositionFromScore,
   type ChartFactorInputs,
 } from '../charts/chartEngine';
+
+/** Scales a song's audience to real-world plays per fan (see `potential` below). */
+export const PLAYS_SCALE = 1 / 8;
 
 /** Weighted blend of the stats that make a record good. */
 export function calculateTrackQuality(player: Player): {
@@ -181,9 +185,12 @@ export function simulateRelease(
   // it shows up on release week; the rest builds (or doesn't) week by week.
   const fanBase = Math.max(fans, AUDIENCE_FLOOR);
   const planMult = Math.max(1, opts?.streamMultiplier ?? 1);
+  // A song's full weekly audience: half a play to about three plays per fan
+  // (real catalogs run around one weekly play per monthly listener).
   const potential =
     fanBase *
     (4 + (commercialScore / 100) * 18) *
+    PLAYS_SCALE *
     (1 + genre.viralPotential / 20) *
     planMult *
     (0.7 + Math.random() * 0.6);
@@ -196,7 +203,8 @@ export function simulateRelease(
     breakoutChance: upcoming ? pViral : 0,
   });
   const streamCount = Math.round(potential * plan.opening);
-  const fansGained = Math.round(streamCount * plan.momentum.fansPerStream);
+  // Release-week fans, bent by how fast a fan base this size can grow.
+  const fansGained = dampFanGain(fans, Math.round(streamCount * plan.momentum.fansPerStream));
 
   // Critics set the tone for a name nobody knows; for a known one the numbers
   // do. And no unknown has a smash on day one.
@@ -213,9 +221,11 @@ export function simulateRelease(
   let chartScoreValue: number | undefined;
   let chartFactors: ReleaseResult['chartFactors'];
   if (opts?.chartFactors) {
+    // A known artist's new song is news on release day just for being theirs.
     const cs = computeChartScore({
       weeklyStreams: streamCount,
       ...opts.chartFactors,
+      socialBuzz: clamp(opts.chartFactors.socialBuzz + 30 * reach * reach, 0, 100),
     });
     chartPosition = chartPositionFromScore(cs.score);
     chartScoreValue = Math.round(cs.score);

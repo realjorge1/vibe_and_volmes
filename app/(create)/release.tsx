@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View, ScrollView, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { usePlayerStore } from '../../store/playerStore';
@@ -8,14 +9,20 @@ import {
   combineFeatures,
 } from '../../data/collabs/featureRoster';
 import type { ReleaseRollout } from '../../types/audio';
+import { MAX_PROMO, PROMO_CHANNELS, VIDEO_TIERS } from '../../data/music/promo';
+import { channelCost, planCost, videoCost } from '../../systems/music/promo';
+import { FAME_LEVELS } from '../../constants/gameConfig';
+import { getFameLevelNumber , formatStreams } from '../../utils/statHelpers';
+import { Grid } from '../../components/ui/Grid';
+import { Tile3D } from '../../components/fx/Tile3D';
 import { Screen } from '../../components/ui/Screen';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Text } from '../../components/ui/Typography';
 import { StepHeader } from '../../components/audio/StepHeader';
 import { Chip } from '../../components/audio/Chip';
-import { formatStreams } from '../../utils/statHelpers';
-import { COLORS, RADIUS, SPACING } from '../../constants/theme';
+
+import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
 
 const ROLLOUTS: { id: ReleaseRollout; label: string; desc: string }[] = [
   {
@@ -43,8 +50,16 @@ export default function ReleaseStep() {
   const draft = useAudioStore((s) => s.draft);
   const setStep = useAudioStore((s) => s.setStep);
   const setRollout = useAudioStore((s) => s.setRollout);
-  const setMarketingBudget = useAudioStore((s) => s.setMarketingBudget);
   const toggleCollaborator = useAudioStore((s) => s.toggleCollaborator);
+  const togglePromoChannel = useAudioStore((s) => s.togglePromoChannel);
+  const setVideo = useAudioStore((s) => s.setVideo);
+  const patchDraft = useAudioStore((s) => s.patchDraft);
+
+  // A draft from before promo channels moves onto them (no double marketing).
+  const legacy = !!draft && draft.promo === undefined;
+  useEffect(() => {
+    if (legacy) patchDraft({ promo: [], video: null, marketingBudget: 0 });
+  }, [legacy, patchDraft]);
 
   if (!player || !draft) {
     return (
@@ -61,15 +76,13 @@ export default function ReleaseStep() {
   const selected = draft.collaborators;
   const selectedIds = new Set(selected.map((c) => c.artistId));
   const collabCost = selected.reduce((s, c) => s + c.cost, 0);
-  const totalSpend = collabCost + draft.marketingBudget;
+  const fans = player.stats.fans;
+  const fame = getFameLevelNumber(fans);
+  const plan = { promo: draft.promo ?? [], video: draft.video ?? null };
+  const promoSpend = planCost(plan, fans);
+  const totalSpend = collabCost + draft.marketingBudget + promoSpend;
   const overBudget = totalSpend > player.money;
   const combo = combineFeatures(selected);
-
-  const presets = Array.from(
-    new Set([0, 1_000, 5_000, 25_000, 100_000, Math.round(player.money * 0.25)])
-  )
-    .filter((p) => p >= 0 && p <= player.money - collabCost)
-    .sort((a, b) => a - b);
 
   const next = () => {
     if (overBudget) return;
@@ -82,7 +95,7 @@ export default function ReleaseStep() {
       <StepHeader
         step="release"
         title="Plan the release"
-        subtitle="Features, rollout and marketing. Money talks on the charts."
+        subtitle="Features, rollout, promo and the video. Money talks on the charts."
         onBack={() => router.back()}
       />
 
@@ -125,7 +138,7 @@ export default function ReleaseStep() {
           available.map((f) => {
             const on = selectedIds.has(f.artistId);
             const affordable =
-              on || f.cost + collabCost + draft.marketingBudget <= player.money;
+              on || f.cost + totalSpend <= player.money;
             return (
               <Pressable
                 key={f.artistId}
@@ -178,21 +191,72 @@ export default function ReleaseStep() {
         })}
 
         <Text variant="label" muted style={styles.section}>
-          MARKETING BUDGET
+          {`PROMO RUN · UP TO ${MAX_PROMO} · ${plan.promo.length} BOOKED`}
+        </Text>
+        <Grid columns={2} gap={SPACING.sm}>
+          {PROMO_CHANNELS.map((c) => {
+            const on = plan.promo.includes(c.id);
+            const locked = fame < c.minFame;
+            const cost = channelCost(c.id, fans);
+            const full = !on && plan.promo.length >= MAX_PROMO;
+            const affordable = on || cost + totalSpend <= player.money;
+            const dim = locked || full || !affordable;
+            return (
+              <Pressable
+                key={c.id}
+                onPress={() => (!dim || on ? togglePromoChannel(c.id) : undefined)}
+                style={[
+                  styles.promo,
+                  on && { borderColor: withAlpha(c.color, 0.8), backgroundColor: withAlpha(c.color, 0.12) },
+                  dim && !on && styles.dim,
+                ]}
+              >
+                <View style={styles.promoHead}>
+                  <Tile3D icon={c.icon} color={c.color} size={30} dim={locked} />
+                  <Text variant="label" color={on ? c.color : COLORS.textSecondary} style={styles.promoCost}>
+                    {locked ? `${FAME_LEVELS[c.minFame].label}+` : money(cost)}
+                  </Text>
+                </View>
+                <Text variant="subheading" numberOfLines={1} style={styles.promoName}>
+                  {c.label}
+                </Text>
+                <Text variant="caption" muted numberOfLines={3} style={styles.promoBlurb}>
+                  {c.blurb}
+                </Text>
+                {c.risk ? (
+                  <Text variant="label" color={COLORS.warning} style={styles.promoRisk}>
+                    CAN BACKFIRE
+                  </Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </Grid>
+
+        <Text variant="label" muted style={styles.section}>
+          MUSIC VIDEO
         </Text>
         <View style={styles.presets}>
-          {presets.map((p) => (
-            <Chip
-              key={p}
-              label={p === 0 ? 'None' : money(p)}
-              on={draft.marketingBudget === p}
-              onPress={() => setMarketingBudget(p)}
-            />
-          ))}
+          <Chip label="None" on={!plan.video} onPress={() => setVideo(null)} />
+          {VIDEO_TIERS.map((v) => {
+            const locked = fame < v.minFame;
+            const cost = videoCost(v.id, fans);
+            const on = plan.video === v.id;
+            const affordable = on || cost + totalSpend - (plan.video ? videoCost(plan.video, fans) : 0) <= player.money;
+            return (
+              <Chip
+                key={v.id}
+                label={locked ? `${v.label} · ${FAME_LEVELS[v.minFame].label}+` : `${v.label} · ${money(cost)}`}
+                on={on}
+                onPress={() => (!locked && affordable ? setVideo(v.id) : undefined)}
+              />
+            );
+          })}
         </View>
         <Text variant="caption" muted style={styles.note}>
-          Marketing fuels playlist support and a bigger first week — with
-          diminishing returns. It fades in the weeks after release.
+          {plan.video
+            ? VIDEO_TIERS.find((v) => v.id === plan.video)?.blurb
+            : 'Each push is good for something different: a big first week, a long run, a shot at catching fire. The live ones can go wrong in public.'}
         </Text>
       </ScrollView>
 
@@ -234,6 +298,19 @@ const styles = StyleSheet.create({
   rolloutDesc: { marginTop: SPACING.xs, lineHeight: 18 },
   dim: { opacity: 0.4 },
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  promo: {
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+    minHeight: 122,
+  },
+  promoHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  promoCost: { fontSize: 10 },
+  promoName: { marginTop: SPACING.sm },
+  promoBlurb: { marginTop: 2, lineHeight: 16 },
+  promoRisk: { marginTop: SPACING.xs, fontSize: 8.5, letterSpacing: 1 },
   note: { marginTop: SPACING.md, lineHeight: 18 },
   footer: { paddingVertical: SPACING.base },
 });

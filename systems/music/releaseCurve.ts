@@ -22,6 +22,12 @@ export const UPCOMING_FANS = 50_000;
 /** Friends and family stream even an unknown. */
 export const AUDIENCE_FLOOR = 200;
 
+/**
+ * Converts plays into new fans (with `conversion` and fame). Tuned with the
+ * playtest bot together with PLAYS_SCALE (systems/music/musicEngine).
+ */
+export const FAN_CONVERSION = 2.4;
+
 /** Weekly fade once a song has peaked; a viral one lingers. */
 const FADE = 0.55;
 const VIRAL_FADE = 0.66;
@@ -87,8 +93,10 @@ export function planRelease(inp: ReleasePlanInput): ReleasePlan {
   const growth = Math.pow(Math.max(peak / opening, 1), 1 / buildWeeks);
 
   // Fans already streaming a new song aren't new fans, so each play converts
-  // less the bigger the artist already is.
-  const fansPerStream = inp.conversion * (0.45 - 0.2 * reach);
+  // less the bigger the artist already is. Tuned with the playtest bot so an
+  // average song grows the fan base well under its weekly cap (see
+  // systems/music/fanGrowth) and only real hits reach it.
+  const fansPerStream = inp.conversion * (0.45 - 0.2 * reach) * FAN_CONVERSION;
 
   // Spread the breakout chance over the building weeks, one roll each.
   const p = clamp(inp.breakoutChance, 0, 0.95);

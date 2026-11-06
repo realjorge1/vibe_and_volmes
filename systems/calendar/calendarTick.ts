@@ -28,6 +28,7 @@ import { buildBoard, chartDayBeat, type WorldRelease } from '../charts/chartBoar
 import { autoShowScore, showFans } from '../show/showEngine';
 import { traitEffects } from '../identity/traits';
 import { hottestRival, spawnMoment } from '../drama/publish';
+import { dampFanGain } from '../music/fanGrowth';
 import { awardXp } from '../progression/xpEngine';
 import { pushNotification } from '../live/notify';
 import { genreLabel } from '../../utils/formatters';
@@ -259,7 +260,8 @@ export function applyAwardResults(attended: boolean): void {
   for (const w of wins) {
     const big = w.category === 'artist-of-the-year';
     usePlayerStore.getState().updateStats([
-      { stat: 'fans', delta: Math.round(2_000 + player.stats.fans * (big ? 0.08 : 0.03)) },
+      // A win brings people in, within what a fan base this size can absorb.
+      { stat: 'fans', delta: dampFanGain(player.stats.fans, Math.round(2_000 + player.stats.fans * (big ? 0.05 : 0.015))) },
       { stat: 'industryRespect', delta: big ? 8 : 4 },
       { stat: 'reputation', delta: big ? 4 : 2 },
     ]);

@@ -182,7 +182,8 @@ test('a new week queues pings for the posts worth it', () => {
   start();
   runWeekTransition([], []);
   assert.ok(pendingCount() > 0, 'pings are queued');
-  assert.ok(pendingCount() <= 3, 'but only a few');
+  // At most three post highlights, plus a DM when the drama layer rolls one that week.
+  assert.ok(pendingCount() <= 4, 'but only a few');
   clearSchedule();
 });
 

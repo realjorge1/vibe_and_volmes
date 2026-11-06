@@ -8,7 +8,10 @@ import type {
   CreationStep,
   FeatureCredit,
   ReleaseRollout,
+  PromoChannelId,
+  VideoTierId,
 } from '../types/audio';
+import { togglePromo } from '../systems/music/promo';
 import { DEFAULT_MIX, withMixDefaults } from '../constants/audioConfig';
 import { saveData, loadData } from '../database/gameRepository';
 import {
@@ -35,6 +38,9 @@ interface AudioStoreActions {
   setCover: (coverArtId: string) => void;
   setRollout: (rollout: ReleaseRollout) => void;
   setMarketingBudget: (amount: number) => void;
+  /** Book or drop a promo channel (up to MAX_PROMO). */
+  togglePromoChannel: (id: PromoChannelId) => void;
+  setVideo: (video: VideoTierId | null) => void;
   toggleCollaborator: (feature: FeatureCredit) => void;
   commitSong: (song: ProducedSong) => void;
   markExported: (songId: string, path: string) => void;
@@ -61,6 +67,8 @@ function newDraft(): SongDraft {
     collaborators: [],
     rollout: 'standard',
     marketingBudget: 0,
+    promo: [],
+    video: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -127,6 +135,14 @@ export const useAudioStore = create<AudioStore>((set, get) => ({
 
   setRollout(rollout) {
     set((s) => (s.draft ? { draft: touch(s.draft, { rollout }) } : s));
+  },
+
+  togglePromoChannel(id) {
+    set((s) => (s.draft ? { draft: touch(s.draft, { promo: togglePromo(s.draft.promo ?? [], id) }) } : s));
+  },
+
+  setVideo(video) {
+    set((s) => (s.draft ? { draft: touch(s.draft, { video }) } : s));
   },
 
   setMarketingBudget(amount) {

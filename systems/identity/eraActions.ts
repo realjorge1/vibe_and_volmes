@@ -1,4 +1,4 @@
-import type { EraPersona } from '../../types/identity';
+import type { Era, EraPersona } from '../../types/identity';
 import { useIdentityStore } from '../../store/identityStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
@@ -6,6 +6,7 @@ import { useCareerStore } from '../../store/careerStore';
 import { useLegalStore } from '../../store/legalStore';
 import { ERA_MIN_WEEKS, eraRolloutCost, getAesthetic, getPersona } from '../../data/eras/eraStyles';
 import { spawnMoment } from '../drama/publish';
+import { revealEraLook } from '../look/eraLook';
 import { checkIdentityNow } from './identityTick';
 import { awardXp } from '../progression/xpEngine';
 import { saveProgress } from '../persistence';
@@ -52,7 +53,7 @@ export function startEra(draft: EraDraft): { ok: true; line: string } | { ok: fa
 
   usePlayerStore.getState().addMoney(-check.cost);
   useCareerStore.getState().recordLedger({ week, amount: -check.cost, kind: 'production', note: `${name} era rollout` });
-  identity.addEra({
+  const era: Era = {
     id: uid('era'),
     name,
     color: draft.color,
@@ -62,7 +63,8 @@ export function startEra(draft: EraDraft): { ok: true; line: string } | { ok: fa
     endedWeek: null,
     trackIds: [],
     peak: null,
-  });
+  };
+  identity.addEra(era);
 
   const persona = getPersona(draft.persona);
   const aesthetic = getAesthetic(draft.aesthetic);
@@ -82,6 +84,8 @@ export function startEra(draft: EraDraft): { ok: true; line: string } | { ok: fa
     hashtag: `${name.replace(/[^A-Za-z0-9]/g, '')}Era`,
     tags: ['era'],
   });
+  // The portrait follows the era on its own; this is the reveal, the post and the first reactions.
+  revealEraLook(previous, era);
   awardXp('milestone', 80, `The ${name} era`);
   const line = check.tooSoon
     ? `You announced the ${name} era. Some fans love it. Most are asking what happened to the last one.`

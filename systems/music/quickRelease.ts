@@ -9,6 +9,9 @@ import { afterRelease, releaseBoost, stampTrack } from './releaseHooks';
 import { awardReleaseXp } from '../progression/xpEngine';
 import { notifyRelease } from '../notifications/triggers';
 import { clamp, pick } from '../../utils/random';
+import { combinePromo, planCost, promoteTrack, type PromoPlan } from './promo';
+import { settlePromo } from './promoSettle';
+import { promoRiskMult } from '../team/teamActions';
 
 /**
  * A song out the fast way: no studio session, one tap (or one event choice).
@@ -29,6 +32,8 @@ export interface QuickReleaseOpts {
   extra?: Partial<Track>;
   /** Industry respect for putting it out (a flop costs a little either way). */
   respect?: number;
+  /** A promo run behind it; paid here, skipped when the money isn't there. */
+  promo?: PromoPlan;
 }
 
 export function releaseQuickTrack(opts: QuickReleaseOpts = {}): ReleaseResult | null {
@@ -43,17 +48,23 @@ export function releaseQuickTrack(opts: QuickReleaseOpts = {}): ReleaseResult | 
   };
   const boost = releaseBoost();
   const reads = liveChartReads(player.stats);
-  const result = simulateRelease(player, track, {
-    streamMultiplier: boost.streamsMult * (opts.streamsMult ?? 1),
-    criticsBonus: boost.criticsBonus,
+  const paid = opts.promo ? planCost(opts.promo, player.stats.fans) : 0;
+  const plan = opts.promo && player.money >= paid ? opts.promo : null;
+  const promo = plan ? combinePromo(plan) : null;
+  if (plan) usePlayerStore.getState().addMoney(-paid);
+  const simulated = simulateRelease(player, track, {
+    streamMultiplier: boost.streamsMult * (opts.streamsMult ?? 1) * (promo?.streamsMult ?? 1) * (1 + ((promo?.marketing ?? 0) / 100) * 0.8),
+    criticsBonus: boost.criticsBonus + (promo?.critics ?? 0),
+    persist: promo ? { marketingSeed: promo.marketing } : undefined,
     chartFactors: {
-      socialBuzz: opts.buzz ?? 0,
-      playlistSupport: 0,
+      socialBuzz: clamp((opts.buzz ?? 0) + (promo?.buzz ?? 0), 0, 100),
+      playlistSupport: clamp((promo?.playlist ?? 0) + (promo?.marketing ?? 0) * 0.45, 0, 100),
       trendAlignment: reads.trendAlignment,
       labelBacking: reads.labelBacking,
       reputation: reads.reputation,
     },
   });
+  const result = plan && promo ? { ...simulated, track: promoteTrack(simulated.track, promo, plan) } : simulated;
   const stamped: ReleaseResult = { ...result, track: stampTrack(result.track, opts.extra) };
 
   const music = useMusicStore.getState();
@@ -75,6 +86,7 @@ export function releaseQuickTrack(opts: QuickReleaseOpts = {}): ReleaseResult | 
   awardReleaseXp(stamped.reception);
   notifyRelease(stamped.track.id);
   afterRelease(stamped);
+  if (plan) settlePromo(stamped, plan, promoRiskMult(), paid);
 
   usePlayerStore.getState().save();
   useMusicStore.getState().save();

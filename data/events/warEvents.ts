@@ -262,4 +262,144 @@ export const WAR_EVENTS: GameEvent[] = [
       },
     ],
   },
+  // ─── More war (2026-10 content pass) ───────────────────────────────────────
+  {
+    id: 'war-fans-clash',
+    category: 'rivalry',
+    title: 'The Fans Fought Outside the Venue',
+    description:
+      'After your show, a group of your fans and a group of {rival}’s got into it in the parking lot. Nobody’s badly hurt. Everybody filmed it.',
+    weight: 5,
+    triggers: [{ type: 'rivalry_intensity_gte', value: 45 }],
+    cooldown: 20,
+    tags: ['rivalry', 'fans'],
+    choices: [
+      {
+        id: 'calm',
+        text: 'Tell your fans, publicly, to stop.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: 4 }],
+          warSwing: 3,
+          flavorText: 'You told them nobody fights in your name. A few were annoyed. The parents of the rest were grateful.',
+        },
+      },
+      {
+        id: 'joke',
+        text: 'Make a joke about it.',
+        consequences: {
+          statChanges: [{ stat: 'reputation', delta: -4 }],
+          warSwing: 5,
+          socialReaction: 'mixed',
+          moment: { kind: 'scandal', headline: '{playerName} Joked About Their Fans Fighting {rival}’s Fans', topic: 'the parking lot fight', heat: 50, valence: -30, tags: ['rivalry'] },
+          flavorText: 'The joke landed with your fans and nowhere else. The headline is not about the joke.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'war-friend-sides',
+    category: 'rivalry',
+    title: 'An Old Friend Picked {rival}',
+    description:
+      'Someone you came up with, who used to sleep on your floor, just posted a photo with {rival} and a caption that reads a lot like a side being picked.',
+    weight: 4,
+    triggers: [{ type: 'rivalry_intensity_gte', value: 40 }],
+    cooldown: 30,
+    tags: ['rivalry', 'loyalty'],
+    choices: [
+      {
+        id: 'call',
+        text: 'Call them. Ask them straight.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 2 }],
+          flavorText: '“It’s not like that,” they said. Maybe it isn’t. You both felt the floor shift a little anyway.',
+        },
+      },
+      {
+        id: 'unfollow',
+        text: 'Unfollow. Say nothing.',
+        consequences: {
+          warSwing: -3,
+          mentalChanges: [{ axis: 'isolation', delta: 4 }],
+          flavorText: 'The unfollow was noticed in eleven minutes. The fan accounts did the rest.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'war-mediator',
+    category: 'rivalry',
+    title: 'A DJ Wants to End It on Air',
+    description:
+      'The most famous radio DJ in the country offered to host you and {rival} live, together, and end this thing on air. Millions would tune in. Either of you could ruin it.',
+    weight: 4,
+    triggers: [{ type: 'rivalry_intensity_gte', value: 55 }],
+    cooldown: 40,
+    tags: ['rivalry', 'media'],
+    choices: [
+      {
+        id: 'go',
+        text: 'Go on. Shake hands on air.',
+        consequences: {
+          rivalryIntensityDelta: { delta: -30 },
+          warSwing: 8,
+          statChanges: [{ stat: 'reputation', delta: 5 }],
+          moment: { kind: 'best', headline: '{playerName} and {rival} Ended It Live on Air', topic: 'the on-air truce', heat: 65, valence: 70, tags: ['rivalry'] },
+          flavorText: 'You shook hands on air. {rival} even laughed at one of your jokes. The war is over, at least until someone writes a new verse.',
+        },
+      },
+      {
+        id: 'ambush',
+        text: 'Go on, and say everything.',
+        consequences: {
+          rivalryIntensityDelta: { delta: 15 },
+          warSwing: 10,
+          statChanges: [{ stat: 'reputation', delta: -3 }],
+          socialReaction: 'viral',
+          moment: { kind: 'beef', headline: 'The Truce Interview Became the Worst Fight of the Year', topic: 'the on-air fight', heat: 80, valence: -20, tags: ['rivalry'] },
+          flavorText: 'The DJ had to go to commercial twice. You won the exchange. The war is not over. It might never be.',
+        },
+      },
+      {
+        id: 'decline',
+        text: 'Decline. This isn’t a show.',
+        consequences: {
+          statChanges: [{ stat: 'authenticity', delta: 2 }],
+          flavorText: '{rival} said yes, showed up alone and talked about you for an hour. You heard it was mostly fair.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'war-number-leaked',
+    category: 'rivalry',
+    title: 'Your Number Is Out',
+    description:
+      'Your personal phone number was posted in {rival}’s comments with “call them and ask why they’re like this.” Your phone has been ringing for an hour.',
+    weight: 4,
+    triggers: [{ type: 'rivalry_intensity_gte', value: 60 }],
+    cooldown: 40,
+    tags: ['rivalry', 'privacy'],
+    choices: [
+      {
+        id: 'answer',
+        text: 'Answer some of them. On camera.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 4 }],
+          warSwing: 6,
+          socialReaction: 'viral',
+          flavorText: 'You answered on a livestream and made it a call-in show. People called to apologize. Some called to sing.',
+        },
+      },
+      {
+        id: 'change',
+        text: 'Change the number. Get lawyers on the account.',
+        consequences: {
+          moneyDelta: -2_000,
+          mentalChanges: [{ axis: 'paranoia', delta: 6 }],
+          flavorText: 'New number, new sim, a lawyer letter. You still flinch when an unknown number calls.',
+        },
+      },
+    ],
+  },
 ];

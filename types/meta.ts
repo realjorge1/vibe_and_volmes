@@ -1,6 +1,7 @@
 import type { LegacyTier, IdentityLabel } from './legacy';
 import type { Gender, MusicGenre, PlayerStats } from './player';
 import type { EndingId } from './life';
+import type { WeeklyStreak } from './weekly';
 
 // ─── Cross-Save Meta-Progression (Phase 5 foundation) ─────────────────────
 //
@@ -59,6 +60,8 @@ export interface HeirFamilyMember {
   title: string;
   affinity: number;
   traits: string[];
+  /** Their face in People (`face:<key>`): the famous parent keeps the face the last life wore. */
+  face?: string;
 }
 
 /**
@@ -89,6 +92,11 @@ export interface HeirInheritance {
     identityTitle: string;
     legacyTier: LegacyTier;
     ending: EndingId;
+    /**
+     * The parent's synthetic face (never a real photo). The heir is someone
+     * else, so they pick their own face, offered with a family resemblance.
+     */
+    portraitId?: string;
   };
   family: HeirFamilyMember[];
 }
@@ -124,6 +132,13 @@ export interface ChallengeRecord {
   completedAt: number;
 }
 
+/** A career title earned at the end of some life. */
+export interface TitleRecord {
+  id: string;
+  artistName: string;
+  at: number;
+}
+
 export interface MetaProfile {
   /** Accumulated across every retired career — the unlock currency. */
   lifetimeLegacy: number;
@@ -146,4 +161,12 @@ export interface MetaProfile {
   challengesCompleted: ChallengeRecord[];
   /** Dreams that came true, across lives (by dream id → count). */
   dreamsEarned: Partial<Record<string, number>>;
+  /** The weekly challenge streak, across lives. */
+  weekly: WeeklyStreak;
+  /** Career titles earned across lives (title id → times). */
+  titlesEarned: Partial<Record<string, number>>;
+  /** Every title earned, newest first: who earned it, and when. */
+  titleLog: TitleRecord[];
+  /** Hints the player has seen and closed; they never come back. */
+  hintsSeen: string[];
 }

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, TextInput, StyleSheet } from 'react-native';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
@@ -8,9 +9,13 @@ import { useSocialStore } from '../../store/socialStore';
 import { useAudioStore } from '../../store/audioStore';
 import { useProgressionStore } from '../../store/progressionStore';
 import {
+  draftPlan,
   produceAndRelease,
   releaseStatDeltas,
 } from '../../systems/songs/songEngine';
+import { describePlan, planCost } from '../../systems/music/promo';
+import { settlePromo } from '../../systems/music/promoSettle';
+import { promoRiskMult } from '../../systems/team/teamActions';
 import { refreshSocial } from '../../systems/weekEngine';
 import { awardReleaseXp } from '../../systems/progression/xpEngine';
 import { releaseOutlook } from '../../systems/music/releaseCurve';
@@ -30,6 +35,7 @@ import { CoverArt, CoverArtPicker } from '../../components/audio/CoverArt';
 import { formatStreams } from '../../utils/statHelpers';
 import { ordinal } from '../../utils/formatters';
 import { COLORS, RADIUS, SPACING } from '../../constants/theme';
+import { ceremonyEnter, ceremonySpring, ceremonyTiming, useCountUp } from '../../components/ceremony/motion';
 
 const ENERGY_COST = 25;
 
@@ -64,7 +70,9 @@ export default function FinalizeStep() {
   }
 
   const collabCost = draft?.collaborators.reduce((s, c) => s + c.cost, 0) ?? 0;
-  const spend = (draft?.marketingBudget ?? 0) + collabCost;
+  const plan = draft ? draftPlan(draft) : null;
+  const promoSpend = plan ? planCost(plan, player.stats.fans) : 0;
+  const spend = (draft?.marketingBudget ?? 0) + collabCost + promoSpend;
   const canAfford = player.money >= spend;
   const hasEnergy = player.stats.energy >= ENERGY_COST;
   const canRelease = hasEnergy && canAfford;
@@ -96,13 +104,15 @@ export default function FinalizeStep() {
       });
     }
     ps.updateStats(releaseStatDeltas(result, ENERGY_COST));
-    if (spend > 0) ps.addMoney(-spend); // pay features + marketing
+    if (spend > 0) ps.addMoney(-spend); // pay features + promo
     audio.commitSong(song); // consumes the draft + persists
 
     // Shipping a record is a real progression beat.
     awardReleaseXp(result.reception);
     // The label's quota, the era, the comeback, the wants it fulfils.
     afterRelease(result);
+    // The promo run: how it felt, and what went right or wrong in public.
+    if (plan) settlePromo(result, plan, promoRiskMult(), promoSpend);
 
     // The world reacts immediately to what was actually made.
     refreshSocial(reactions, []);
@@ -138,9 +148,12 @@ export default function FinalizeStep() {
     const { song, release: r } = released;
     return (
       <Screen scroll>
-        <Text variant="title" style={styles.dropTitle}>
-          It&apos;s out.
-        </Text>
+        <Animated.View entering={ceremonyEnter(FadeInDown.duration(380))}>
+          <Text variant="title" style={styles.dropTitle}>
+            It&apos;s out.
+          </Text>
+        </Animated.View>
+        <Animated.View entering={ceremonyEnter(FadeInDown.delay(160).springify().damping(15))}>
         <Card accent={COLORS.gold}>
           <View style={styles.releaseHead}>
             <CoverArt coverArtId={song.coverArtId} title={song.title} size={72} />
@@ -149,26 +162,24 @@ export default function FinalizeStep() {
               <Text variant="caption" muted>
                 {song.beatTitle} · {song.emotionalTone}
               </Text>
-              <Text
-                variant="subheading"
-                color={COLORS.primary}
-                style={styles.reception}
-              >
-                {r.reception.toUpperCase()}
-              </Text>
+              <Stamp text={r.reception.toUpperCase()} delay={1700} />
             </View>
           </View>
           <Text variant="body" muted style={styles.msg}>
             {r.message}
           </Text>
+          {/* The numbers come in one at a time, the way release night feels. */}
           <View style={styles.stats}>
-            <Stat label="Critics" value={`${r.criticsScore}`} />
-            <Stat label="First week" value={formatStreams(r.streamCount)} />
-            <Stat
+            <RollingStat label="Critics" value={r.criticsScore} delay={450} format={(n) => `${Math.round(n)}`} />
+            <RollingStat label="First week" value={r.streamCount} delay={800} format={formatStreams} />
+            <RollingStat
               label="Debut"
-              value={r.chartPosition ? ordinal(r.chartPosition) : 'Uncharted'}
+              value={r.chartPosition ?? 0}
+              from={100}
+              delay={1150}
+              format={(n) => (r.chartPosition ? ordinal(Math.round(n)) : 'Uncharted')}
             />
-            <Stat label="New Fans" value={formatStreams(r.fansGained)} />
+            <RollingStat label="New Fans" value={r.fansGained} delay={1450} format={formatStreams} />
           </View>
           {releaseOutlook(r.track) ? (
             <Text variant="caption" muted style={styles.outlook}>
@@ -176,6 +187,7 @@ export default function FinalizeStep() {
             </Text>
           ) : null}
         </Card>
+        </Animated.View>
 
         <ScoreCard score={song.score} />
 
@@ -260,6 +272,7 @@ export default function FinalizeStep() {
       {draft &&
       (draft.collaborators.length > 0 ||
         draft.marketingBudget > 0 ||
+        promoSpend > 0 ||
         draft.rollout !== 'standard') ? (
         <Card>
           <Text variant="label" muted>
@@ -271,8 +284,9 @@ export default function FinalizeStep() {
             </Text>
           ) : null}
           <Text variant="caption" muted style={styles.planLine}>
-            Rollout: {draft.rollout} · Marketing:{' '}
-            ${draft.marketingBudget.toLocaleString('en-US')}
+            {plan && (plan.promo.length > 0 || plan.video)
+              ? `Rollout: ${draft.rollout} · Promo: ${describePlan(plan)}`
+              : `Rollout: ${draft.rollout} · Marketing: $${draft.marketingBudget.toLocaleString('en-US')}`}
           </Text>
           <Text
             variant="caption"
@@ -308,6 +322,42 @@ export default function FinalizeStep() {
   );
 }
 
+/** A release-night number rolling up to where it landed. */
+function RollingStat({
+  label,
+  value,
+  delay,
+  format,
+  from = 0,
+}: {
+  label: string;
+  value: number;
+  delay: number;
+  format: (n: number) => string;
+  from?: number;
+}) {
+  const shown = useCountUp(value, 900, delay, from);
+  return <Stat label={label} value={format(shown)} />;
+}
+
+/** The reception, stamped on once the numbers are in. */
+function Stamp({ text, delay }: { text: string; delay: number }) {
+  const s = useSharedValue(1.8);
+  const o = useSharedValue(0);
+  useEffect(() => {
+    s.value = ceremonySpring(1, delay, { damping: 10, stiffness: 220 });
+    o.value = ceremonyTiming(1, 160, delay);
+  }, [s, o, delay]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ scale: s.value }] }));
+  return (
+    <Animated.View style={[styles.stampWrap, st]}>
+      <Text variant="subheading" color={COLORS.primary} style={styles.reception}>
+        {text}
+      </Text>
+    </Animated.View>
+  );
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View>
@@ -324,6 +374,7 @@ const styles = StyleSheet.create({
   releaseHead: { flexDirection: 'row', gap: SPACING.base },
   releaseMeta: { flex: 1 },
   reception: { marginTop: SPACING.sm },
+  stampWrap: { alignSelf: 'flex-start' },
   msg: { marginTop: SPACING.base, lineHeight: 20 },
   outlook: { marginTop: SPACING.md, lineHeight: 18 },
   stats: {

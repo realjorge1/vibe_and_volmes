@@ -117,4 +117,151 @@ export const CALENDAR_EVENTS: GameEvent[] = [
     tags: YEAR,
     cooldown: 10,
   },
+  // ─── The rest of the year (2026-10 content pass) ───────────────────────────
+  {
+    id: 'cal-valentines',
+    category: 'social',
+    title: 'Valentine’s Week',
+    description:
+      'Every love song you’ve ever made is creeping up the playlists. Your comments are full of people tagging the person they want to send it to.',
+    weight: 6,
+    triggers: [{ type: 'year_week', value: 2 }, { type: 'has_released_track' }],
+    cooldown: 10,
+    tags: ['calendar', 'love'],
+    variants: [
+      { description: 'It’s the week of heart-shaped everything. A fan made a playlist called “songs to text your ex at 2 a.m.” and half of it is you.' },
+      { description: 'Valentine’s week, and a couple got engaged at the exact moment your song played in a restaurant. They tagged you in the video. It’s everywhere.' },
+    ],
+    choices: [
+      {
+        id: 'fans',
+        text: 'Post a love letter to the fans.',
+        consequences: {
+          statChanges: [{ stat: 'fanLoyalty', delta: 4 }],
+          socialReaction: 'positive',
+          flavorText: 'You wrote it at midnight and meant every word. The fans are framing screenshots of it.',
+        },
+      },
+      {
+        id: 'single',
+        text: 'Post an anti-Valentine’s joke for the single people.',
+        consequences: {
+          fansDelta: 1_500,
+          statChanges: [{ stat: 'charisma', delta: 2 }],
+          socialReaction: 'viral',
+          flavorText: 'The single people adopted you as their patron saint for the week. That’s a lot of people.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'cal-summer-song',
+    category: 'career',
+    title: 'Song of the Summer Season',
+    description:
+      'Every year one song owns the summer: pool parties, car windows down, the same eight bars everywhere. The race for it starts now. Is it going to be yours?',
+    weight: 6,
+    triggers: [{ type: 'year_week', value: 6 }, { type: 'has_released_track' }, { type: 'not_in_jail' }],
+    cooldown: 10,
+    tags: ['calendar'],
+    variants: [
+      { description: 'The weather turned. The radio is picking its summer songs this week, and every artist you know is pushing something bright and loud.' },
+      { title: 'Summer', description: 'Pool season. The streaming charts always reshuffle in the first warm week, and the song that wins stays in people’s heads for the rest of their lives.' },
+    ],
+    choices: [
+      {
+        id: 'push',
+        text: 'Shoot a summer video for your latest song this week.',
+        consequences: {
+          moneyDelta: -3_000,
+          fansDelta: 2_500,
+          statChanges: [{ stat: 'energy', delta: -10 }],
+          socialReaction: 'positive',
+          flavorText: 'You shot it on a borrowed boat with your friends. It looks like the best day of everyone’s life because it was.',
+        },
+      },
+      {
+        id: 'sit',
+        text: 'Sit this one out. Summer songs are disposable.',
+        consequences: {
+          statChanges: [{ stat: 'authenticity', delta: 1 }],
+          flavorText: 'Someone else won the summer. By September nobody can stand it. By next June everybody misses it.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'cal-old-school',
+    category: 'personal',
+    title: 'Back to School',
+    description:
+      'Your old high school asked if you’d speak at an assembly as the year starts. The music teacher who told you to “have a backup plan” will be in the front row.',
+    weight: 5,
+    triggers: [{ type: 'year_week', value: 8 }, { type: 'fans_gte', value: 20_000 }, { type: 'not_in_jail' }],
+    cooldown: 24,
+    tags: ['calendar', 'hometown'],
+    choices: [
+      {
+        id: 'go',
+        text: 'Go. Tell the truth about how hard it was.',
+        consequences: {
+          statChanges: [{ stat: 'authenticity', delta: 3 }, { stat: 'mentalHealth', delta: 3 }],
+          fansDelta: 1_000,
+          flavorText: 'You told a gym full of teenagers about the sixty rejections. One kid stayed after to show you a song on their phone. It was good.',
+        },
+      },
+      {
+        id: 'teacher',
+        text: 'Go, and thank the teacher by name. Sincerely.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 2 }, { stat: 'reputation', delta: 2 }],
+          flavorText: 'The teacher stood up and said “I was wrong” into the microphone. Everyone cheered. You both meant it.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'cal-halloween',
+    category: 'social',
+    title: 'Halloween Costume',
+    description:
+      'Halloween, and the internet wants to know what you’re dressing up as. Last year a rival went as you. The bar is somewhere strange.',
+    weight: 5,
+    triggers: [{ type: 'year_week', value: 10 }, { type: 'fans_gte', value: 3_000 }],
+    cooldown: 10,
+    tags: ['calendar'],
+    variants: [
+      { description: 'Costume party invites are piling up and a fan poll is already running on what you should wear. The top answer is “yourself, but worse.”' },
+    ],
+    choices: [
+      {
+        id: 'iconic',
+        text: 'Dress as a music legend. Commit fully.',
+        consequences: {
+          statChanges: [{ stat: 'charisma', delta: 2 }],
+          socialReaction: 'viral',
+          flavorText: 'The costume was perfect down to the shoes. The legend’s estate reposted it. Your mom asked who you were.',
+        },
+      },
+      {
+        id: 'meme',
+        text: 'Dress as your own most famous meme.',
+        consequences: {
+          fansDelta: 2_000,
+          statChanges: [{ stat: 'authenticity', delta: 2 }],
+          socialReaction: 'viral',
+          moment: { kind: 'meme', headline: '{playerName} Dressed as Their Own Meme for Halloween', topic: 'the Halloween costume', heat: 45, valence: 60, tags: ['meme'] },
+          flavorText: 'You went as your own meme and the internet decided you were in on the joke, which is the best place to be.',
+        },
+      },
+      {
+        id: 'skip',
+        text: 'Stay in with candy and a horror movie.',
+        consequences: {
+          statChanges: [{ stat: 'mentalHealth', delta: 3 }],
+          flavorText: 'You answered the door to forty kids. Two of them were dressed as you. You gave them the full-size bars.',
+        },
+      },
+    ],
+  },
 ];

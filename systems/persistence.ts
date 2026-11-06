@@ -26,6 +26,10 @@ import { useCalendarStore } from '../store/calendarStore';
 import { useLegalStore } from '../store/legalStore';
 import { useMogulStore } from '../store/mogulStore';
 import { useShowStore } from '../store/showStore';
+import { useMilestoneStore } from '../store/milestoneStore';
+import { useCeremonyStore } from '../store/ceremonyStore';
+import { useCrossoverStore } from '../store/crossoverStore';
+import { useGuideStore } from '../store/guideStore';
 
 /**
  * Every per-save store except the NPC world. Cheap enough to call after each
@@ -59,6 +63,10 @@ export function saveProgress(): void {
   useLegalStore.getState().save();
   useMogulStore.getState().save();
   useShowStore.getState().save();
+  useMilestoneStore.getState().save();
+  useCeremonyStore.getState().save();
+  useCrossoverStore.getState().save();
+  useGuideStore.getState().save();
   // Premium entitlements self-save on mutation (own table), like metaStore.
 }
 

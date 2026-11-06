@@ -154,7 +154,8 @@ test('simulateRelease: an unknown opens small, off the chart, critics first', ()
 
 test('simulateRelease: a superstar still debuts big', () => {
   const r = simulateRelease(makePlayer(5_000_000), makeTrack());
-  assert.ok(r.streamCount > 10_000_000);
+  // About one play per fan on a debut week (real-world scale), front-loaded.
+  assert.ok(r.streamCount > 2_000_000, `debut ${r.streamCount}`);
   assert.ok(r.chartPosition !== null && r.chartPosition <= 20);
 });
 

@@ -1,0 +1,133 @@
+import React from 'react';
+import { Modal, Pressable, View, StyleSheet, Switch } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSettingsStore } from '../../store/settingsStore';
+import { BACKEND_URL } from '../../constants/aiConfig';
+import { PhoneNotifications } from '../../modules/phone-notifications';
+import { clearShade, clearSchedule, requestNotificationPermission } from '../../systems/notifications';
+import { refreshRealWorld } from '../../systems/realworld/refresh';
+import { COLORS, RADIUS, SPACING } from '../../constants/theme';
+import { ListGroup } from '../ui/ListGroup';
+import { Button } from '../ui/Button';
+import { Text } from '../ui/Typography';
+
+function Toggle({
+  title,
+  body,
+  value,
+  disabled,
+  onChange,
+}: {
+  title: string;
+  body: string;
+  value: boolean;
+  disabled?: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <View style={styles.row}>
+      <View style={styles.text}>
+        <Text variant="body" weight="semibold">
+          {title}
+        </Text>
+        <Text variant="caption" muted style={styles.body}>
+          {body}
+        </Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        trackColor={{ false: COLORS.surface3, true: COLORS.primary }}
+        thumbColor={COLORS.text}
+      />
+    </View>
+  );
+}
+
+/**
+ * Settings, behind the gear on the You screen: AI immersion, real phone
+ * notifications, and the real-world news lane. A sheet from the bottom.
+ */
+export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  const aiCloudEnabled = useSettingsStore((s) => s.aiCloudEnabled);
+  const setAiCloudEnabled = useSettingsStore((s) => s.setAiCloudEnabled);
+  const phoneNotifications = useSettingsStore((s) => s.phoneNotifications);
+  const setPhoneNotifications = useSettingsStore((s) => s.setPhoneNotifications);
+  const realWorld = useSettingsStore((s) => s.realWorld);
+  const setRealWorld = useSettingsStore((s) => s.setRealWorld);
+
+  const togglePhone = async (on: boolean) => {
+    setPhoneNotifications(on);
+    if (on) await requestNotificationPermission();
+    else {
+      clearSchedule();
+      clearShade();
+    }
+  };
+  const toggleRealWorld = (on: boolean) => {
+    setRealWorld(on);
+    if (on) void refreshRealWorld(true);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+      <Pressable style={styles.scrim} onPress={onClose} />
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + SPACING.base }]}>
+        <Text variant="label" color={COLORS.textSecondary} center style={styles.title}>
+          SETTINGS
+        </Text>
+        <ListGroup>
+          <Toggle
+            title="AI immersion"
+            body={
+              BACKEND_URL
+                ? 'Let the cloud write reactive internet drama. Off = free deterministic generation.'
+                : 'No backend configured. The game runs on free deterministic generation.'
+            }
+            value={aiCloudEnabled}
+            disabled={!BACKEND_URL}
+            onChange={setAiCloudEnabled}
+          />
+          <Toggle
+            title="Phone notifications"
+            body={
+              PhoneNotifications
+                ? 'Chirp, VibeGram, TokTalk and VibeNews ping your real notification bar. Off = banners inside the game.'
+                : 'This build has no notification module yet. Rebuild the app to get real notifications; banners show in the game meanwhile.'
+            }
+            value={phoneNotifications && !!PhoneNotifications}
+            disabled={!PhoneNotifications}
+            onChange={(v) => void togglePhone(v)}
+          />
+          <Toggle
+            title="Real-world news & trends"
+            body="The apps' everyday internet talks about what's really happening in sports, tech, games, science, space, wellness and luxury. Never politics, religion, crime or gossip. Off = the game's own world only."
+            value={realWorld}
+            onChange={toggleRealWorld}
+          />
+        </ListGroup>
+        <Button label="Done" icon="checkmark" variant="secondary" fullWidth onPress={onClose} />
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrim: { flex: 1, backgroundColor: 'rgba(6,5,16,0.7)' },
+  sheet: {
+    backgroundColor: COLORS.surfaceSolid,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.lg - 4,
+    paddingTop: SPACING.base,
+    gap: SPACING.sm,
+  },
+  title: { letterSpacing: 2, marginBottom: SPACING.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.base, paddingHorizontal: SPACING.md, paddingVertical: SPACING.md },
+  text: { flex: 1 },
+  body: { marginTop: 3, lineHeight: 17 },
+});

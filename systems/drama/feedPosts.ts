@@ -105,6 +105,11 @@ function topicMedia(c: ComposedPost, platform: Platform, input: DiscourseInput, 
   const wantVideo = vibe === 'viral' ? rnd() < 0.85 : false;
   const wantImage = vibe === 'visual' ? rnd() < 0.85 : vibe === 'timeline' ? rnd() < 0.15 : vibe === 'news' ? rnd() < 0.3 : false;
   if (!wantVideo && !wantImage) return undefined;
+  // A new era look: fan pages post the actual photo (scene resolves to nothing for a real photo of the player).
+  const look = input.look;
+  if (c.topic === 'looks' && !wantVideo && look?.fresh && !look.realFace && look.photo && look.label && c.take !== 'thirst') {
+    return { kind: 'image', description: fillText("📸 {playerName}'s new {look} look", input, { look: look.label }), scene: `artist:${look.photo}` };
+  }
   const pool = (wantVideo ? VIDEOS : IMAGES)[c.topic];
   if (pool && pool.length > 0) {
     const d = pool[Math.floor(rnd() * pool.length)];

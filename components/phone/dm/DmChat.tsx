@@ -160,18 +160,27 @@ export function DmChat({ threadId, theme, onBack }: { threadId: string; theme: D
           const mine = m.from === 'me';
           const nextSame = visible[i + 1]?.from === m.from;
           if (mine) {
-            return (
+            const tok = theme.app === 'TokTalk';
+            const bubble = (
               <LinearGradient
                 key={`${m.at}-${i}`}
                 colors={theme.bubbleOut}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.out, { borderRadius: theme.radius, marginBottom: nextSame ? 2 : 8 }]}
+                style={[styles.out, { borderRadius: theme.radius, marginBottom: tok ? 0 : nextSame ? 2 : 8 }]}
               >
                 <T size={15} color={theme.outText}>
                   {m.text}
                 </T>
               </LinearGradient>
+            );
+            // TikTok draws your own face beside your messages (Instagram and X don't).
+            if (!tok) return bubble;
+            return (
+              <View key={`${m.at}-${i}`} style={[styles.outRow, { marginBottom: nextSame ? 2 : 8 }]}>
+                {bubble}
+                {nextSame ? <View style={styles.avatarGap} /> : <Avatar id="player" name="you" size={26} />}
+              </View>
             );
           }
           return (
@@ -280,6 +289,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
   request: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 12, marginBottom: 14 },
   inRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  outRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 8 },
   avatarGap: { width: 26 },
   in: { maxWidth: '76%', paddingHorizontal: 14, paddingVertical: 9 },
   typing: { paddingVertical: 4 },

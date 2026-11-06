@@ -15,7 +15,11 @@ export type PersonRole =
   | 'child'
   | 'friend'
   | 'manager'
-  | 'producer';
+  | 'producer'
+  // The team the artist pays (data/team/staff.ts).
+  | 'publicist'
+  | 'stylist'
+  | 'agent';
 
 export const PERSON_ROLES: readonly PersonRole[] = [
   'parent',
@@ -26,7 +30,16 @@ export const PERSON_ROLES: readonly PersonRole[] = [
   'friend',
   'manager',
   'producer',
+  'publicist',
+  'stylist',
+  'agent',
 ];
+
+/** People on the payroll: hired, paid weekly, and they can quit. */
+export type StaffRole = 'publicist' | 'stylist' | 'agent';
+
+/** How a hire works: the steady pro, the shark, the flake, the lifer. */
+export type StaffTemperament = 'steady' | 'shark' | 'flake' | 'lifer';
 
 export type PartnerBond = 'dating' | 'engaged' | 'married';
 
@@ -58,6 +71,12 @@ export interface Person {
   allowance?: number;
   /** Someone met online: their account id, so their face shows in People. */
   face?: string;
+  /** Staff only: weekly pay. */
+  salary?: number;
+  /** Staff only: how good they are at the job, 0..100. */
+  skill?: number;
+  /** Staff only: how they work. */
+  temperament?: StaffTemperament;
 }
 
 /** A baby on the way: born on `dueWeek`. */

@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useRouter } from 'expo-router';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -14,6 +15,7 @@ import { Metric } from '../ui/Metric';
 import { SectionTitle } from '../ui/SectionTitle';
 import { PressableScale } from '../ui/PressableScale';
 import { Grid } from '../ui/Grid';
+import { DoorRow } from '../ui/DoorRow';
 import { Tile3D } from '../fx/Tile3D';
 import { GradientText } from '../fx/GradientText';
 import { formatMoney } from '../../utils/formatters';
@@ -43,6 +45,7 @@ const CATEGORY_COLOR: Record<LuxuryCategory, string> = {
  * Everything here costs weekly upkeep once owned (systems/life/assetTick.ts).
  */
 export function LifestyleSection() {
+  const router = useRouter();
   const money = usePlayerStore((s) => s.player?.money ?? 0);
   const owned = useStatusStore((s) => s.owned);
   const totalSpent = useStatusStore((s) => s.totalSpent);
@@ -105,6 +108,25 @@ export function LifestyleSection() {
         const items = LUXURY_CATALOG.filter((i) => i.category === cat);
         if (items.length === 0) return null;
         const tint = CATEGORY_COLOR[cat];
+        // Clothes live in the wardrobe (You · Your look), where they're worn.
+        if (cat === 'fashion') {
+          const mine = items.filter((i) => ownedIds.has(i.id)).length;
+          return (
+            <View key={cat}>
+              <SectionTitle accent={tint} meta={`${items.length}`}>
+                {CATEGORY_LABEL[cat]}
+              </SectionTitle>
+              <DoorRow
+                icon="shirt"
+                color={tint}
+                title="The wardrobe"
+                sub="Clothes decide the red carpet and what the posts say you wore."
+                value={`${mine}/${items.length}`}
+                onPress={() => router.push('/you-modal')}
+              />
+            </View>
+          );
+        }
         return (
           <View key={cat}>
             <SectionTitle accent={tint} meta={`${items.length}`}>

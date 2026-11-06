@@ -49,7 +49,11 @@ import { runCalendarWeek, startCalendar, updateChartBoard } from './calendar/cal
 import { runIdentityWeek, startIdentity } from './identity/identityTick';
 import { runLegalWeek } from './legal/legalTick';
 import { buybackPrice, heldMasters } from './music/royalties';
+import { WEEKS_PER_YEAR } from '../constants/gameConfig';
 import { injectLegends, legendViews } from './meta/legends';
+import { checkMilestones } from './stardom/milestoneTick';
+import { runTeamWeek } from './team/teamActions';
+import { runCrossoverWeek } from './crossover/crossoverTick';
 
 export function buildEventContext(): EventContext {
   const player = usePlayerStore.getState().player!;
@@ -267,14 +271,19 @@ export function runWeekTransition(
   const prevTrending = useSocialStore.getState().trending;
   const latest = music.getLatestTrack();
   const trendMult = trendStreamMultiplier(prevTrending, latest, game.week + 1);
-  // Holiday songs come back every season (and a little bigger each year).
+  // Holiday songs come back every season (and a little bigger each year, up
+  // to half again). Each returns to a base fixed on its first comeback, so
+  // the seasons don't compound on their own totals.
   const holiday = isHolidaySeason(game.week + 1);
   const discography = music.discography.map((t) => {
+    const seasonalBase = t.seasonalBase ?? Math.round(t.totalStreams * 0.12);
+    const yearsOut = Math.floor((game.week + 1 - t.releasedAtWeek) / WEEKS_PER_YEAR);
     const seasonal =
       holiday && t.seasonal === 'holiday' && game.week + 1 - t.releasedAtWeek >= 3
         ? {
             ...t,
-            weeklyStreams: Math.max(t.weeklyStreams, Math.round(t.totalStreams * 0.12)),
+            seasonalBase,
+            weeklyStreams: Math.max(t.weeklyStreams, Math.round(seasonalBase * Math.min(1.5, 1 + 0.1 * yearsOut))),
             status: t.status === 'forgotten' || t.status === 'classic' ? ('fading' as const) : t.status,
           }
         : t;
@@ -361,6 +370,13 @@ export function runWeekTransition(
   // 5d. What the artist owns costs upkeep; where they live moves their mood.
   runAssetWeek(newWeek);
 
+  // 5d'. The team: payday, the ones who leave, the publicist cooling the fires.
+  runTeamWeek(newWeek);
+
+  // 5d''. The career outside music: brand deals pay, a role films, offers
+  //       come in, and the halftime show calls a Superstar.
+  runCrossoverWeek(newWeek);
+
   // 5e. The artist's public life: the rival war gets scored, the inbox fills
   //     up, the tabloids look for something. Before events and the feed, so
   //     both can see it.
@@ -376,6 +392,10 @@ export function runWeekTransition(
   // 5g. Who the artist is: wants settle and refill, traits are earned, the
   //     dream is checked, the past ripens, the challenge advances.
   runIdentityWeek();
+
+  // 5h. Milestones: a new fame tier, certified songs, streaming clubs. Each
+  //     is celebrated once (Deck line, ceremony, the internet).
+  checkMilestones();
 
   // 6. Stage next week's events (now aware of Phase 3 state).
   const ctx = buildEventContext();

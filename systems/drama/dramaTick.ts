@@ -146,5 +146,7 @@ export function dmContext(week = useGameStore.getState().week, withCeleb = false
       reputation: player.stats.reputation,
       authenticity: player.stats.authenticity,
     },
+    // A real photo of the player as the portrait: nobody in the DMs talks about their looks.
+    realFace: !!player.selfie,
   };
 }

@@ -20,9 +20,11 @@ import { MOGUL_EVENTS } from './mogulEvents';
 import { LEGACY_EVENTS } from './legacyEvents';
 import { CALENDAR_EVENTS } from './calendarEvents';
 import { TRAIT_EVENTS } from './traitEvents';
+import { CROSSOVER_EVENTS } from './crossoverEvents';
 import type { GameEvent } from '../../types/events';
+import { EVENT_VARIANTS } from './variants';
 
-export const ALL_EVENTS: GameEvent[] = [
+const RAW_EVENTS: GameEvent[] = [
   ...CAREER_EVENTS,
   ...DRAMA_EVENTS,
   ...SOCIAL_EVENTS,
@@ -45,7 +47,13 @@ export const ALL_EVENTS: GameEvent[] = [
   ...LEGACY_EVENTS,
   ...CALENDAR_EVENTS,
   ...TRAIT_EVENTS,
+  ...CROSSOVER_EVENTS,
 ];
+
+/** Every event, with its extra tellings (data/events/variants) attached. */
+export const ALL_EVENTS: GameEvent[] = RAW_EVENTS.map((e) =>
+  EVENT_VARIANTS[e.id] ? { ...e, variants: [...(e.variants ?? []), ...EVENT_VARIANTS[e.id]] } : e
+);
 
 export {
   CAREER_EVENTS,
@@ -70,6 +78,7 @@ export {
   LEGACY_EVENTS,
   CALENDAR_EVENTS,
   TRAIT_EVENTS,
+  CROSSOVER_EVENTS,
 };
 
 export function getEventById(id: string): GameEvent | undefined {

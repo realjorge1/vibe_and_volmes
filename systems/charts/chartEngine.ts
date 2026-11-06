@@ -6,6 +6,7 @@ import type {
 } from '../../types/music';
 import { clamp } from '../../utils/random';
 import { isBuilding, stepRelease } from '../music/releaseCurve';
+import { dampFanGain } from '../music/fanGrowth';
 
 const CHART_SIZE = 100;
 
@@ -20,11 +21,15 @@ const CHART_SIZE = 100;
  * so the engine stays deterministic and testable.
  */
 
-/** Normalize weekly streams onto a 0-100 scale (~10M weekly = saturated). */
+/**
+ * Normalize weekly streams onto a 0-100 scale, saturating at a superstar's
+ * week (~100M). A song needs real streams to top the chart; the support
+ * factors decide between songs that have them.
+ */
 export function streamScore(weeklyStreams: number): number {
   if (weeklyStreams <= 0) return 0;
   return clamp(
-    (Math.log10(weeklyStreams + 1) / Math.log10(10_000_000)) * 100,
+    (Math.log10(weeklyStreams + 1) / Math.log10(100_000_000)) * 100,
     0,
     100
   );
@@ -186,8 +191,10 @@ export function updateWeeklyCharts(
   const entries: ChartEntry[] = [];
   let weeklyStreamTotal = 0;
   let fansGained = 0;
+  /** Fans each track won this week, before the fan base's growth cap. */
+  const won = new Map<string, number>();
 
-  const updated = tracks.map((t) => {
+  const stepped = tracks.map((t) => {
     if (t.status === 'forgotten' || t.status === 'classic') return t;
 
     const weeksOut = week - t.releasedAtWeek;
@@ -204,6 +211,7 @@ export function updateWeeklyCharts(
       weeklyStreams = Math.round(t.weeklyStreams * (t.wentViral ? 0.62 : 0.48));
     }
     fansGained += fansWon;
+    if (fansWon > 0) won.set(t.id, fansWon);
 
     const totalStreams = t.totalStreams + (weeksOut <= 0 ? 0 : weeklyStreams);
 
@@ -269,9 +277,18 @@ export function updateWeeklyCharts(
       marketingSeed,
       peakChartPosition,
       status,
-      ...(momentum ? { momentum, fansEarned: (t.fansEarned ?? 0) + fansWon } : {}),
+      ...(momentum ? { momentum, fansEarned: t.fansEarned ?? 0 } : {}),
     };
   });
 
-  return { tracks: updated, entries, weeklyStreamTotal, fansGained };
+  // The whole catalog's fans for the week, bent by how fast a fan base this
+  // size can grow (see systems/music/fanGrowth); each song keeps its share.
+  const capped = ctx?.fans === undefined ? fansGained : dampFanGain(ctx.fans, fansGained);
+  const ratio = fansGained > 0 ? capped / fansGained : 1;
+  const updated = stepped.map((t) => {
+    const raw = won.get(t.id);
+    return raw === undefined ? t : { ...t, fansEarned: (t.fansEarned ?? 0) + Math.round(raw * ratio) };
+  });
+
+  return { tracks: updated, entries, weeklyStreamTotal, fansGained: capped };
 }

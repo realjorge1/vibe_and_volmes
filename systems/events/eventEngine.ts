@@ -4,7 +4,7 @@ import type { MentalState } from '../../types/industry';
 import type { LifeStageId } from '../../types/life';
 import type { Person } from '../../types/people';
 import type { EraPersona, Seed } from '../../types/identity';
-import { activePeople, partnerOf } from '../life/peopleEngine';
+import { activePeople, childAge, partnerOf } from '../life/peopleEngine';
 import {
   canCast,
   personalizeEvent,
@@ -146,6 +146,8 @@ export function checkTrigger(trigger: EventTrigger, ctx: EventContext): boolean 
     }
     case 'has_child':
       return activePeople(ctx.people).some((p) => p.role === 'child');
+    case 'child_age_gte':
+      return activePeople(ctx.people).some((p) => p.role === 'child' && childAge(p, ctx.week) >= (trigger.value ?? 0));
     case 'has_person':
       return activePeople(ctx.people).some((p) => p.role === trigger.role);
     case 'lacks_person':
@@ -263,6 +265,25 @@ export function hiddenByTrait(choice: EventChoice, tags: string[]): boolean {
 /** Most priority events (court dates, callbacks, the calendar) in one week. */
 const MAX_PRIORITY = 2;
 
+/** An event the artist has never seen is this much likelier to be drawn. */
+export const UNSEEN_BONUS = 1.6;
+/** Weeks (past its cooldown) before a seen event is back to full weight. */
+export const NOVELTY_WEEKS = 36;
+/** A just-seen event keeps at least this share of its weight. */
+const NOVELTY_FLOOR = 0.1;
+
+/**
+ * How fresh an event would feel this week: never seen gets a bonus, seen
+ * recently is drawn less until about three years pass. Keeps the slate
+ * moving through the whole pool instead of circling its heaviest events.
+ */
+export function noveltyWeight(event: GameEvent, ctx: Pick<EventContext, 'week' | 'eventCooldowns'>): number {
+  const last = ctx.eventCooldowns[event.id];
+  if (last === undefined) return UNSEEN_BONUS;
+  const since = ctx.week - last - (event.cooldown ?? 0);
+  return Math.min(1, Math.max(NOVELTY_FLOOR, since / NOVELTY_WEEKS));
+}
+
 /**
  * Build the slate of events for a week. Count scales with fame.
  * Priority events (the past coming back, the law, the calendar) are slated
@@ -302,9 +323,14 @@ export function generateWeekEvents(ctx: EventContext): GameEvent[] {
     candidates = candidates.filter((e) => e.id !== picked.id);
   }
 
+  // The random draw prefers what the artist hasn't lived through lately.
+  const novelty = new Map(candidates.map((e) => [e.id, noveltyWeight(e, ctx)]));
+  const draw = (from: GameEvent[]): GameEvent | null =>
+    weightedPick(from.map((e) => ({ e, weight: e.weight * (novelty.get(e.id) ?? 1) })))?.e ?? null;
+
   while (selected.length < count && candidates.length > 0) {
     const fresh = candidates.filter((e) => !usedCategories.has(e.category));
-    const picked = weightedPick(fresh.length > 0 ? fresh : candidates) ?? null;
+    const picked = draw(fresh.length > 0 ? fresh : candidates);
     if (!picked) break;
     candidates = candidates.filter((e) => e.id !== picked.id);
     const seedId = seedOf(picked);

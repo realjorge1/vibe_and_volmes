@@ -1,0 +1,57 @@
+import { clamp } from '../../utils/random';
+
+/**
+ * HOW FAST A FAN BASE CAN GROW.
+ *
+ * Songs win fans with their plays, and plays scale with the fans an artist
+ * already has, so left alone that loop compounds without end: every release
+ * would add a fixed share of the fan base at any size, and a busy career runs
+ * off past the world's population. Real careers don't work like that: an
+ * unknown's breakthrough can multiply their following, while a superstar's
+ * new hit adds a few percent to a crowd that is already listening.
+ *
+ * So a week's fan gain is soft-capped by a share of the fan base that shrinks
+ * as the artist grows, and the whole thing flattens toward the size of the
+ * world's music audience. Small gains pass through almost untouched; only
+ * the runaway ones are bent. Pure math.
+ */
+
+/** The world's music audience: a fan base can approach it, never pass it. */
+export const FAN_CEILING = 1_500_000_000;
+
+/** Below this many fans the cap is measured as if the artist had this many. */
+const CAP_FLOOR = 200;
+
+/** Where the cap stops falling fast: the edge of the mainstream. */
+const MAINSTREAM_FANS = 625_000;
+
+/**
+ * The most a fan base can grow in one week, as a share of itself. Steep while
+ * an artist is breaking (about 100% for an unknown, 10% at 100K fans), then
+ * gentle once they're known (3.6% at 1M, 2.3% at 10M, 1.4% at 100M).
+ *
+ * Tuned with the playtest bot (scripts/playtest) against "start small, grow
+ * over years". At the cap every week, an artist would pass 1M fans in about
+ * 5 years, 50M in about 18 and 200M in about 26; a steady, average career
+ * reaches the mainstream in its first decade, and only standout ones become
+ * superstars.
+ */
+export function weeklyGrowthCap(fans: number): number {
+  const f = Math.max(fans, 1_000);
+  const breaking = Math.pow(f / 1_000, -0.5);
+  const known = 0.04 * Math.pow(f / MAINSTREAM_FANS, -0.2);
+  return clamp(Math.max(breaking, known), 0.002, 1);
+}
+
+/**
+ * Bend a week's raw fan gain toward the cap (`gain / (1 + gain / cap)`), then
+ * shrink it by how much of the world is still left to win. Losses pass as-is.
+ */
+export function dampFanGain(fans: number, gained: number): number {
+  if (gained <= 0) return gained;
+  const base = Math.max(CAP_FLOOR, fans);
+  const cap = base * weeklyGrowthCap(fans);
+  const soft = gained / (1 + gained / cap);
+  const room = clamp(1 - fans / FAN_CEILING, 0, 1);
+  return Math.round(soft * room);
+}

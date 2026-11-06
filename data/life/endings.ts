@@ -60,7 +60,7 @@ export const ENDINGS: readonly EndingDef[] = [
   },
 ];
 
-/** The ending the player chooses from the Chronicle. Never rolled. */
+/** The ending the player chooses (Story · Career, "Retire this artist"). Never rolled. */
 export const RETIREMENT: EndingDef = {
   id: 'retirement',
   label: 'Retired',

@@ -33,10 +33,17 @@ import { useCalendarStore } from '../../store/calendarStore';
 import { useLegalStore } from '../../store/legalStore';
 import { useMogulStore } from '../../store/mogulStore';
 import { useShowStore } from '../../store/showStore';
+import { useMilestoneStore } from '../../store/milestoneStore';
+import { useCeremonyStore } from '../../store/ceremonyStore';
+import { useCrossoverStore } from '../../store/crossoverStore';
+import { useGuideStore } from '../../store/guideStore';
 import { useRealPhotoStore } from '../../store/realPhotoStore';
 import { clearSchedule } from '../notifications/schedule';
 import { pastLifeFrom } from '../meta/legends';
 import { clearShade } from '../notifications/deliver';
+import { buildCareerFacts } from './careerFacts';
+import { awardTitles } from './careerTitles';
+import { deletePortraitFiles } from '../look/selfie';
 
 export interface RetirementResult {
   dossier: CareerDossier;
@@ -44,6 +51,10 @@ export interface RetirementResult {
   unlockedBloodlineIds: string[];
   legacyGained: number;
   lifetimeLegacy: number;
+  /** Career titles this life earned, rarest first. */
+  titles: string[];
+  /** The ones never earned in any life before. */
+  newTitles: string[];
 }
 
 /**
@@ -70,6 +81,11 @@ export function retireCareer(endingId: EndingId = 'retirement'): RetirementResul
     finalLine: fillFinalLine(def, dossier.artistName, age),
   };
 
+  // The titles read the stores, so they are awarded before anything is wiped.
+  const facts = buildCareerFacts(dossier, def.id);
+  const titles = facts ? awardTitles(facts).map((t) => t.id) : [];
+  const newTitles = titles.length > 0 ? useMetaStore.getState().recordTitles(titles, dossier.artistName) : [];
+
   const minted = useMetaStore.getState().recordRetirement(dossier);
   // The artist lives on in the worlds of the lives after this one.
   const life = pastLifeFrom(dossier);
@@ -78,6 +94,8 @@ export function retireCareer(endingId: EndingId = 'retirement'): RetirementResul
   // Wipe persisted per-save data (NOT meta_profile — see gameRepository).
   clearAllData();
 
+  // A real photo used as the portrait belonged to this artist: the next one is someone else.
+  deletePortraitFiles();
   // Reset in-memory per-save stores so nothing leaks into the next career.
   usePlayerStore.getState().reset();
   useGameStore.getState().reset();
@@ -108,6 +126,10 @@ export function retireCareer(endingId: EndingId = 'retirement'): RetirementResul
   useLegalStore.getState().reset();
   useMogulStore.getState().reset();
   useShowStore.getState().reset();
+  useMilestoneStore.getState().reset();
+  useCeremonyStore.getState().reset();
+  useCrossoverStore.getState().reset();
+  useGuideStore.getState().reset();
   clearSchedule();
   clearShade();
   // The NPC world must be null here, or initializeFirstWeek() skips
@@ -122,5 +144,7 @@ export function retireCareer(endingId: EndingId = 'retirement'): RetirementResul
     unlockedBloodlineIds: minted.bloodlineIds,
     legacyGained: minted.legacyGained,
     lifetimeLegacy: useMetaStore.getState().lifetimeLegacy,
+    titles,
+    newTitles,
   };
 }

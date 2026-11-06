@@ -29,9 +29,11 @@ const TIER_COLOR: Record<Achievement['tier'], string> = {
 };
 
 export function pushNotification(
-  n: Omit<LiveNotification, 'id' | 'at'>
+  n: Omit<LiveNotification, 'id' | 'at'>,
+  /** Where a tap lands, when not the default for its kind (a route that exists). */
+  href?: string
 ): void {
-  notifyGame(KIND[n.kind], n.title, n.body, n.color);
+  notifyGame(KIND[n.kind], n.title, n.body, n.color, href);
 }
 
 export function pushLevelUps(ups: LevelUpResult[]): void {

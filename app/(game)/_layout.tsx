@@ -4,6 +4,7 @@ import { Redirect, Tabs, useSegments } from 'expo-router';
 import { useGameStore } from '../../store/gameStore';
 import { COLORS } from '../../constants/theme';
 import { useLiveResume } from '../../hooks/useLiveResume';
+import { useDisclosureSync } from '../../hooks/useGuide';
 import { AwayReportModal } from '../../components/live/AwayReportModal';
 import { askNotificationPermissionOnce, consumePendingOpen } from '../../systems/notifications/open';
 import { AmbientBackground } from '../../components/fx/AmbientBackground';
@@ -13,6 +14,8 @@ import { GlassTabBar, TAB_META } from '../../components/nav/GlassTabBar';
 export default function GameLayout() {
   // Living-world heartbeat: energy regen + "while you were away" on focus.
   useLiveResume();
+  // Parts of the game appear as the career grows into them (and stay).
+  useDisclosureSync();
   const segments = useSegments();
   useEffect(() => {
     // A notification tapped while the game was closed lands now.

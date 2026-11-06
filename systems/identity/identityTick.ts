@@ -11,13 +11,18 @@ import { useMetaStore } from '../../store/metaStore';
 import { buildIdentitySnapshot } from './snapshot';
 import { judgeWants, rollWants, type Judged, type WantNames } from './wantsEngine';
 import { liveSeeds, makeSeed } from './seedEngine';
-import { grantTrait, traitEffects } from './traits';
+import { grantTrait, removeTrait, traitEffects } from './traits';
 import { getWant } from '../../data/identity/wants';
 import { DREAMS, getDream } from '../../data/identity/dreams';
 import { TRAIT_RULES, getTrait } from '../../data/identity/traits';
+import { MAX_QUIRKS, QUIRK_ODDS, QUIRK_RULES, quirkFadedTag } from '../../data/identity/quirks';
+import { autoPickPersonality } from './personality';
 import { getPersona } from '../../data/eras/eraStyles';
 import { getChallenge } from '../../data/meta/challenges';
 import { advanceRun } from '../meta/challengeEngine';
+import { advanceWeekly, startWeekly, stepLabel, weeklyChallengeAt, weeklyIndex } from '../meta/weeklyChallenge';
+import { usePremiumStore } from '../../store/premiumStore';
+import { useCeremonyStore } from '../../store/ceremonyStore';
 import { addMental } from '../simulation/influenceGraph';
 import { awardXp } from '../progression/xpEngine';
 import { pushNotification } from '../live/notify';
@@ -110,7 +115,7 @@ export function gainTrait(id: string, line?: string): boolean {
   if (line) useGameStore.getState().addStoryLine(line, 'personal', 'identity:trait');
   pushNotification({
     kind: 'info',
-    title: `New trait: ${def?.label ?? id}`,
+    title: `${def?.quirk ? 'New quirk' : 'New trait'}: ${def?.label ?? id}`,
     body: def?.blurb ?? '',
     color: def?.color ?? GOLD,
   });
@@ -121,6 +126,34 @@ function earnTraits(s: IdentitySnapshot): void {
   for (const rule of TRAIT_RULES) {
     if (s.traits.includes(rule.trait)) continue;
     if (rule.test(s)) gainTrait(rule.trait, rule.line);
+  }
+}
+
+/**
+ * Fame quirks: what being known does to a person arrives with the fame, and
+ * some of it fades once the artist works through it (for good, that life).
+ */
+function liveQuirks(s: IdentitySnapshot, rng: () => number = Math.random): void {
+  const game = useGameStore.getState();
+  let held = QUIRK_RULES.filter((r) => s.traits.includes(r.quirk)).length;
+  for (const rule of QUIRK_RULES) {
+    if (s.traits.includes(rule.quirk)) {
+      if (rule.fade?.(s)) {
+        removeTrait(rule.quirk);
+        game.addTag(quirkFadedTag(rule.quirk));
+        const line = rule.fadeLine ?? `The ${getTrait(rule.quirk)?.label ?? rule.quirk} in you faded.`;
+        useIdentityStore.getState().logTrait(s.week, rule.quirk, line);
+        useGameStore.getState().addStoryLine(line, 'personal', 'identity:quirk');
+        held -= 1;
+      }
+    } else if (
+      held < MAX_QUIRKS &&
+      !s.tags.includes(quirkFadedTag(rule.quirk)) &&
+      rule.gain(s) &&
+      rng() < (rule.odds ?? QUIRK_ODDS)
+    ) {
+      if (gainTrait(rule.quirk, rule.line)) held += 1;
+    }
   }
 }
 
@@ -234,6 +267,77 @@ function checkChallenge(s: IdentitySnapshot): void {
   }
 }
 
+// ─── The weekly challenge ─────────────────────────────────────────────────────
+
+/**
+ * The weekly challenge runs on the real clock, so it is live only where the
+ * app turns it on at boot. Headless runs (tests, the playtest bot) play
+ * without a real week, and their results never depend on which challenge
+ * the calendar happens to be showing.
+ */
+let weeklyLive = false;
+
+export function setWeeklyChallengeLive(on: boolean): void {
+  weeklyLive = on;
+}
+
+/**
+ * This real week's challenge, for this life. The first look in a new real
+ * week starts the run (progress counts from here); after that it advances
+ * like the life challenge. Finishing extends the account-wide streak.
+ */
+function checkWeekly(s: IdentitySnapshot, now: number): void {
+  if (!weeklyLive) return;
+  const index = weeklyIndex(now);
+  const def = weeklyChallengeAt(index);
+  const meta = useMetaStore.getState();
+  const identity = useIdentityStore.getState();
+  let run = identity.weekly;
+  if (!run || run.index !== index || run.id !== def.id) {
+    run = startWeekly(def, index, s);
+    // Already finished this week in an earlier life: nothing left to count.
+    if (meta.weekly.lastIndex === index) run = { ...run, done: run.done.map(() => true), completedAt: now };
+    identity.setWeekly(run);
+    return;
+  }
+  const { run: next, newlyDone, completed } = advanceWeekly(run, def, s, now);
+  if (newlyDone.length === 0) return;
+  identity.setWeekly(next);
+  const game = useGameStore.getState();
+  for (const i of newlyDone) {
+    if (completed && i === newlyDone[newlyDone.length - 1]) break;
+    game.addStoryLine(`This week’s challenge · ${def.title}: ${stepLabel(def.steps[i], run.base)}. ✓`, 'opportunity', 'identity:weekly');
+  }
+  if (!completed) return;
+  const name = usePlayerStore.getState().player?.artistName ?? '';
+  const r = meta.recordWeekly({ index, id: def.id, artistName: name, at: now });
+  if (!r.counted) return;
+  usePremiumStore.getState().grantCurrency(r.vibes);
+  const streak = r.streak > 1 ? ` ${r.streak} weeks in a row.` : '';
+  game.addStoryLine(
+    `✦ This week’s challenge done: ${def.title}.${streak} +${r.legacy} lifetime legacy, +${r.vibes} Vibes.`,
+    'opportunity',
+    'identity:weekly'
+  );
+  useCeremonyStore.getState().enqueue({
+    id: `weekly-${index}`,
+    kind: 'challenge',
+    week: s.week,
+    title: def.title,
+    subtitle: r.streak > 1 ? `${r.streak} weeks in a row` : 'Your first in a row',
+    line: `+${r.legacy} lifetime legacy · +${r.vibes} Vibes. A new challenge arrives Monday.`,
+    color: def.color,
+  });
+  pushNotification({ kind: 'achievement', title: `Weekly challenge done: ${def.title}`, body: def.blurb, color: def.color }, '/you-modal');
+}
+
+/** Outside the week's flow (the Deck coming into view): start or advance this week's run. */
+export function checkWeeklyNow(now: number = Date.now()): void {
+  const s = buildIdentitySnapshot();
+  if (!s || useGameStore.getState().ending) return;
+  checkWeekly(s, now);
+}
+
 // ─── Seeds ────────────────────────────────────────────────────────────────────
 
 /** Plant a seed from a resolved outcome. */
@@ -260,6 +364,7 @@ export function checkIdentityNow(): void {
   }
   checkDream(s, false);
   checkChallenge(s);
+  checkWeekly(s, Date.now());
 }
 
 /** Wants roll fresh at most this often per slot (avoids an instant refill loop). */
@@ -272,6 +377,9 @@ export function runIdentityWeek(): void {
   const identity = useIdentityStore.getState();
   const week = first.week;
 
+  // Never said who they are? Past the deadline, the world decides.
+  autoPickPersonality(week);
+
   // Trait and persona drift on stats (the mental side goes through the bundle).
   driftStats();
 
@@ -281,8 +389,10 @@ export function runIdentityWeek(): void {
 
   const s = buildIdentitySnapshot() ?? first;
   earnTraits(s);
+  liveQuirks(s);
   checkDream(s, true);
   checkChallenge(s);
+  checkWeekly(s, Date.now());
 
   const recent = useIdentityStore
     .getState()

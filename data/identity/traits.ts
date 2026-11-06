@@ -1,4 +1,5 @@
 import type { TraitDef, TraitRule } from '../../types/identity';
+import { QUIRKS } from './quirks';
 
 /**
  * The artist's personality, as data. Two starter traits are picked at the
@@ -10,7 +11,7 @@ import type { TraitDef, TraitRule } from '../../types/identity';
  *  2. tilts the systems a little (`effects`, read by systems/identity/traits),
  *  3. shapes what the artist wants (wants list `traits`).
  */
-export const TRAITS: TraitDef[] = [
+const PERSONALITY: TraitDef[] = [
   // ─── Starters ──────────────────────────────────────────────────────────────
   {
     id: 'petty',
@@ -293,6 +294,9 @@ export const TRAITS: TraitDef[] = [
     perks: ['Wars lean toward you'],
   },
 ];
+
+/** Every trait: the personality ones, then the fame quirks (data/identity/quirks). */
+export const TRAITS: TraitDef[] = [...PERSONALITY, ...QUIRKS];
 
 const BY_ID = new Map(TRAITS.map((t) => [t.id, t]));
 

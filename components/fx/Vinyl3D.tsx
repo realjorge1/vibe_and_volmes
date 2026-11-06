@@ -5,14 +5,19 @@ import {
   Canvas,
   Circle,
   Group,
+  Image as SkImage,
   LinearGradient,
   Oval,
   SweepGradient,
   Text as SkText,
   rect,
+  rrect,
   useFont,
+  useImage,
   vec,
 } from '@shopify/react-native-skia';
+import type { FaceBox } from '../../data/photos/artistPack';
+import { faceCrop } from '../../systems/look/faces';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -29,6 +34,8 @@ interface Props {
   label?: string;
   /** Label colors; defaults to the brand gradient. */
   colors?: readonly string[];
+  /** A photo on the label (a picture disc): the artist's portrait, cropped to the face. */
+  photo?: { src: number | { uri: string }; w: number; h: number; face?: FaceBox | null } | null;
   /** Degrees the platter leans back. 0 = face-on. */
   tilt?: number;
   spinning?: boolean;
@@ -46,6 +53,7 @@ export function Vinyl3D({
   size = 200,
   label,
   colors = GRADIENTS.brand,
+  photo,
   tilt = 56,
   spinning = ANIMATIONS_ENABLED,
   style,
@@ -87,8 +95,22 @@ export function Vinyl3D({
     [R]
   );
 
+  // The picture disc: the photo fills the label, cropped around the face.
+  const img = useImage(photo ? (typeof photo.src === 'number' ? photo.src : photo.src.uri) : null);
+  const labelR = R * 0.34;
+  const shot = photo && img
+    ? photo.face
+      ? faceCrop(photo, photo.face, labelR * 2, labelR * 2, 0.6)
+      : (() => {
+          const scale = Math.max((labelR * 2) / photo.w, (labelR * 2) / photo.h);
+          const width = photo.w * scale;
+          const height = photo.h * scale;
+          return { width, height, left: (labelR * 2 - width) / 2, top: (labelR * 2 - height) / 2 };
+        })()
+    : null;
+
   // Skia draws with one font and no fallback, so keep to glyphs Unbounded has.
-  const text = (label ?? '').toUpperCase().replace(/[^A-Z0-9&]/g, '').slice(0, 4);
+  const text = shot ? '' : (label ?? '').toUpperCase().replace(/[^A-Z0-9&]/g, '').slice(0, 4);
   const textW = font && text ? font.measureText(text).width : 0;
   const c = vec(R, R);
 
@@ -139,6 +161,11 @@ export function Vinyl3D({
                 colors={[...colors]}
               />
             </Circle>
+            {img && shot ? (
+              <Group clip={rrect(rect(R - labelR, R - labelR, labelR * 2, labelR * 2), labelR, labelR)}>
+                <SkImage image={img} x={R - labelR + shot.left} y={R - labelR + shot.top} width={shot.width} height={shot.height} fit="fill" />
+              </Group>
+            ) : null}
             <Circle cx={R} cy={R} r={R * 0.34} style="stroke" strokeWidth={1.5} color="rgba(255,255,255,0.35)" />
             <Circle cx={R} cy={R} r={R * 0.24} style="stroke" strokeWidth={1} color="rgba(255,255,255,0.18)" />
             {font && text ? (

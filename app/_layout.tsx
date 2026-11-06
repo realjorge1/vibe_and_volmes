@@ -27,6 +27,8 @@ import {
 import { GrandHotel_400Regular } from '@expo-google-fonts/grand-hotel';
 import { getDb } from '../database/db';
 import { HeadsUpBanner } from '../components/live/HeadsUpBanner';
+import { CeremonyHost } from '../components/ceremony/CeremonyHost';
+import { ShareHost } from '../components/share/ShareHost';
 import { ANIMATIONS_ENABLED, COLORS } from '../constants/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -89,15 +91,12 @@ export default function RootLayout() {
                   animation: ANIMATIONS_ENABLED ? 'fade' : 'none',
                 }}
               >
-                <Stack.Screen name="stats-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen
                   name="interview-modal"
                   options={{ presentation: 'modal' }}
                 />
-                <Stack.Screen
-                  name="chronicle-modal"
-                  options={{ presentation: 'modal' }}
-                />
+                {/* The artist's story at every scale: week, year, career, bloodline. */}
+                <Stack.Screen name="story-modal" options={{ presentation: 'modal' }} />
                 {/* A social app: transparent, so it can zoom out of its home-screen icon. */}
                 <Stack.Screen
                   name="phone-app"
@@ -111,12 +110,10 @@ export default function RootLayout() {
                 <Stack.Screen name="plan-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="store-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="community-modal" options={{ presentation: 'modal' }} />
-                {/* Who you are, the music year, and the big nights. */}
+                {/* Who you are (with the settings), and the big nights. */}
                 <Stack.Screen name="you-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="era-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="chart-modal" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="year-modal" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="legacy-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="lineup-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="awards-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="show-modal" options={{ presentation: 'modal', gestureEnabled: false }} />
@@ -125,8 +122,13 @@ export default function RootLayout() {
                 {/* The end of a career: no swiping back into a life that is over. */}
                 <Stack.Screen name="ending" options={{ gestureEnabled: false }} />
               </Stack>
+              {/* The big reveals (a new fame tier, a plaque, a number one) play
+                  over whatever is on screen, one at a time. */}
+              <CeremonyHost />
               {/* Heads-up notifications sit above every screen, apps included. */}
               <HeadsUpBanner />
+              {/* A share card, when one is open: over everything, Wrapped included. */}
+              <ShareHost />
               <StatusBar style="light" />
             </ThemeProvider>
           </SafeAreaProvider>

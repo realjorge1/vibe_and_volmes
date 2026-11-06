@@ -102,6 +102,8 @@ export const HEIR_CATALOG_CAP = 500_000;
  */
 export function buildHeir(src: HeirSource): HeirInheritance {
   const { player, child, people } = src;
+  // The face the world knew (a real photo of the player never carries over: it was theirs, not the family's).
+  const parentFace = player.selfie ? undefined : player.portraitId;
   const family: HeirFamilyMember[] = [];
   if (!src.died) {
     family.push({
@@ -110,6 +112,7 @@ export function buildHeir(src: HeirSource): HeirInheritance {
       title: parentTitle(player.gender),
       affinity: child.affinity,
       traits: ['famous-parent', 'supportive'],
+      ...(parentFace ? { face: `face:${parentFace}` } : {}),
     });
   }
   const otherParent = child.otherParentId
@@ -156,6 +159,7 @@ export function buildHeir(src: HeirSource): HeirInheritance {
       identityTitle: src.identityTitle,
       legacyTier: src.legacyTier,
       ending: src.ending,
+      ...(parentFace ? { portraitId: parentFace } : {}),
     },
     family,
   };

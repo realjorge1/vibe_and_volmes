@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Canvas, Group, Path, usePathValue, type SkPath } from '@shopify/react-native-skia';
-import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Easing, ReduceMotion, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { COLORS } from '../../constants/theme';
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
   count?: number;
   duration?: number;
   colors?: readonly [string, string, string, string];
+  /** A ceremony burst plays even when the app forces reduced motion. */
+  ceremony?: boolean;
 }
 
 interface Part {
@@ -51,12 +53,17 @@ export function ParticleBurst({
   count = 44,
   duration = 1100,
   colors = [COLORS.secondary, COLORS.primary, COLORS.accent, COLORS.gold],
+  ceremony = false,
 }: Props) {
   const t = useSharedValue(0);
   useEffect(() => {
     t.value = 0;
-    t.value = withTiming(1, { duration, easing: Easing.out(Easing.cubic) });
-  }, [playKey, duration, t]);
+    t.value = withTiming(1, {
+      duration,
+      easing: Easing.out(Easing.cubic),
+      ...(ceremony ? { reduceMotion: ReduceMotion.Never } : {}),
+    });
+  }, [playKey, duration, t, ceremony]);
 
   const parts = useMemo<Part[]>(
     () =>

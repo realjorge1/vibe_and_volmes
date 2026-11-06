@@ -22,9 +22,11 @@ import { Badge } from '../../components/ui/Badge';
 import { Text } from '../../components/ui/Typography';
 import { ListGroup } from '../../components/ui/ListGroup';
 import { RuleLabel } from '../../components/ui/RuleLabel';
+import { Hint } from '../../components/ui/Hint';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { CoverArt } from '../../components/audio/CoverArt';
 import { Vinyl3D } from '../../components/fx/Vinyl3D';
+import { useCurrentLook } from '../../components/look/ArtistPortrait';
 import { Orb3D } from '../../components/fx/Orb3D';
 import { Tile3D } from '../../components/fx/Tile3D';
 import { RingGauge } from '../../components/fx/RingGauge';
@@ -71,6 +73,8 @@ export default function Studio() {
   const activeTheme = usePremiumStore((s) => s.activeTheme);
   const [busy, setBusy] = useState(false);
   const inJail = useLegalStore((s) => s.activeCase?.stage === 'jailed');
+  // The artist's face on the record label (a picture disc).
+  const look = useCurrentLook();
 
   if (!player) return null;
 
@@ -118,11 +122,18 @@ export default function Studio() {
         accent={themeColor}
         right={<Orb3D size={48} color={themeColor} icon="mic" />}
       />
+      <Hint screen="studio" />
 
       <Card accent={themeColor} style={styles.hero}>
         {/* The deck only turns while something plays, and nothing plays here. */}
         <View style={styles.stage}>
-          <Vinyl3D size={vinylSize} label={initials(player.artistName)} colors={labelColors} spinning={false} />
+          <Vinyl3D
+            size={vinylSize}
+            label={initials(player.artistName)}
+            colors={labelColors}
+            photo={look ? { src: look.photo.src, w: look.photo.w, h: look.photo.h, face: look.face } : null}
+            spinning={false}
+          />
         </View>
         <Text variant="title" center>
           Make a real song

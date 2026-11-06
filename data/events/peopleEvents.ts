@@ -668,4 +668,176 @@ export const PEOPLE_EVENTS: GameEvent[] = [
     tags: ['people', 'friends'],
     cooldown: 30,
   },
+  // ─── More of the people (2026-10 content pass) ─────────────────────────────
+  {
+    id: 'people-forgot-birthday',
+    category: 'personal',
+    title: 'You Forgot {parent}’s Birthday',
+    description:
+      'It was yesterday. {parent} didn’t call to remind you. {parent} just posted a photo of a cake with one candle and the caption “another year,” and you found out from a fan account.',
+    weight: 5,
+    triggers: [{ type: 'has_person', role: 'parent' }, { type: 'week_gte', value: 8 }],
+    cooldown: 36,
+    tags: ['family'],
+    choices: [
+      {
+        id: 'drive',
+        text: 'Drive over right now with a better cake.',
+        consequences: {
+          personChanges: [{ role: 'parent', delta: 12 }],
+          statChanges: [{ stat: 'energy', delta: -10 }],
+          flavorText: 'You showed up at 9 p.m. with a cake that said “sorry” in bad icing. {parent} laughed so hard they forgot to be hurt.',
+        },
+      },
+      {
+        id: 'gift',
+        text: 'Send something expensive.',
+        consequences: {
+          moneyDelta: -2_000,
+          personChanges: [{ role: 'parent', delta: 3 }],
+          flavorText: 'The gift arrived. {parent} said thank you, politely, the way you’d thank a stranger.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'people-sibling-wedding',
+    category: 'personal',
+    title: '{sibling} Is Getting Married',
+    description:
+      '{sibling} set the date. It’s the same weekend as the biggest show you’ve ever been booked for. {sibling} says “no pressure,” which is pressure.',
+    weight: 4,
+    unique: true,
+    triggers: [{ type: 'has_person', role: 'sibling' }, { type: 'fans_gte', value: 5_000 }],
+    tags: ['family'],
+    choices: [
+      {
+        id: 'wedding',
+        text: 'Cancel the show. Be there.',
+        consequences: {
+          personChanges: [{ role: 'sibling', delta: 25 }],
+          moneyDelta: -5_000,
+          statChanges: [{ stat: 'industryRespect', delta: -2 }],
+          flavorText: 'You gave a toast that made the whole room cry, including the caterers. The promoter will get over it. {sibling} never will, in the good way.',
+        },
+      },
+      {
+        id: 'both',
+        text: 'Do the show, then fly through the night for the reception.',
+        consequences: {
+          personChanges: [{ role: 'sibling', delta: 10 }],
+          statChanges: [{ stat: 'energy', delta: -25 }],
+          flavorText: 'You made the last hour of the reception in your stage clothes. {sibling} made the DJ play your song for the last dance.',
+        },
+      },
+      {
+        id: 'show',
+        text: 'Play the show. Send a video.',
+        consequences: {
+          personChanges: [{ role: 'sibling', delta: -20 }],
+          flavorText: 'The video played on a laptop at the reception. Your aunt still brings it up.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'people-friend-car',
+    category: 'personal',
+    title: '{friend} Borrowed the Car',
+    description:
+      '{friend} borrowed your car “for an hour” two days ago. The car is now on a towing company’s website with a photo of it parked on a sidewalk.',
+    weight: 4,
+    triggers: [{ type: 'has_person', role: 'friend' }],
+    cooldown: 40,
+    tags: ['friends'],
+    choices: [
+      {
+        id: 'laugh',
+        text: 'Pay the tow. Tell the story at every party forever.',
+        consequences: {
+          moneyDelta: -600,
+          personChanges: [{ role: 'friend', delta: 6 }],
+          flavorText: 'You paid it. The story gets better every time you tell it, and {friend} keeps adding details that make it worse.',
+        },
+      },
+      {
+        id: 'talk',
+        text: 'Have the talk.',
+        consequences: {
+          personChanges: [{ role: 'friend', delta: -8 }],
+          statChanges: [{ stat: 'discipline', delta: 1 }],
+          flavorText: '{friend} apologized and paid you back in installments of twenty dollars, each with a sad emoji.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'people-partner-mobbed',
+    category: 'personal',
+    title: 'Your Fans Found {partner}',
+    description:
+      '{partner} went to get groceries and came home shaken. A group recognized them from your posts, followed them two aisles and asked for selfies “for the fan page.”',
+    weight: 5,
+    triggers: [{ type: 'has_partner' }, { type: 'fans_gte', value: 100_000 }],
+    cooldown: 30,
+    tags: ['love', 'fans'],
+    choices: [
+      {
+        id: 'post',
+        text: 'Post a clear message: leave my people alone.',
+        consequences: {
+          personChanges: [{ role: 'partner', delta: 8 }],
+          statChanges: [{ stat: 'reputation', delta: 2 }],
+          flavorText: 'Most fans listened. The fan page deleted the photos. {partner} read your post four times.',
+        },
+      },
+      {
+        id: 'security',
+        text: 'Get {partner} security for a while.',
+        consequences: {
+          moneyDelta: -5_000,
+          personChanges: [{ role: 'partner', delta: 4 }],
+          flavorText: 'There’s a quiet man named Ray who goes to the grocery store with {partner} now. {partner} says it’s weird. {partner} also says thank you.',
+        },
+      },
+      {
+        id: 'shrug',
+        text: '“It comes with dating me.”',
+        consequences: {
+          personChanges: [{ role: 'partner', delta: -12 }],
+          flavorText: '{partner} looked at you for a long moment and said, “Right.” That was the whole conversation.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'people-kid-wants-music',
+    category: 'personal',
+    title: '{child} Wants to Do What You Do',
+    description:
+      '{child} recorded a song on your old laptop. It’s rough and a little off-key and you can’t stop playing it. “Can I be like you?” they ask.',
+    weight: 4,
+    unique: true,
+    triggers: [{ type: 'child_age_gte', value: 7 }],
+    tags: ['family', 'kids'],
+    choices: [
+      {
+        id: 'teach',
+        text: 'Teach them everything. Start tonight.',
+        consequences: {
+          personChanges: [{ role: 'child', delta: 15 }],
+          statChanges: [{ stat: 'mentalHealth', delta: 4 }],
+          flavorText: 'You showed {child} how to stack harmonies. They stayed up past bedtime and you let them. Some nights are worth it.',
+        },
+      },
+      {
+        id: 'honest',
+        text: 'Tell them the truth about the business first.',
+        consequences: {
+          personChanges: [{ role: 'child', delta: 5 }],
+          flavorText: '{child} listened to all of it, the ugly parts too, and said, “Okay. I still want to.” Of course they do. You did.',
+        },
+      },
+    ],
+  },
 ];

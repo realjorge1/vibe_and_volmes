@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import type { ChartRow } from '../types/calendar';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
@@ -10,6 +11,10 @@ import { useCalendarStore } from '../store/calendarStore';
 import { useLabelStore } from '../store/labelStore';
 import { hottestRival } from '../systems/drama/publish';
 import { saveProgress } from '../systems/persistence';
+import { chartCard } from '../systems/share/shareCards';
+import { openShareCard } from '../store/shareStore';
+import { celebrateNumberOne } from '../systems/stardom/milestoneTick';
+import { ceremonyEnter, ceremonySpring, useCountUp } from '../components/ceremony/motion';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Card } from '../components/ui/Card';
@@ -17,6 +22,8 @@ import { RuleLabel } from '../components/ui/RuleLabel';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
 import { Orb3D } from '../components/fx/Orb3D';
+import { ArtistPortrait } from '../components/look/ArtistPortrait';
+import { Avatar as PhoneAvatar } from '../components/phone/Avatar';
 import { formatStreams } from '../utils/statHelpers';
 import { COLORS, GRADIENTS, RADIUS, SPACING, withAlpha } from '../constants/theme';
 
@@ -41,6 +48,8 @@ export default function ChartModal() {
   const contract = useLabelStore((s) => s.contract);
   const pendingReveal = !!chartDay && !chartDay.seen && chartDay.week === week;
   const [revealed, setRevealed] = useState(!pendingReveal);
+  /** Revealed by the player just now: the positions land one by one. */
+  const [justRevealed, setJustRevealed] = useState(false);
   if (!player) return null;
 
   const mine = history
@@ -54,8 +63,14 @@ export default function ChartModal() {
 
   const reveal = () => {
     setRevealed(true);
+    setJustRevealed(true);
     useCalendarStore.getState().markChartDaySeen();
     saveProgress();
+    // A first number one gets its own moment, once the numbers have landed.
+    const top = mine[0];
+    if (top && top.position === 1) {
+      setTimeout(() => celebrateNumberOne(top.trackId, top.trackTitle), justRevealDelay(mine.length) + 700);
+    }
   };
 
   const verdict = (() => {
@@ -81,7 +96,7 @@ export default function ChartModal() {
       {mine.length > 0 ? (
         <>
           <RuleLabel color={COLORS.primary}>YOUR SONGS THIS WEEK</RuleLabel>
-          {mine.map((e) => {
+          {mine.map((e, i) => {
             const last = lastPos(e.trackId);
             const m = movement({ pos: e.position, lastPos: last });
             return (
@@ -89,9 +104,7 @@ export default function ChartModal() {
                 <View style={styles.row}>
                   <View style={styles.posBox}>
                     {revealed ? (
-                      <Text variant="display" style={styles.pos}>
-                        {`#${e.position}`}
-                      </Text>
+                      <LandingPosition pos={e.position} from={last ?? 100} delay={i * STAGGER} animate={justRevealed} />
                     ) : (
                       <Ionicons name="help" size={30} color={COLORS.textMuted} />
                     )}
@@ -117,7 +130,10 @@ export default function ChartModal() {
           {!revealed ? (
             <Button label="Reveal" icon="eye" variant="brand" size="lg" onPress={reveal} fullWidth />
           ) : verdict ? (
-            <View style={styles.verdict}>
+            <Animated.View
+              entering={justRevealed ? ceremonyEnter(ZoomIn.delay(justRevealDelay(mine.length)).springify().damping(12)) : undefined}
+              style={styles.verdict}
+            >
               <LinearGradient
                 colors={best && best.position === 1 ? GRADIENTS.gold : [withAlpha(COLORS.primary, 0.25), 'rgba(255,255,255,0.02)']}
                 start={{ x: 0, y: 0 }}
@@ -139,7 +155,17 @@ export default function ChartModal() {
                   Your label: “call me.”
                 </Text>
               ) : null}
-            </View>
+            </Animated.View>
+          ) : null}
+          {revealed && best ? (
+            <Button
+              label={best.position === 1 ? 'Share the number one' : `Share #${best.position}`}
+              icon="share-social"
+              variant="secondary"
+              fullWidth
+              onPress={() => openShareCard(chartCard(player.artistName, best.trackTitle, best.position, week, best.streams))}
+              style={styles.share}
+            />
           ) : null}
         </>
       ) : (
@@ -158,7 +184,7 @@ export default function ChartModal() {
           ) : (
             <View style={styles.board}>
               {chart.rows.map((r) => (
-                <BoardRow key={`${r.pos}-${r.title}`} row={r} />
+                <BoardRow key={`${r.pos}-${r.title}`} row={r} rivalId={rival?.id ?? null} />
               ))}
             </View>
           )}
@@ -168,7 +194,31 @@ export default function ChartModal() {
   );
 }
 
-function BoardRow({ row }: { row: ChartRow }) {
+/** Gap between songs as the positions land. */
+const STAGGER = 380;
+/** When the last song has landed: the verdict comes in after it. */
+function justRevealDelay(songs: number): number {
+  return Math.max(0, songs - 1) * STAGGER + 950;
+}
+
+/** A chart position counting down from last week's to this week's, then settling. */
+function LandingPosition({ pos, from, delay, animate }: { pos: number; from: number; delay: number; animate: boolean }) {
+  const shown = useCountUp(pos, 850, delay, animate ? Math.max(pos, from) : pos);
+  const s = useSharedValue(animate ? 0.82 : 1);
+  useEffect(() => {
+    if (animate) s.value = ceremonySpring(1, delay + 850, { damping: 9, stiffness: 260 });
+  }, [animate, delay, s]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return (
+    <Animated.View style={st}>
+      <Text variant="display" style={styles.pos}>
+        {`#${Math.round(shown)}`}
+      </Text>
+    </Animated.View>
+  );
+}
+
+function BoardRow({ row, rivalId }: { row: ChartRow; rivalId: string | null }) {
   const m = movement(row);
   const tint = row.isPlayer ? COLORS.primary : row.isRival ? COLORS.negative : null;
   return (
@@ -179,6 +229,16 @@ function BoardRow({ row }: { row: ChartRow }) {
       <Text variant="label" color={m.color} style={styles.boardMove}>
         {m.text}
       </Text>
+      {/* Who it is: the artist's own face on their rows, the rival's on theirs. */}
+      {row.isPlayer ? (
+        <ArtistPortrait size={28} shape="rounded" radius={8} />
+      ) : row.isRival && rivalId ? (
+        <PhoneAvatar id={`artist-${rivalId}`} name={row.artist} size={28} shape="rounded" />
+      ) : (
+        <View style={styles.thumb}>
+          <Ionicons name="musical-note" size={13} color={COLORS.textMuted} />
+        </View>
+      )}
       <View style={styles.flex}>
         <Text variant="body" weight="semibold" numberOfLines={1}>
           {row.title}
@@ -195,6 +255,7 @@ function BoardRow({ row }: { row: ChartRow }) {
 }
 
 const styles = StyleSheet.create({
+  share: { marginTop: SPACING.md },
   flex: { flex: 1 },
   small: { marginTop: 4, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.base },
@@ -220,5 +281,13 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   boardPos: { width: 28, textAlign: 'center' },
+  thumb: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   boardMove: { width: 34, fontSize: 9.5 },
 });
