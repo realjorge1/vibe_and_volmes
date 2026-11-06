@@ -96,7 +96,7 @@ function Carousel({
 }
 
 /** Instagram-style carousel dots: the current one blue, the rest grey. */
-export function Dots({ count, index, color = '#0095F6', idle = 'rgba(255,255,255,0.35)' }: { count: number; index: number; color?: string; idle?: string }) {
+export function Dots({ count, index, color = '#59B2FF', idle = 'rgba(255,255,255,0.35)' }: { count: number; index: number; color?: string; idle?: string }) {
   if (count < 2) return null;
   return (
     <View style={styles.dots}>
@@ -339,17 +339,17 @@ function PostShot({
           <Avatar id={accountId} name={name} size={thumb ? 16 : 40} />
           <View style={styles.shotNames}>
             <View style={styles.shotNameRow}>
-              <T size={thumb ? 8 : 15} weight="800" color="#0F1419" numberOfLines={1}>
+              <T size={thumb ? 8 : 15} weight="800" color="#101218" numberOfLines={1}>
                 {name}
               </T>
-              {verified ? <Ionicons name="checkmark-circle" size={thumb ? 8 : 15} color="#1D9BF0" /> : null}
+              {verified ? <Ionicons name="checkmark-circle" size={thumb ? 8 : 15} color="#4DA8FF" /> : null}
             </View>
             <T size={thumb ? 7 : 13} color="#536471" numberOfLines={1}>
               @{handle}
             </T>
           </View>
         </View>
-        <T size={thumb ? 9 : 19} color="#0F1419" lh={thumb ? 11 : 25} numberOfLines={thumb ? 5 : 8}>
+        <T size={thumb ? 9 : 19} color="#101218" lh={thumb ? 11 : 25} numberOfLines={thumb ? 5 : 8}>
           {text}
         </T>
       </View>

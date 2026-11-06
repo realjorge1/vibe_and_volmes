@@ -13,7 +13,7 @@ const NO_VERSION = () => 0;
 
 type Stops = readonly [string, string, ...string[]];
 
-const STORY_RING: Stops = ['#FFC65C', '#FF5E62', '#E1306C', '#8A3AB9'];
+const STORY_RING: Stops = ['#36D6FF', '#FF5FA2', '#FF5FA2', '#8B6CFF'];
 
 interface Props {
   /** Account id: decides the kind of picture (outlet logo, photo, default). */

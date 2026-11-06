@@ -18,8 +18,14 @@ export interface PlatformIdentity {
   replyIcon: string;
   /** How its feed reads — drives sort + density. */
   vibe: 'timeline' | 'visual' | 'viral' | 'news';
-  /** Home-screen app icon: the face gradient (top → bottom) and its logo mark. */
-  icon: { colors: readonly [string, string, ...string[]]; mark: 'bird' | 'lens' | 'note' | 'pulse' };
+  /**
+   * Home-screen app icon: the face gradient (top → bottom) and its mark.
+   *
+   * The marks and the gradients are the game's own (constants/theme COLORS):
+   * a parody name on a generic layout is one thing, a logo shape or a
+   * signature gradient is another. See docs/ship-readiness/lookalike-review.md.
+   */
+  icon: { colors: readonly [string, string, ...string[]]; mark: 'quote' | 'photos' | 'note' | 'pulse' };
 }
 
 export const PLATFORMS: Record<Platform, PlatformIdentity> = {
@@ -27,29 +33,29 @@ export const PLATFORMS: Record<Platform, PlatformIdentity> = {
     id: 'chirper',
     name: 'Chirp',
     tagline: 'where the discourse never sleeps',
-    color: '#1DA1F2',
+    color: '#4DA8FF',
     likeIcon: '♥',
     repostIcon: '↻',
     replyIcon: '💬',
     vibe: 'timeline',
-    icon: { colors: ['#5CC2FF', '#1D8CF0', '#0B5FC4'], mark: 'bird' },
+    icon: { colors: ['#8CC9FF', '#4DA8FF', '#1E5FB8'], mark: 'quote' },
   },
   flashpic: {
     id: 'flashpic',
     name: 'VibeGram',
     tagline: 'the aesthetic. the lifestyle. the flex.',
-    color: '#E1306C',
+    color: '#FF5FA2',
     likeIcon: '❤',
     repostIcon: '↗',
     replyIcon: '🗨',
     vibe: 'visual',
-    icon: { colors: ['#FFC65C', '#FF5E62', '#E1306C', '#8A3AB9'], mark: 'lens' },
+    icon: { colors: ['#FF9BC8', '#FF5FA2', '#8B3FD0'], mark: 'photos' },
   },
   tunetok: {
     id: 'tunetok',
     name: 'TokTalk',
     tagline: 'if it’s not viral here it didn’t happen',
-    color: '#69C9D0',
+    color: '#2FE6D2',
     likeIcon: '🤍',
     repostIcon: '⇆',
     replyIcon: '💬',

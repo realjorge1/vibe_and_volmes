@@ -254,7 +254,7 @@ export function StoryViewer({ reels, start, onSeen, onClose, onAccount }: Props)
               ) : null}
               {item.mention ? (
                 <View style={styles.mention}>
-                  <T size={18} weight="800" color="#E1306C">
+                  <T size={18} weight="800" color="#FF5FA2">
                     {item.mention.toUpperCase()}
                   </T>
                 </View>
@@ -322,7 +322,7 @@ export function StoryViewer({ reels, start, onSeen, onClose, onAccount }: Props)
             }
             accessibilityLabel="Like story"
           >
-            <Ionicons name={isLiked ? 'heart' : 'heart-outline'} size={28} color={isLiked ? '#FF3040' : '#FFFFFF'} />
+            <Ionicons name={isLiked ? 'heart' : 'heart-outline'} size={28} color={isLiked ? '#FF5470' : '#FFFFFF'} />
           </Pressable>
           <Ionicons name="paper-plane-outline" size={26} color="#FFFFFF" />
         </Animated.View>

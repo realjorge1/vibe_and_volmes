@@ -272,7 +272,7 @@ const LOGO_COLORS: readonly (readonly [string, string])[] = [
   ['#14532D', '#FFFFFF'],
 ];
 
-const LETTER_COLORS = ['#7856FF', '#FF7A00', '#00A884', '#E0245E', '#1D9BF0', '#C2185B', '#5D4037', '#455A64'];
+const LETTER_COLORS = ['#7856FF', '#FF7A00', '#3BE8A6', '#FF4FA3', '#4DA8FF', '#C2185B', '#5D4037', '#455A64'];
 
 /** What casual people use as a profile picture. */
 const CASUAL: readonly (readonly PhotoTag[])[] = [

@@ -54,7 +54,7 @@ type Tab = 'home' | 'explore' | 'communities' | 'alerts' | 'messages';
 const FOLLOWS: ReadonlySet<NpcAccount['accountType']> = new Set(['news', 'industry', 'critic', 'gossip']);
 
 /**
- * Chirp: the timeline app, built like X. Lights-out black, the header that
+ * Chirp: the timeline app — lights-out black, the header that
  * slides away as you scroll, For you / Following, the blue compose button,
  * Explore, Communities, Notifications and Messages.
  */
@@ -305,7 +305,7 @@ function Timeline({
               <Avatar id="player" name={meName} size={32} />
             </Pressable>
           </View>
-          <MaterialCommunityIcons name="bird" size={28} color={C.text} />
+          <MaterialCommunityIcons name="format-quote-close" size={28} color={C.text} />
           <View style={[styles.logoSide, styles.right]}>
             <View style={styles.upgrade}>
               <T size={13} weight="700" color={C.text}>
@@ -563,7 +563,7 @@ function PersonRow({ account, onOpen, following, onFollow }: { account: NpcAccou
         </T>
       </View>
       <Pressable onPress={onFollow} style={[styles.followPill, following ? styles.followingPill : styles.followWhite]}>
-        <T size={14} weight="700" color={following ? C.text : '#0F1419'}>
+        <T size={14} weight="700" color={following ? C.text : '#101218'}>
           {following ? 'Following' : 'Follow'}
         </T>
       </Pressable>
@@ -640,7 +640,7 @@ function CommunityPage({ name, data, acts, onBack }: { name: string; data: Socia
                 {name}
               </T>
               <Pressable onPress={() => setJoined((j) => !j)} style={[styles.followPill, joined ? styles.followingPill : styles.followWhite]}>
-                <T size={14} weight="700" color={joined ? C.text : '#0F1419'}>
+                <T size={14} weight="700" color={joined ? C.text : '#101218'}>
                   {joined ? 'Joined' : 'Join'}
                 </T>
               </Pressable>
@@ -919,7 +919,7 @@ function Profile({
               <Ionicons name="mail-outline" size={18} color={C.text} />
             </View>
             <Pressable onPress={follow} style={[styles.followPill, styles.editBtn, followed ? styles.followingPill : styles.followWhite]}>
-              <T size={15} weight="700" color={followed ? C.text : '#0F1419'}>
+              <T size={15} weight="700" color={followed ? C.text : '#101218'}>
                 {followed ? 'Following' : 'Follow'}
               </T>
             </Pressable>

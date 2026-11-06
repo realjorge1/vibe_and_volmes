@@ -37,7 +37,7 @@ interface GridProps {
   onPress: (item: PhotoPick) => void;
   onEndReached?: () => void;
   columns?: number;
-  /** Cell height / width (TikTok's picker is taller than square). */
+  /** Cell height / width (the short-video picker is taller than square). */
   aspect?: number;
   accent: string;
   header?: React.ReactElement | null;

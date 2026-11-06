@@ -27,9 +27,9 @@ export const NOTIFY_APPS: Record<
   PhoneApp,
   { channel: string; channelName: string; description: string; icon: 'chirp' | 'vibegram' | 'toktalk' | 'pulsenews' | 'career'; color: string; name: string }
 > = {
-  chirper: { channel: 'chirp', channelName: 'Chirp', description: 'Mentions, replies, likes and new followers', icon: 'chirp', color: '#1D9BF0', name: 'Chirp' },
-  flashpic: { channel: 'vibegram', channelName: 'VibeGram', description: 'Likes, comments, follows and stories', icon: 'vibegram', color: '#E1306C', name: 'VibeGram' },
-  tunetok: { channel: 'toktalk', channelName: 'TokTalk', description: 'Likes, comments, follows and your sounds', icon: 'toktalk', color: '#FE2C55', name: 'TokTalk' },
+  chirper: { channel: 'chirp', channelName: 'Chirp', description: 'Mentions, replies, likes and new followers', icon: 'chirp', color: '#4DA8FF', name: 'Chirp' },
+  flashpic: { channel: 'vibegram', channelName: 'VibeGram', description: 'Likes, comments, follows and stories', icon: 'vibegram', color: '#FF5FA2', name: 'VibeGram' },
+  tunetok: { channel: 'toktalk', channelName: 'TokTalk', description: 'Likes, comments, follows and your sounds', icon: 'toktalk', color: '#FF4FA3', name: 'TokTalk' },
   vibestream: { channel: 'pulsenews', channelName: 'VibeNews', description: 'Breaking music news', icon: 'pulsenews', color: '#E3294A', name: 'VibeNews' },
   game: { channel: 'career', channelName: 'Career', description: 'Level-ups, badges and energy', icon: 'career', color: '#8B6CFF', name: 'Vibe & Volumes' },
 };

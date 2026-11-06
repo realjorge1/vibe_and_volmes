@@ -217,7 +217,7 @@ export function CommentsSheet({ post, look, highlight, liked, like, meName, meHa
               {draft.trim() ? (
                 <Pressable onPress={() => submit(draft)} hitSlop={8}>
                   {gram ? (
-                    <T size={15} weight="700" color="#0095F6">
+                    <T size={15} weight="700" color="#59B2FF">
                       Post
                     </T>
                   ) : (
@@ -291,7 +291,7 @@ function Comment({
             </T>
             {reply.verified ? <Verified app="tok" size={12} /> : null}
             {reply.mine ? (
-              <T size={11} weight="700" color="#FE2C55">
+              <T size={11} weight="700" color="#FF4FA3">
                 · Creator
               </T>
             ) : null}
@@ -324,7 +324,7 @@ function Comment({
         </View>
       </View>
       <Pressable onPress={like} hitSlop={10} style={styles.heart}>
-        <Ionicons name={on ? 'heart' : 'heart-outline'} size={gram ? 14 : 18} color={on ? (gram ? '#FF3040' : '#FE2C55') : gram ? '#A8A8A8' : 'rgba(255,255,255,0.55)'} />
+        <Ionicons name={on ? 'heart' : 'heart-outline'} size={gram ? 14 : 18} color={on ? (gram ? '#FF5470' : '#FF4FA3') : gram ? '#A8A8A8' : 'rgba(255,255,255,0.55)'} />
         {reply.likes + (on ? 1 : 0) > 0 ? (
           <T size={11} color={gram ? '#A8A8A8' : 'rgba(255,255,255,0.55)'}>
             {countShort(reply.likes + (on ? 1 : 0))}
@@ -361,5 +361,5 @@ const styles = StyleSheet.create({
   fieldTok: { borderRadius: 6, backgroundColor: '#2A2A2A' },
   input: { flex: 1, color: '#FFFFFF', fontSize: 15, paddingVertical: 8 },
   tokIcons: { flexDirection: 'row', gap: 14 },
-  sendTok: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#FE2C55', alignItems: 'center', justifyContent: 'center' },
+  sendTok: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#FF4FA3', alignItems: 'center', justifyContent: 'center' },
 });

@@ -19,8 +19,12 @@ interface Props {
 
 /**
  * A home-screen app icon: a glossy squircle that sits on its own extruded
- * edge, lit from above, with the app's mark pressed out of the face. The
- * marks are our own takes on the apps they mimic.
+ * edge, lit from above, with the app's mark pressed out of the face.
+ *
+ * The marks are the game's own — a quote, a stack of photos, a note, a pulse
+ * — drawn in the game's palette. They say what the app is for without
+ * borrowing anyone's logo shape or signature gradient; see
+ * docs/ship-readiness/lookalike-review.md.
  */
 export function AppIcon({ platform, size = 64, badge = 0, onOpen }: Props) {
   const plat = platformOf(platform);
@@ -113,69 +117,34 @@ export function AppFace({ platform, size = 64 }: { platform: Platform; size?: nu
   );
 }
 
-/** Each app's logo mark, with a shaded extrusion under the lit face. */
+/** Each app's own mark, with a shaded extrusion under the lit face. */
 function Mark({ platform, face, base }: { platform: Platform; face: number; base: string }) {
   const mark = platformOf(platform).icon.mark;
   const g = Math.round(face * 0.56);
   const d = Math.max(1, Math.round(face * 0.035));
   const under = shade(base, -0.45);
 
-  if (mark === 'lens') {
-    const bw = Math.max(2, Math.round(face * 0.07));
-    const frame = (color: string, dy: number) => (
-      <View
-        style={[
-          styles.layer,
-          styles.center,
-          {
-            width: g,
-            height: g,
-            borderRadius: g * 0.3,
-            borderWidth: bw,
-            borderColor: color,
-            transform: [{ translateY: dy }],
-          },
-        ]}
-      >
-        <View style={{ width: g * 0.44, height: g * 0.44, borderRadius: g, borderWidth: bw, borderColor: color }} />
-        <View
-          style={{
-            position: 'absolute',
-            top: g * 0.12,
-            right: g * 0.12,
-            width: bw * 1.3,
-            height: bw * 1.3,
-            borderRadius: bw,
-            backgroundColor: color,
-          }}
-        />
-      </View>
-    );
-    return (
-      <View style={[styles.center, { width: g, height: g }]}>
-        {frame(under, d)}
-        {frame('#FFFFFF', 0)}
-      </View>
-    );
-  }
-
   if (mark === 'note') {
-    const o = Math.max(1.5, face * 0.035);
+    // One note, extruded like every other mark — no chromatic doubling.
+    const o = Math.max(1.5, face * 0.03);
     return (
       <View style={[styles.center, { width: g, height: g }]}>
-        <Ionicons name="musical-note" size={g} color="#25F4EE" style={[styles.layer, { transform: [{ translateX: -o }, { translateY: -o }] }]} />
-        <Ionicons name="musical-note" size={g} color="#FE2C55" style={[styles.layer, { transform: [{ translateX: o }, { translateY: o }] }]} />
+        <Ionicons name="musical-note" size={g} color={under} style={[styles.layer, { transform: [{ translateX: o }, { translateY: o }] }]} />
         <Ionicons name="musical-note" size={g} color="#FFFFFF" />
       </View>
     );
   }
 
-  const glyph = (color: string, dy: number, key?: number) =>
-    mark === 'bird' ? (
-      <MaterialCommunityIcons key={key} name="bird" size={g} color={color} style={dy ? [styles.layer, { transform: [{ translateY: dy }] }] : null} />
-    ) : (
-      <Ionicons key={key} name="pulse" size={g} color={color} style={dy ? [styles.layer, { transform: [{ translateY: dy }] }] : null} />
-    );
+  const glyph = (color: string, dy: number, key?: number) => {
+    const style = dy ? [styles.layer, { transform: [{ translateY: dy }] }] : null;
+    if (mark === 'quote') {
+      return <MaterialCommunityIcons key={key} name="format-quote-close" size={g} color={color} style={style} />;
+    }
+    if (mark === 'photos') {
+      return <Ionicons key={key} name="images" size={Math.round(g * 0.92)} color={color} style={style} />;
+    }
+    return <Ionicons key={key} name="pulse" size={g} color={color} style={style} />;
+  };
 
   return (
     <View style={styles.center}>

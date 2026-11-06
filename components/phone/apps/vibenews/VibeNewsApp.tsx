@@ -28,17 +28,17 @@ import { useNotificationTarget, usePages, usePlatformFeed, useThread, useToggleS
 import { NPC_ACCOUNTS } from '../../../../data/social/npcAccounts';
 import { TREND_KIND, hashOf } from '../../kit';
 
-/** Google News' light Material palette. */
+/** A light, Material-style news palette. */
 const N = {
   bg: '#FFFFFF',
   text: '#1F1F1F',
   sub: '#444746',
   muted: '#5E5E5E',
   line: '#E1E3E1',
-  blue: '#0B57D0',
-  chip: '#E9EEF6',
-  nav: '#F3F6FC',
-  pill: '#D3E3FD',
+  blue: '#3B5BDB',
+  chip: '#EBEFF8',
+  nav: '#F4F6FB',
+  pill: '#DEE4FA',
   red: '#E3294A',
 };
 
@@ -77,7 +77,7 @@ function headline(post: SocialPost): string {
 }
 
 /**
- * VibeNews: the news app, built like Google News. Your briefing, the top
+ * VibeNews: the news aggregator — your briefing, the top
  * story clusters with Full coverage, Headlines by section, the topics you
  * follow, and every outlet in the Newsstand.
  */
@@ -529,7 +529,7 @@ function domainOf(url: string | undefined, fallback: string): string {
 }
 
 /**
- * A real story. Like Google News, the article itself lives on the
+ * A real story. The article itself lives on the
  * publisher's site: the game shows the headline, where it's from, the rest
  * of the coverage and what people in the game are saying, and opens the
  * real article in the browser. Nothing here is written by the game.
@@ -763,7 +763,7 @@ function EmbeddedPost({ post, week }: { post: SocialPost; week: number }) {
             @{post.account.handle}
           </T>
         </View>
-        <MaterialCommunityIcons name="bird" size={22} color="#1D9BF0" />
+        <MaterialCommunityIcons name="format-quote-close" size={22} color="#4DA8FF" />
       </View>
       <T size={15} color={N.text} lh={21} style={styles.embedText}>
         {post.content}
@@ -772,7 +772,7 @@ function EmbeddedPost({ post, week }: { post: SocialPost; week: number }) {
         {when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · {when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
       </T>
       <View style={styles.embedStats}>
-        <Ionicons name="heart" size={15} color="#F91880" />
+        <Ionicons name="heart" size={15} color="#FF4FA3" />
         <T size={13} color={N.sub}>
           {countShort(post.likes)}
         </T>

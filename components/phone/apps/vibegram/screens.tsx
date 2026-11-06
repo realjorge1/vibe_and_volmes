@@ -596,7 +596,7 @@ export function CreateFlow({
             New post
           </T>
           <View style={styles.flex} />
-          {/* Instagram's "OK" while typing: closes the keyboard. */}
+          {/* The "OK" while typing: closes the keyboard. */}
           {keyboardOpen ? (
             <Pressable onPress={() => Keyboard.dismiss()} hitSlop={10}>
               <T size={17} weight="700" color={G.blue}>

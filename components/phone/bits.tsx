@@ -12,7 +12,7 @@ import { hashOf } from './kit';
 /** Chirp and VibeGram: the scalloped blue check. TokTalk: the round cyan one. */
 export function Verified({ app, size = 16 }: { app: 'chirp' | 'gram' | 'tok'; size?: number }) {
   if (app === 'tok') return <Ionicons name="checkmark-circle" size={size} color="#20D5EC" />;
-  return <MaterialCommunityIcons name="check-decagram" size={size} color={app === 'chirp' ? '#1D9BF0' : '#0095F6'} />;
+  return <MaterialCommunityIcons name="check-decagram" size={size} color={app === 'chirp' ? '#4DA8FF' : '#59B2FF'} />;
 }
 
 /** In-game posts carry a week; inside this week they get a stable hour. Real-world stories have a real time. */

@@ -53,14 +53,14 @@ export const C = {
   muted: '#71767B',
   line: '#2F3336',
   field: '#202327',
-  blue: '#1D9BF0',
-  pink: '#F91880',
-  green: '#00BA7C',
+  blue: '#4DA8FF',
+  pink: '#FF4FA3',
+  green: '#3BE8A6',
   white: '#EFF3F4',
   header: 'rgba(0,0,0,0.92)',
 };
 
-/** X-style chat: blue bubbles out, dark grey in. */
+/** Timeline-app chat: blue bubbles out, dark grey in. */
 export const CHIRP_DM: DmTheme = {
   app: 'Chirp',
   bg: '#000000',
@@ -69,11 +69,11 @@ export const CHIRP_DM: DmTheme = {
   line: '#2F3336',
   field: '#202327',
   bubbleIn: '#2F3336',
-  bubbleOut: ['#1D9BF0', '#1D9BF0'],
+  bubbleOut: ['#4DA8FF', '#4DA8FF'],
   outText: '#FFFFFF',
-  accent: '#1D9BF0',
+  accent: '#4DA8FF',
   chip: '#16181C',
-  chipText: '#1D9BF0',
+  chipText: '#4DA8FF',
   chevron: false,
   radius: 22,
 };

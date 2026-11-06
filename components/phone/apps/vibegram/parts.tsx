@@ -14,15 +14,15 @@ import { Dots, PostMedia } from '../../../visuals/PostMedia';
 import { Verified, count, countShort, gramTime } from '../../bits';
 import { hashOf } from '../../kit';
 
-/** Instagram's dark palette. */
+/** The photo app's dark palette (the game's own accents). */
 export const G = {
   bg: '#000000',
   text: '#F5F5F5',
   muted: '#A8A8A8',
   line: '#262626',
   field: '#262626',
-  red: '#FF3040',
-  blue: '#0095F6',
+  red: '#FF5470',
+  blue: '#59B2FF',
   button: '#363636',
   sheet: '#262626',
 };
@@ -38,7 +38,7 @@ export const GRAM_DM: DmTheme = {
   bubbleIn: '#262626',
   bubbleOut: ['#A033FF', '#5B51FF'],
   outText: '#FFFFFF',
-  accent: '#0095F6',
+  accent: '#59B2FF',
   chip: '#262626',
   chipText: '#F5F5F5',
   chevron: true,
@@ -72,10 +72,20 @@ export interface GramActs {
   openStory: (accountId: string) => void;
 }
 
-/** "VibeGram" in the script face the real wordmark uses. */
+/**
+ * "VibeGram" in the game's own display face. It used to be set in a script
+ * face chosen to match a real app's wordmark, which is the one part of a
+ * parody that reads as the real thing — see
+ * docs/ship-readiness/lookalike-review.md.
+ */
 export function Wordmark({ size = 31 }: { size?: number }) {
   return (
-    <T size={size} color={G.text} lh={size * 1.25} style={{ fontFamily: 'GrandHotel_400Regular', fontWeight: 'normal' }}>
+    <T
+      size={Math.round(size * 0.74)}
+      color={G.text}
+      lh={size * 1.1}
+      style={{ fontFamily: 'Unbounded_700Bold', fontWeight: 'normal', letterSpacing: -0.6 }}
+    >
       VibeGram
     </T>
   );
@@ -104,7 +114,7 @@ export function GramPost({ post, acts, artist, track }: { post: SocialPost; acts
   const plan = planPostMedia(post, { textCards: true, orientation: 'portrait' });
   const photos = plan?.kind === 'photo' ? plan.photos : [];
   const tall = plan?.kind === 'photo' ? isPortrait(plan.photos[0]) : plan?.kind === 'headline' || plan?.kind === 'split';
-  // The player's real photos keep their own shape, inside Instagram's 4:5 to 1.91:1.
+  // The player's real photos keep their own shape, inside the usual 4:5 to 1.91:1 feed bounds.
   const frameH =
     plan?.kind === 'photo' && post.media?.real ? width / feedAspect(plan.photos[0].w, plan.photos[0].h) : tall ? width * 1.25 : width;
   const followsYou = post.account.id !== 'player' && !acts.followed.has(post.account.id) && hashOf(`${post.id}:f`) % 3 === 0;

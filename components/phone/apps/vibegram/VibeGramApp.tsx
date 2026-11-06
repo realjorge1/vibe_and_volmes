@@ -50,7 +50,7 @@ import { StoryViewer, storiesFor, storyFromPost, type StoryReel } from './Storie
 type Tab = 'home' | 'explore' | 'reels' | 'me';
 
 /**
- * VibeGram: the photo app, built like Instagram. Script wordmark, the stories
+ * VibeGram: the photo app — the wordmark, the stories
  * tray, edge-to-edge photos with counts beside the icons, Reels, Explore's
  * mosaic, the activity heart, DMs, and posting from your camera roll.
  */
@@ -61,7 +61,7 @@ export function VibeGramApp({ origin, notifId, tab: startTab }: AppProps) {
   const [viewer, setViewer] = useState<{ reels: StoryReel[]; start: number } | null>(null);
   const [sheet, setSheet] = useState<{ post: SocialPost; highlight?: string } | null>(null);
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
-  /** A post on its way up (real photos are copied first): Instagram's "Posting..." bar. */
+  /** A post on its way up (real photos are copied first): the "Posting..." bar. */
   const [upload, setUpload] = useState<{ pick: PhotoPick | null; failed: boolean } | null>(null);
   const liked = useToggleSet();
   const saved = useToggleSet();

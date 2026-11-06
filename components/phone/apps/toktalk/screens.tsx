@@ -25,15 +25,15 @@ import { AccessBanner, GalleryGrid, PickImage } from '../../gallery/Gallery';
 import { LocationPicker, type PickerTheme } from '../../gallery/LocationPicker';
 import { KeyboardSpacer } from '../../KeyboardSpacer';
 
-/** TikTok's dark palette. */
+/** The short-video app's lights-out palette (the game's own accents). */
 export const K = {
   bg: '#000000',
   text: '#FFFFFF',
   muted: 'rgba(255,255,255,0.6)',
   faint: 'rgba(255,255,255,0.12)',
   line: '#2A2A2A',
-  pink: '#FE2C55',
-  cyan: '#25F4EE',
+  pink: '#FF4FA3',
+  cyan: '#2FE6D2',
   sheet: '#161616',
   field: '#2A2A2A',
   grey: '#2F2F2F',
@@ -196,9 +196,9 @@ export const TOK_DM: DmTheme = {
   line: '#2A2A2A',
   field: '#2A2A2A',
   bubbleIn: '#2F2F2F',
-  bubbleOut: ['#FE2C55', '#FE2C55'],
+  bubbleOut: ['#FF4FA3', '#FF4FA3'],
   outText: '#FFFFFF',
-  accent: '#FE2C55',
+  accent: '#FF4FA3',
   chip: '#2F2F2F',
   chipText: '#FFFFFF',
   chevron: true,
@@ -560,7 +560,7 @@ function TokCount({ n, label }: { n: number; label: string }) {
 const TOK_PICKER: PickerTheme = { bg: K.bg, text: K.text, muted: K.muted, line: K.line, field: K.field, accent: K.pink };
 
 /**
- * TikTok's photo mode: pick up to ten photos (the phone's real ones when
+ * Photo mode: pick up to ten photos (the phone's real ones when
  * shared), choose a sound, then a description and a location.
  */
 export function TokCreate({

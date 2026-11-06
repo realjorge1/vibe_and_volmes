@@ -65,7 +65,7 @@ type Page =
 const CLOSE: ReadonlySet<NpcAccount['accountType']> = new Set(['stan', 'fan']);
 
 /**
- * TokTalk: the short-video app, built like TikTok. Full-screen videos with
+ * TokTalk: the short-video app — full-screen videos with
  * sound, the rail on the right with the spinning sound disc, Following /
  * For You, comments that slide up, Friends, the Inbox, and posting a video
  * with one of your songs under it.
@@ -275,7 +275,7 @@ export function TokTalkApp({ origin, notifId, tab: startTab }: AppProps) {
   );
 }
 
-/** TikTok's "+": a white key with a cyan edge and a pink edge. */
+/** The compose key: a white key with a teal edge and a pink edge. */
 function CreateButton() {
   return (
     <View style={styles.create}>

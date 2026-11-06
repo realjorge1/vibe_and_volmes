@@ -11,7 +11,7 @@ export async function openLink(url: string | undefined): Promise<void> {
     if (requireOptionalNativeModule('ExpoWebBrowser')) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const WebBrowser = require('expo-web-browser') as typeof import('expo-web-browser');
-      await WebBrowser.openBrowserAsync(url, { toolbarColor: '#FFFFFF', controlsColor: '#0B57D0', showTitle: true });
+      await WebBrowser.openBrowserAsync(url, { toolbarColor: '#14112A', controlsColor: '#8B6CFF', showTitle: true });
       return;
     }
   } catch {
