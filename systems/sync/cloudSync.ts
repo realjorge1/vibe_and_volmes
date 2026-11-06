@@ -7,6 +7,7 @@ import type {
 } from '../../types/sync';
 import type { StoryCard } from '../../types/legacy';
 import { BACKEND_URL } from '../../constants/aiConfig';
+import { isEnabled } from '../../constants/featureFlags';
 import { localSync } from './localSync';
 
 /**
@@ -41,6 +42,11 @@ export const cloudSync: SyncAdapter = {
   online: BACKEND_URL.length > 0,
 
   async publishCareer(card: StoryCard) {
+    // Publishing puts player free text (artist name, tagline, signature
+    // moment) in front of other players. Nothing calls this today; it stays
+    // behind its own flag so wiring it has to be deliberate, and has to come
+    // with a consent and moderation answer first.
+    if (!isEnabled('communityPublish')) return { ok: false };
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
