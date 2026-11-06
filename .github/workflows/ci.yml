@@ -1,0 +1,58 @@
+name: CI
+
+# The two gates from docs/ship-readiness/workflow.md, plus the backend build
+# and lint. One job, steps in order: the free-tier runner is cheaper than
+# four parallel jobs that each re-install node_modules.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to the same branch cancels the run still in flight.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: typecheck, test, backend build, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Matches the dev machine (v22.x). backend/package.json asks for >=18;
+          # the test runner uses node:test + --import tsx, which needs >=20.6.
+          node-version: '22'
+          cache: npm
+
+      # .npmrc sets legacy-peer-deps (react-native-audio-api's optional
+      # worklets peer). `backend` is an npm workspace, so this one install
+      # covers the app and the backend.
+      - name: Install
+        run: npm ci
+
+      # Typed routes are on (app.json experiments.typedRoutes), so
+      # .expo/types/router.d.ts and expo-env.d.ts are inputs to the
+      # typecheck — and both are generated, so neither is in the repo.
+      # This is the supported way to write them without a dev server.
+      - name: Generate Expo types
+        run: npx expo customize tsconfig.json
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npm test
+
+      - name: Backend build
+        run: npm run backend:build
+
+      - name: Lint
+        run: npx expo lint
