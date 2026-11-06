@@ -1,6 +1,6 @@
 import type { RealCategory, RealTopic } from '../../types/realworld';
 import { useRealWorldStore } from '../../store/realWorldStore';
-import { useSettingsStore } from '../../store/settingsStore';
+import { isRealWorldOn } from '../../store/settingsStore';
 import { parseRss } from './rss';
 import { buildTopics, seasonalTopics, type FeedBatch } from './topics';
 
@@ -117,10 +117,12 @@ let inFlight: Promise<boolean> | null = null;
  * blocks the game: callers fire and forget. True when new stories landed.
  */
 export function refreshRealWorld(force = false): Promise<boolean> {
+  // The lane's switch comes before anything else here: with it off nothing is
+  // read from disk and, above all, nothing is requested from the network.
+  if (!isRealWorldOn()) return Promise.resolve(false);
   if (inFlight) return inFlight;
   const store = useRealWorldStore.getState();
   store.load();
-  if (!useSettingsStore.getState().realWorld) return Promise.resolve(false);
   const now = Date.now();
   if (!force && now - useRealWorldStore.getState().fetchedAt < REFRESH_MS) return Promise.resolve(false);
   inFlight = (async () => {
@@ -152,7 +154,7 @@ export function refreshRealWorld(force = false): Promise<boolean> {
  * otherwise what's true every year around today; nothing with the setting off.
  */
 export function realTopicsNow(now = Date.now()): RealTopic[] {
-  if (!useSettingsStore.getState().realWorld) return [];
+  if (!isRealWorldOn()) return [];
   const s = useRealWorldStore.getState();
   s.load();
   const fresh = s.fetchedAt > 0 && now - s.fetchedAt < FRESH_MS ? s.topics : [];

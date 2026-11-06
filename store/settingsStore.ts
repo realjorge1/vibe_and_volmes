@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { saveData, loadData } from '../database/gameRepository';
 import { AI_CLOUD_ENABLED_DEFAULT } from '../constants/aiConfig';
+import { isEnabled } from '../constants/featureFlags';
 
 /**
  * Player-facing settings. The only Phase 4 knob today is the AI cloud
@@ -13,7 +14,11 @@ interface SettingsState {
   phoneNotifications: boolean;
   /** The OS permission prompt has been shown once already. */
   notificationsAsked: boolean;
-  /** The apps' everyday internet talks about real news (sports, tech, science...); off = the made-up world only. */
+  /**
+   * The apps' everyday internet talks about real news (sports, tech,
+   * science...); off = the made-up world only. OFF for launch, and the
+   * `realWorldLane` flag can force it off whatever a save says.
+   */
   realWorld: boolean;
 }
 
@@ -33,7 +38,9 @@ const DEFAULT: SettingsState = {
   aiCloudEnabled: AI_CLOUD_ENABLED_DEFAULT,
   phoneNotifications: true,
   notificationsAsked: false,
-  realWorld: true,
+  // Off for launch. See constants/featureFlags.ts → realWorldLane and
+  // docs/ship-readiness/data-flow-audit.md §1a.
+  realWorld: false,
 };
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
@@ -55,7 +62,8 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   },
 
   setRealWorld(v) {
-    set({ realWorld: v });
+    // A build without the lane cannot be talked into it from the UI.
+    set({ realWorld: v && isEnabled('realWorldLane') });
     get().save();
   },
 
@@ -71,7 +79,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         aiCloudEnabled: saved.aiCloudEnabled ?? DEFAULT.aiCloudEnabled,
         phoneNotifications: saved.phoneNotifications ?? DEFAULT.phoneNotifications,
         notificationsAsked: saved.notificationsAsked ?? DEFAULT.notificationsAsked,
-        realWorld: saved.realWorld ?? DEFAULT.realWorld,
+        // A save from before the lane was turned off can carry realWorld: true;
+        // the flag has the last word, so an older save cannot re-enable it.
+        realWorld: (saved.realWorld ?? DEFAULT.realWorld) && isEnabled('realWorldLane'),
       });
     }
   },
@@ -84,4 +94,14 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
 /** Non-React read for the AI router/gateway (outside the component tree). */
 export function isAiCloudEnabled(): boolean {
   return useSettingsStore.getState().aiCloudEnabled;
+}
+
+/**
+ * THE one answer to "may the game talk about the real world?" — the build's
+ * flag AND the player's setting. Every real-world path reads this, so there
+ * is a single place to be sure about: with it false nothing is fetched and no
+ * real story, outlet or trend can reach a feed.
+ */
+export function isRealWorldOn(): boolean {
+  return isEnabled('realWorldLane') && useSettingsStore.getState().realWorld;
 }

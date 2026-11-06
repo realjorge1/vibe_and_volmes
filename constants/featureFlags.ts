@@ -68,8 +68,9 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'step. Nothing about the player is sent, but Google sees the device IP, ' +
       'and a screened feed can still surface something the store would not ' +
       'want next to a game rated for teens. The made-up world plays fine alone. ' +
-      'Registered here with the launch default; A10 wires the gates.',
-    wired: false,
+      'Read through store/settingsStore.isRealWorldOn(), which every ' +
+      'real-world path goes through.',
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_REALWORLD,
   },
   cloudAi: {

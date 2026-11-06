@@ -24,6 +24,7 @@ import { realRegion, realTopicsNow, refreshRealWorld } from '../../systems/realw
 import { realTrends } from '../../systems/realworld/posts';
 import { useRealWorldStore } from '../../store/realWorldStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import { isEnabled } from '../../constants/featureFlags';
 
 /**
  * One app's feed: this week's posts on the platform, then an endless tail
@@ -265,7 +266,8 @@ export function useNotificationTarget(platform: Platform, notifId: string | unde
 export function useTrendBoard(): TrendingTopic[] {
   const game = useSocialStore((s) => s.trending);
   const fetchedAt = useRealWorldStore((s) => s.fetchedAt);
-  const on = useSettingsStore((s) => s.realWorld);
+  // Re-reads when the player flips the setting; the build's flag decides too.
+  const on = useSettingsStore((s) => s.realWorld) && isEnabled('realWorldLane');
   return useMemo(() => {
     const real = on ? realTrends(realTopicsNow(), realRegion()) : [];
     if (real.length === 0) return game;

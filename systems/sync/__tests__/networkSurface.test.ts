@@ -124,7 +124,7 @@ test('every audited network call is gated by config, not reachable by default', 
   // feed: inside refreshRealWorld, the gate has to come before the request.
   const entry = refresh.slice(refresh.indexOf('export function refreshRealWorld'));
   assert.ok(entry.length > 0, 'refreshRealWorld must stay the lane entry point');
-  const gate = entry.search(/REALWORLD_ENABLED|isEnabled\(|\.realWorld\b/);
+  const gate = entry.search(/isRealWorldOn\(|isEnabled\(|\.realWorld\b/);
   const request = entry.indexOf('getText(');
   assert.ok(gate >= 0, 'refreshRealWorld must consult the news-lane switch');
   assert.ok(request >= 0, 'refreshRealWorld must be the one that requests feeds');

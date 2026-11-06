@@ -3,6 +3,7 @@ import { Modal, Pressable, View, StyleSheet, Switch } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../../store/settingsStore';
 import { BACKEND_URL } from '../../constants/aiConfig';
+import { isEnabled } from '../../constants/featureFlags';
 import { notificationsAvailable } from '../../modules/phone-notifications';
 import { clearShade, clearSchedule, requestNotificationPermission } from '../../systems/notifications';
 import { refreshRealWorld } from '../../systems/realworld/refresh';
@@ -59,6 +60,8 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
   const setRealWorld = useSettingsStore((s) => s.setRealWorld);
   // Android-only, and only in a build that includes the module.
   const hasNotifications = notificationsAvailable();
+  // Off for launch: with the lane out of the build there is nothing to toggle.
+  const hasRealWorldLane = isEnabled('realWorldLane');
 
   const togglePhone = async (on: boolean) => {
     setPhoneNotifications(on);
@@ -103,12 +106,14 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
             disabled={!hasNotifications}
             onChange={(v) => void togglePhone(v)}
           />
-          <Toggle
-            title="Real-world news & trends"
-            body="The apps' everyday internet talks about what's really happening in sports, tech, games, science, space, wellness and luxury. Never politics, religion, crime or gossip. Off = the game's own world only."
-            value={realWorld}
-            onChange={toggleRealWorld}
-          />
+          {hasRealWorldLane && (
+            <Toggle
+              title="Real-world news & trends"
+              body="The apps' everyday internet talks about what's really happening in sports, tech, games, science, space, wellness and luxury. Never politics, religion, crime or gossip. Off = the game's own world only."
+              value={realWorld}
+              onChange={toggleRealWorld}
+            />
+          )}
         </ListGroup>
         <Button label="Done" icon="checkmark" variant="secondary" fullWidth onPress={onClose} />
       </View>
