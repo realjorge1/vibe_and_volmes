@@ -1,6 +1,15 @@
 import { Image } from 'react-native';
 import type { NotificationActor, NotificationDraft, PhoneApp, PhoneNotification } from '../../types/notifications';
-import { PhoneNotifications, type ImageSpec, type NotificationSpec } from '../../modules/phone-notifications';
+import {
+  areNotificationsEnabled,
+  cancelAllNotifications,
+  cancelNotifications,
+  ensureNotificationChannels,
+  notificationsAvailable,
+  postNotification,
+  type ImageSpec,
+  type NotificationSpec,
+} from '../../modules/phone-notifications';
 import { useNotificationStore } from '../../store/notificationStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { planAvatar } from '../visuals/scenes';
@@ -22,21 +31,16 @@ const SUMMARY_ID: Record<PhoneApp, number> = { chirper: 91, flashpic: 92, tuneto
 let channelsReady = false;
 
 function ensureChannels(): void {
-  if (channelsReady || !PhoneNotifications) return;
-  PhoneNotifications.ensureChannels(
+  if (channelsReady) return;
+  channelsReady = ensureNotificationChannels(
     Object.values(NOTIFY_APPS).map((a) => ({ id: a.channel, name: a.channelName, description: a.description }))
   );
-  channelsReady = true;
 }
 
 /** True when real notifications can be posted right now. */
 export function nativeNotificationsOn(): boolean {
-  if (!PhoneNotifications || !useSettingsStore.getState().phoneNotifications) return false;
-  try {
-    return PhoneNotifications.areEnabled();
-  } catch {
-    return false;
-  }
+  if (!useSettingsStore.getState().phoneNotifications) return false;
+  return areNotificationsEnabled();
 }
 
 /** A bundled photo's uri, or the file:// copy of one of the player's own photos. */
@@ -105,14 +109,9 @@ function specFor(n: PhoneNotification): NotificationSpec {
 }
 
 async function showNative(n: PhoneNotification): Promise<boolean> {
-  if (!nativeNotificationsOn() || !PhoneNotifications) return false;
-  try {
-    ensureChannels();
-    await PhoneNotifications.post(specFor(n));
-    return true;
-  } catch {
-    return false;
-  }
+  if (!nativeNotificationsOn()) return false;
+  ensureChannels();
+  return postNotification(specFor(n));
 }
 
 /** The same ping twice in a few minutes is noise. */
@@ -144,30 +143,18 @@ export async function deliver(d: NotificationDraft): Promise<PhoneNotification |
 
 /** Opening an app reads its notifications: they leave the shade. */
 export function clearAppFromShade(app: PhoneApp): void {
-  if (!PhoneNotifications) return;
+  if (!notificationsAvailable()) return;
   const ids = useNotificationStore
     .getState()
     .items.filter((x) => x.app === app)
     .map((x) => x.nid);
-  try {
-    PhoneNotifications.cancel([...ids, SUMMARY_ID[app]]);
-  } catch {
-    // Nothing to clear.
-  }
+  cancelNotifications([...ids, SUMMARY_ID[app]]);
 }
 
 export function clearFromShade(n: PhoneNotification): void {
-  try {
-    PhoneNotifications?.cancel([n.nid]);
-  } catch {
-    // Already gone.
-  }
+  cancelNotifications([n.nid]);
 }
 
 export function clearShade(): void {
-  try {
-    PhoneNotifications?.cancelAll();
-  } catch {
-    // Nothing posted.
-  }
+  cancelAllNotifications();
 }

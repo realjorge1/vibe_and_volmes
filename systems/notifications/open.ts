@@ -1,7 +1,7 @@
 import { PermissionsAndroid, Platform as RNPlatform } from 'react-native';
 import { router, type Href } from 'expo-router';
 import type { PhoneApp, PhoneNotification } from '../../types/notifications';
-import { PhoneNotifications } from '../../modules/phone-notifications';
+import { areNotificationsEnabled, notificationsAvailable } from '../../modules/phone-notifications';
 import { useNotificationStore } from '../../store/notificationStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
@@ -110,7 +110,7 @@ export function consumePendingOpen(): void {
 /** Ask for Android 13+'s notification permission, once, the first time it matters. */
 export async function askNotificationPermissionOnce(): Promise<void> {
   const settings = useSettingsStore.getState();
-  if (settings.notificationsAsked || !settings.phoneNotifications || !PhoneNotifications) return;
+  if (settings.notificationsAsked || !settings.phoneNotifications || !notificationsAvailable()) return;
   if (RNPlatform.OS !== 'android') return;
   settings.setNotificationsAsked(true);
   if (Number(RNPlatform.Version) < 33) return;
@@ -123,7 +123,7 @@ export async function askNotificationPermissionOnce(): Promise<void> {
 
 /** For the settings toggle: turning it on re-asks if the OS still says no. */
 export async function requestNotificationPermission(): Promise<boolean> {
-  if (RNPlatform.OS !== 'android' || !PhoneNotifications) return false;
+  if (RNPlatform.OS !== 'android' || !notificationsAvailable()) return false;
   if (Number(RNPlatform.Version) >= 33) {
     try {
       const r = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
@@ -132,9 +132,5 @@ export async function requestNotificationPermission(): Promise<boolean> {
       return false;
     }
   }
-  try {
-    return PhoneNotifications.areEnabled();
-  } catch {
-    return false;
-  }
+  return areNotificationsEnabled();
 }

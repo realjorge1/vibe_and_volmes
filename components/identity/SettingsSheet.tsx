@@ -3,7 +3,7 @@ import { Modal, Pressable, View, StyleSheet, Switch } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../../store/settingsStore';
 import { BACKEND_URL } from '../../constants/aiConfig';
-import { PhoneNotifications } from '../../modules/phone-notifications';
+import { notificationsAvailable } from '../../modules/phone-notifications';
 import { clearShade, clearSchedule, requestNotificationPermission } from '../../systems/notifications';
 import { refreshRealWorld } from '../../systems/realworld/refresh';
 import { COLORS, RADIUS, SPACING } from '../../constants/theme';
@@ -57,6 +57,8 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
   const setPhoneNotifications = useSettingsStore((s) => s.setPhoneNotifications);
   const realWorld = useSettingsStore((s) => s.realWorld);
   const setRealWorld = useSettingsStore((s) => s.setRealWorld);
+  // Android-only, and only in a build that includes the module.
+  const hasNotifications = notificationsAvailable();
 
   const togglePhone = async (on: boolean) => {
     setPhoneNotifications(on);
@@ -93,12 +95,12 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
           <Toggle
             title="Phone notifications"
             body={
-              PhoneNotifications
+              hasNotifications
                 ? 'Chirp, VibeGram, TokTalk and VibeNews ping your real notification bar. Off = banners inside the game.'
                 : 'This build has no notification module yet. Rebuild the app to get real notifications; banners show in the game meanwhile.'
             }
-            value={phoneNotifications && !!PhoneNotifications}
-            disabled={!PhoneNotifications}
+            value={phoneNotifications && hasNotifications}
+            disabled={!hasNotifications}
             onChange={(v) => void togglePhone(v)}
           />
           <Toggle

@@ -1,5 +1,10 @@
 import type { PhotoRead } from '../../../types/social';
-import { PhotoSense } from '../../../modules/photo-sense';
+import {
+  analyzePhoto,
+  photoSenseAvailable,
+  preparePhotoSense,
+  readCameraInfo,
+} from '../../../modules/photo-sense';
 import { fileParts, readPhoto, readStock, type PhotoSignals } from './classify';
 
 /**
@@ -9,9 +14,10 @@ import { fileParts, readPhoto, readStock, type PhotoSignals } from './classify';
  * faces, text layout) so the comments fit what it shows. It runs on the
  * private 1080px copy, takes well under a second, and keeps only the
  * reading (a kind like "pet" and a word like "dog"): never the picture, never
- * the words in it. Builds without the native module (or a phone without Play
- * services, or a model that hasn't downloaded yet) fall back to the file's
- * details and the caption.
+ * the words in it. Builds without the native module (iOS, Expo Go, a phone
+ * without Play services, or a model that hasn't downloaded yet) fall back to
+ * the file's details and the caption — the module's wrappers answer safely
+ * instead of throwing, so there is nothing to branch on here.
  */
 
 export { readPhoto, readStock };
@@ -20,15 +26,15 @@ let prepared = false;
 
 /** Ask Play services for the models early (once a session), so the first post can be read. */
 export function prepareSense(): void {
-  if (prepared || !PhotoSense) return;
+  if (prepared || !photoSenseAvailable()) return;
   prepared = true;
-  PhotoSense.prepare().catch(() => {
-    prepared = false;
+  void preparePhotoSense().then((ok) => {
+    if (!ok) prepared = false;
   });
 }
 
 export function senseAvailable(): boolean {
-  return PhotoSense !== null;
+  return photoSenseAvailable();
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
@@ -61,17 +67,17 @@ export async function readDevicePhoto(
   const sig: PhotoSignals = {
     file: { name: parts.name, folder: parts.folder, w: original?.w, h: original?.h },
   };
-  if (PhotoSense) {
+  if (photoSenseAvailable()) {
     const [seen, cam] = await Promise.all([
-      withTimeout(PhotoSense.analyze(copyUri), 5000),
-      original ? withTimeout(PhotoSense.camera(original.uri), 1500) : Promise.resolve(null),
+      withTimeout(analyzePhoto(copyUri), 5000),
+      original ? withTimeout(readCameraInfo(original.uri), 1500) : Promise.resolve(null),
     ]);
-    if (seen?.ok) {
+    if (seen) {
       sig.labels = seen.labels ?? null;
       sig.faces = seen.faces ?? null;
       sig.text = seen.text ?? null;
     }
-    if (cam?.ok) {
+    if (cam) {
       sig.file = { ...sig.file, camera: cam.camera, front: cam.front };
     }
   }
