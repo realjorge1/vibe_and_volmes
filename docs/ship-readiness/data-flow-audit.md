@@ -101,7 +101,7 @@ are the interface (`types/sync.ts:66`), the local no-op
 (`systems/sync/localSync.ts:53`) and the backend route. So nothing is uploaded
 today even with a backend configured. To keep it that way by construction
 rather than by accident, it is now behind its own flag,
-`COMMUNITY_PUBLISH_ENABLED`, default **false**
+the `communityPublish` flag, default **false**
 (`constants/featureFlags.ts`), checked at `cloudSync.ts` before the POST, with
 a test. Wiring an upload later therefore takes a deliberate flag flip, and
 needs a consent decision first.
@@ -166,9 +166,10 @@ prompt**, by construction:
    taxonomy, and the capsule type has no photo-shaped field.
 
 **OK**, with one **FIX** found while tracing it: `senseAvailable()` returned
-`PhotoSense !== null` (`sense/index.ts:31`), which is `true` when the optional
-native module resolves to `undefined` rather than `null` — it now tests
-truthiness (also covered under A6).
+`PhotoSense !== null`, which is `true` when the optional native module
+resolves to `undefined` rather than `null`. The whole module is now a set of
+safe wrappers (`modules/photo-sense/index.ts`), and availability is
+`photoSenseAvailable()` — truthiness, plus a platform check (also A6).
 
 A note on scope, for the policy: the game reads photos the player explicitly
 picks in the in-app gallery, re-encodes a copy into private storage, and keeps
@@ -311,7 +312,7 @@ be `https`. Cleartext is enabled only in the dev-client debug manifest
 
 | ID | Tag | Finding | State |
 | --- | --- | --- | --- |
-| — | FIX | `publishCareer` upload path had no flag; now `COMMUNITY_PUBLISH_ENABLED`, default false, with a test | Fixed (A3) |
+| — | FIX | `publishCareer` upload path had no flag; now behind the `communityPublish` flag, default false, with a test | Fixed (A3) |
 | — | FIX | `senseAvailable()` used `!== null`, true when the optional module is `undefined` | Fixed (A6) |
 | — | FIX | News lane defaulted on, fetching on app open with no consent step | Fixed (A10) |
 | R1 | RISK | Artist name and song title (player free text) reach the backend + LLM when cloud AI is on | Owner: disclose; keep off |
