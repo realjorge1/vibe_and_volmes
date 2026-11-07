@@ -9,9 +9,9 @@ import { hashOf } from './kit';
  * them: verification badges, timestamps, counts.
  */
 
-/** Chirp and VibeGram: the scalloped blue check. TokTalk: the round cyan one. */
+/** Chirp and VibeGram: a scalloped blue check. TokTalk: a round teal one. */
 export function Verified({ app, size = 16 }: { app: 'chirp' | 'gram' | 'tok'; size?: number }) {
-  if (app === 'tok') return <Ionicons name="checkmark-circle" size={size} color="#20D5EC" />;
+  if (app === 'tok') return <Ionicons name="checkmark-circle" size={size} color="#2FE6D2" />;
   return <MaterialCommunityIcons name="check-decagram" size={size} color={app === 'chirp' ? '#4DA8FF' : '#59B2FF'} />;
 }
 

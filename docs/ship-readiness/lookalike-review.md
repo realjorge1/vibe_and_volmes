@@ -74,7 +74,7 @@ distinctive, and changing them would be a redesign.
 | `#0095F6` | Instagram's action blue | `#59B2FF` | `vibegram/parts.tsx`, `components/phone/Comments.tsx`, `components/phone/bits.tsx`, `components/visuals/PostMedia.tsx` |
 | `#FF3040` | Instagram's like red | `#FF5470` (game `COLORS.negative`) | `vibegram/parts.tsx`, `vibegram/Stories.tsx`, `components/phone/Comments.tsx` |
 | `#FE2C55`, `#25F4EE` | TikTok's brand red and cyan | `#FF4FA3`, `#2FE6D2` (game `COLORS.secondary`, `COLORS.tunetok`) | `toktalk/screens.tsx`, `components/phone/AppIcon.tsx`, `components/phone/Comments.tsx`, `systems/notifications/compose.ts` |
-| `#69C9D0` | TikTok's secondary cyan | `#2FE6D2` | `data/social/platforms.ts` |
+| `#69C9D0`, `#20D5EC` | TikTok's secondary cyans (palette, verified badge) | `#2FE6D2` | `data/social/platforms.ts`, `components/phone/bits.tsx` |
 | `#0B57D0`, `#D3E3FD`, `#E9EEF6`, `#F3F6FC` | Google's Material 3 / Google News tokens | `#3B5BDB`, `#DEE4FA`, `#EBEFF8`, `#F4F6FB` | `vibenews/VibeNewsApp.tsx` |
 | `#0B57D0` on a white in-app browser toolbar | Google's Custom Tab chrome | `#8B6CFF` on `#14112A`, the game's own | `systems/realworld/openLink.ts` |
 | `#00A884`, `#E0245E` | WhatsApp green, old Twitter red (inside a list of letter-avatar colours) | `#3BE8A6`, `#FF4FA3` | `systems/visuals/scenes.ts` |
