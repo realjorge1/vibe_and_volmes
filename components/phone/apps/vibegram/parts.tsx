@@ -11,7 +11,7 @@ import { T } from '../../T';
 import { Avatar } from '../../Avatar';
 import { DoubleTapLike } from '../../DoubleTapLike';
 import { Dots, PostMedia } from '../../../visuals/PostMedia';
-import { Verified, count, countShort, gramTime } from '../../bits';
+import { PostMore, Verified, count, countShort, gramTime } from '../../bits';
 import { hashOf } from '../../kit';
 
 /** The photo app's dark palette (the game's own accents). */
@@ -152,7 +152,7 @@ export function GramPost({ post, acts, artist, track }: { post: SocialPost; acts
             </T>
           ) : null}
         </Pressable>
-        <Ionicons name="ellipsis-vertical" size={18} color={G.text} />
+        <PostMore post={post} color={G.text} size={18} vertical />
       </View>
 
       {plan ? (

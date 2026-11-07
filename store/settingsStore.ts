@@ -20,6 +20,8 @@ interface SettingsState {
    * `realWorldLane` flag can force it off whatever a save says.
    */
   realWorld: boolean;
+  /** The one first-run card (mature themes, the policies) has been dismissed. */
+  noticeSeen: boolean;
 }
 
 interface SettingsActions {
@@ -27,6 +29,7 @@ interface SettingsActions {
   setPhoneNotifications: (v: boolean) => void;
   setNotificationsAsked: (v: boolean) => void;
   setRealWorld: (v: boolean) => void;
+  markNoticeSeen: () => void;
   save: () => void;
   load: () => void;
   reset: () => void;
@@ -41,6 +44,7 @@ const DEFAULT: SettingsState = {
   // Off for launch. See constants/featureFlags.ts → realWorldLane and
   // docs/ship-readiness/data-flow-audit.md §1a.
   realWorld: false,
+  noticeSeen: false,
 };
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
@@ -67,9 +71,14 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     get().save();
   },
 
+  markNoticeSeen() {
+    set({ noticeSeen: true });
+    get().save();
+  },
+
   save() {
-    const { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld } = get();
-    saveData('settings', { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld });
+    const { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen } = get();
+    saveData('settings', { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen });
   },
 
   load() {
@@ -82,6 +91,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         // A save from before the lane was turned off can carry realWorld: true;
         // the flag has the last word, so an older save cannot re-enable it.
         realWorld: (saved.realWorld ?? DEFAULT.realWorld) && isEnabled('realWorldLane'),
+        noticeSeen: saved.noticeSeen ?? DEFAULT.noticeSeen,
       });
     }
   },

@@ -1,9 +1,13 @@
 import React from 'react';
 import { Modal, Pressable, View, StyleSheet, Switch } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../../store/settingsStore';
 import { BACKEND_URL } from '../../constants/aiConfig';
 import { isEnabled } from '../../constants/featureFlags';
+import { PRIVACY_URL, TERMS_URL, hasFeedback, hasPrivacy, hasTerms } from '../../constants/legalConfig';
+import { openFeedback } from '../../systems/compliance/reports';
+import { openLink } from '../../systems/realworld/openLink';
 import { notificationsAvailable } from '../../modules/phone-notifications';
 import { clearShade, clearSchedule, requestNotificationPermission } from '../../systems/notifications';
 import { refreshRealWorld } from '../../systems/realworld/refresh';
@@ -46,9 +50,38 @@ function Toggle({
   );
 }
 
+/** A row that opens something outside the game (a policy, the feedback channel). */
+function LinkRow({
+  title,
+  icon,
+  onPress,
+}: {
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <Ionicons name={icon} size={18} color={COLORS.textSecondary} />
+      <View style={styles.text}>
+        <Text variant="body" weight="semibold">
+          {title}
+        </Text>
+      </View>
+      <Ionicons name="open-outline" size={16} color={COLORS.textMuted} />
+    </Pressable>
+  );
+}
+
 /**
  * Settings, behind the gear on the You screen: AI immersion, real phone
- * notifications, and the real-world news lane. A sheet from the bottom.
+ * notifications, the real-world news lane, and the compliance links (hidden
+ * when this build has no URLs configured — see constants/legalConfig.ts).
+ * A sheet from the bottom.
  */
 export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -115,6 +148,19 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
             />
           )}
         </ListGroup>
+        {(hasPrivacy || hasTerms || hasFeedback) && (
+          <ListGroup>
+            {hasPrivacy && <LinkRow title="Privacy policy" icon="lock-closed-outline" onPress={() => void openLink(PRIVACY_URL)} />}
+            {hasTerms && <LinkRow title="Terms" icon="document-text-outline" onPress={() => void openLink(TERMS_URL)} />}
+            {hasFeedback && (
+              <LinkRow
+                title="Send feedback"
+                icon="chatbox-ellipses-outline"
+                onPress={() => void openFeedback('Feedback')}
+              />
+            )}
+          </ListGroup>
+        )}
         <Button label="Done" icon="checkmark" variant="secondary" fullWidth onPress={onClose} />
       </View>
     </Modal>
@@ -135,6 +181,7 @@ const styles = StyleSheet.create({
   },
   title: { letterSpacing: 2, marginBottom: SPACING.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.base, paddingHorizontal: SPACING.md, paddingVertical: SPACING.md },
+  rowPressed: { backgroundColor: COLORS.glass },
   text: { flex: 1 },
   body: { marginTop: 3, lineHeight: 17 },
 });

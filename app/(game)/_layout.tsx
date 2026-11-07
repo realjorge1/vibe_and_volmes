@@ -6,6 +6,7 @@ import { COLORS } from '../../constants/theme';
 import { useLiveResume } from '../../hooks/useLiveResume';
 import { useDisclosureSync } from '../../hooks/useGuide';
 import { AwayReportModal } from '../../components/live/AwayReportModal';
+import { FirstRunNotice } from '../../components/identity/FirstRunNotice';
 import { askNotificationPermissionOnce, consumePendingOpen } from '../../systems/notifications/open';
 import { AmbientBackground } from '../../components/fx/AmbientBackground';
 import { BackdropProvided } from '../../components/fx/Backdrop';
@@ -52,6 +53,8 @@ export default function GameLayout() {
       </BackdropProvided>
 
       <AwayReportModal />
+      {/* The one card about the game itself — after the first Advance, never before it. */}
+      <FirstRunNotice />
     </View>
   );
 }

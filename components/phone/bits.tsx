@@ -1,7 +1,11 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { SocialPost } from '../../types/social';
+import { hasFeedback } from '../../constants/legalConfig';
+import { COLORS, RADIUS, SPACING } from '../../constants/theme';
+import { reportText, type ReportKind } from '../../systems/compliance/reports';
+import { Text } from '../ui/Typography';
 import { hashOf } from './kit';
 
 /**
@@ -79,3 +83,96 @@ export function countShort(n: number): string {
 export function Hairline({ color, inset = 0 }: { color: string; inset?: number }) {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color, marginLeft: inset }} />;
 }
+
+/**
+ * The "..." on a post. Decoration, as it always was — EXCEPT on a line a
+ * cloud model wrote at runtime, which is the only text in the game nobody
+ * has read. There it becomes a button that offers to report it.
+ *
+ * Cloud AI is off by default and no backend ships, so in a stock build this
+ * is the same inert glyph it has always been.
+ */
+export function PostMore({
+  post,
+  kind = 'social-post',
+  color,
+  size = 17,
+  vertical = false,
+}: {
+  post: SocialPost;
+  kind?: ReportKind;
+  color: string;
+  size?: number;
+  vertical?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  const glyph = (
+    <Ionicons name={vertical ? 'ellipsis-vertical' : 'ellipsis-horizontal'} size={size} color={color} />
+  );
+
+  if (post.aiProvider !== 'cloud') return glyph;
+
+  const send = async () => {
+    await reportText(post.id, kind);
+    setDone(true);
+    setTimeout(() => {
+      setOpen(false);
+      setDone(false);
+    }, 1400);
+  };
+
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Post options">
+        {glyph}
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setOpen(false)}>
+        <Pressable style={reportStyles.scrim} onPress={() => setOpen(false)} />
+        <View style={reportStyles.sheet}>
+          {done ? (
+            <Text variant="body" weight="semibold" center style={reportStyles.thanks}>
+              Reported. Thank you.
+            </Text>
+          ) : (
+            <>
+              <Text variant="caption" muted style={reportStyles.why}>
+                A model wrote this line while you played, so no one has read it but you.
+              </Text>
+              <Pressable onPress={() => void send()} style={reportStyles.action} accessibilityRole="button">
+                <Ionicons name="flag-outline" size={18} color={COLORS.negative} />
+                <Text variant="body" weight="semibold" color={COLORS.negative}>
+                  {hasFeedback ? 'Report this text' : 'Report this text (kept on this phone)'}
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => setOpen(false)} style={reportStyles.action} accessibilityRole="button">
+                <Ionicons name="close" size={18} color={COLORS.textSecondary} />
+                <Text variant="body" color={COLORS.textSecondary}>
+                  Cancel
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const reportStyles = StyleSheet.create({
+  scrim: { flex: 1, backgroundColor: 'rgba(6,5,16,0.7)' },
+  sheet: {
+    backgroundColor: COLORS.surfaceSolid,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.lg - 4,
+    paddingTop: SPACING.base,
+    paddingBottom: SPACING.xl,
+    gap: SPACING.xs,
+  },
+  why: { paddingHorizontal: SPACING.md, paddingBottom: SPACING.xs, lineHeight: 17 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: SPACING.base, paddingHorizontal: SPACING.md, paddingVertical: SPACING.md },
+  thanks: { paddingVertical: SPACING.lg },
+});

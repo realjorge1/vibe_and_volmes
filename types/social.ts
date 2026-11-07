@@ -165,6 +165,13 @@ export interface SocialPost {
   relatedEventId?: string;
   /** Phase 4: post text was upgraded by the AI immersion layer. */
   aiEnhanced?: boolean;
+  /**
+   * WHICH generator wrote the text, when one did. 'local' is the
+   * deterministic provider (templates that ship in `data/`); 'cloud' means a
+   * model wrote it at runtime and nobody has read it — that is the text the
+   * player can report (systems/compliance/reports.ts).
+   */
+  aiProvider?: 'local' | 'cloud';
   /** Drama layer: the angle this post takes, and what it is about. */
   take?: Take;
   topic?: string;

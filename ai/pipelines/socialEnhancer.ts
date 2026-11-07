@@ -129,9 +129,11 @@ export async function enhanceFeed(
     if (lines[i]) replaced.set(t.id, lines[i]);
   });
 
+  // Provenance travels with the text: a line a cloud model wrote is the only
+  // text in the game nobody has read, so the UI offers a report on it.
   const next = posts.map((p) =>
     replaced.has(p.id)
-      ? { ...p, content: replaced.get(p.id)!, aiEnhanced: true }
+      ? { ...p, content: replaced.get(p.id)!, aiEnhanced: true, aiProvider: result.provider }
       : p
   );
 

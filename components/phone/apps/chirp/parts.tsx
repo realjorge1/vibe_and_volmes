@@ -10,7 +10,7 @@ import { Avatar } from '../../Avatar';
 import { PostMedia } from '../../../visuals/PostMedia';
 import { Photo } from '../../../visuals/Photo';
 import type { StockPhoto } from '../../../../data/photos/photoPack';
-import { Verified, chirpTime, countShort, sinceMs } from '../../bits';
+import { PostMore, Verified, chirpTime, countShort, sinceMs } from '../../bits';
 import { hashOf } from '../../kit';
 
 /** A finished X poll: result bars, the winner in bold. */
@@ -165,7 +165,7 @@ export function PostRow({ post, acts, pinned }: { post: SocialPost; acts: Acts; 
                 Ad
               </T>
             ) : null}
-            <Ionicons name="ellipsis-horizontal" size={17} color={C.muted} />
+            <PostMore post={post} color={C.muted} size={17} />
           </View>
           {post.content ? (
             <T size={15} color={C.text} lh={20} style={styles.text}>
