@@ -47,6 +47,7 @@ import { AmbientBackground } from '../components/fx/AmbientBackground';
 import { Vinyl3D } from '../components/fx/Vinyl3D';
 import { GradientText } from '../components/fx/GradientText';
 import { Orb3D } from '../components/fx/Orb3D';
+import { track } from '../systems/telemetry';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
 
@@ -215,13 +216,18 @@ export default function Onboarding() {
     initializeFirstWeek();
     finishScenario();
     saveAll();
+    track('onboarding_done');
     router.replace('/(game)');
   };
 
   const next = () => {
     if (!canProceed) return;
-    if (step < lastStep) setStep(step + 1);
-    else finish();
+    if (step < lastStep) {
+      setStep(step + 1);
+      track('onboarding_step', { step: step + 1 });
+    } else {
+      finish();
+    }
   };
 
   const meta = STEP_META[step] ?? STEP_META[0];

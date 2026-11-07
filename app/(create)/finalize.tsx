@@ -4,6 +4,7 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from 'react-na
 import { useRouter } from 'expo-router';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
+import { trackOnce } from '../../systems/telemetry';
 import { useMusicStore } from '../../store/musicStore';
 import { useSocialStore } from '../../store/socialStore';
 import { useAudioStore } from '../../store/audioStore';
@@ -93,6 +94,7 @@ export default function FinalizeStep() {
     const audio = useAudioStore.getState();
 
     music.addTrack(result.track);
+    trackOnce('first_release');
     music.setLastRelease(result);
     if (result.chartPosition !== null) {
       music.addChartEntry({

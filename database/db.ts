@@ -63,5 +63,16 @@ function initSchema(database: SQLite.SQLiteDatabase): void {
       value TEXT NOT NULL,
       saved_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
     );
+
+    -- Telemetry: the random install id (created ONLY after the player grants
+    -- consent) and the "already counted" marks for one-shot funnel events.
+    -- Its own table because it belongs to the install, not to a career —
+    -- and because withdrawing consent must be able to delete exactly this
+    -- and nothing else (systems/telemetry/installId.ts).
+    CREATE TABLE IF NOT EXISTS telemetry (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      saved_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
+    );
   `);
 }

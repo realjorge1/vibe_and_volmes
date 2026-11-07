@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, View, StyleSheet, Switch } from 'react-native';
+import { Modal, Pressable, Share, View, StyleSheet, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -7,6 +7,7 @@ import { BACKEND_URL } from '../../constants/aiConfig';
 import { isEnabled } from '../../constants/featureFlags';
 import { PRIVACY_URL, TERMS_URL, hasFeedback, hasPrivacy, hasTerms } from '../../constants/legalConfig';
 import { openFeedback } from '../../systems/compliance/reports';
+import { diagnosticsText } from '../../systems/telemetry';
 import { openLink } from '../../systems/realworld/openLink';
 import { notificationsAvailable } from '../../modules/phone-notifications';
 import { clearShade, clearSchedule, requestNotificationPermission } from '../../systems/notifications';
@@ -91,6 +92,8 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
   const setPhoneNotifications = useSettingsStore((s) => s.setPhoneNotifications);
   const realWorld = useSettingsStore((s) => s.realWorld);
   const setRealWorld = useSettingsStore((s) => s.setRealWorld);
+  const analyticsConsent = useSettingsStore((s) => s.analyticsConsent);
+  const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent);
   // Android-only, and only in a build that includes the module.
   const hasNotifications = notificationsAvailable();
   // Off for launch: with the lane out of the build there is nothing to toggle.
@@ -107,6 +110,19 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
   const toggleRealWorld = (on: boolean) => {
     setRealWorld(on);
     if (on) void refreshRealWorld(true);
+  };
+
+  /**
+   * Hand the local dump (event names, version, week — no content) to the OS
+   * share sheet, where "copy" is one of the choices. Uses React Native's own
+   * Share so the game needs no clipboard dependency.
+   */
+  const shareDiagnostics = async () => {
+    try {
+      await Share.share({ message: diagnosticsText(), title: 'Vibe & Volumes diagnostics' });
+    } catch {
+      // The player closed the sheet, or there is nothing to share with.
+    }
   };
 
   return (
@@ -147,6 +163,15 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
               onChange={toggleRealWorld}
             />
           )}
+          <Toggle
+            title="Anonymous usage data"
+            body="Counts only — which steps you reached, how long a session was, where you stopped. Never your name, photos, lyrics, song titles, money or anything you typed. Off deletes the random id this phone was given."
+            value={analyticsConsent === 'granted'}
+            onChange={(on) => setAnalyticsConsent(on ? 'granted' : 'denied')}
+          />
+        </ListGroup>
+        <ListGroup>
+          <LinkRow title="Share diagnostics" icon="bug-outline" onPress={() => void shareDiagnostics()} />
         </ListGroup>
         {(hasPrivacy || hasTerms || hasFeedback) && (
           <ListGroup>

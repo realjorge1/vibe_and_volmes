@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useMusicStore } from '../../store/musicStore';
 import { useAudioStore } from '../../store/audioStore';
 import { releasePulse } from '../../systems/music/releaseCurve';
+import { track } from '../../systems/telemetry';
 import { releaseQuickTrack } from '../../systems/music/quickRelease';
 import { useLegalStore } from '../../store/legalStore';
 import { StudioExtras } from '../../components/studio/StudioExtras';
@@ -75,6 +76,11 @@ export default function Studio() {
   const inJail = useLegalStore((s) => s.activeCase?.stage === 'jailed');
   // The artist's face on the record label (a picture disc).
   const look = useCurrentLook();
+
+  // How many players ever open the Studio is a golden-path question.
+  useEffect(() => {
+    track('studio_opened', { at_week: Math.max(1, week) });
+  }, [week]);
 
   if (!player) return null;
 

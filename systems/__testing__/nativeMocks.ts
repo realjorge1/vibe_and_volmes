@@ -17,7 +17,7 @@ import Module from 'node:module';
 
 type Row = { value: string };
 
-/** key/value tables: save_data, meta_profile, premium_account. */
+/** key/value tables: save_data, telemetry, meta_profile, premium_account. */
 const tables = new Map<string, Map<string, string>>();
 function table(name: string): Map<string, string> {
   let t = tables.get(name);
@@ -28,7 +28,9 @@ function table(name: string): Map<string, string> {
   return t;
 }
 
-const KV_TABLE = /(save_data|meta_profile|premium_account)/;
+const KV_TABLE = /(save_data|telemetry|meta_profile|premium_account)/;
+/** These bind (key, value); the singleton tables bind (value) alone. */
+const KEYED = new Set(['save_data', 'telemetry']);
 
 const fakeDb = {
   execSync(sql: string) {
@@ -38,8 +40,7 @@ const fakeDb = {
     const t = sql.match(KV_TABLE)?.[1];
     if (!t) return;
     if (/^\s*INSERT/.test(sql)) {
-      // save_data binds (key, value); the singleton tables bind (value) only.
-      if (t === 'save_data') table(t).set(String(params[0]), String(params[1]));
+      if (KEYED.has(t)) table(t).set(String(params[0]), String(params[1]));
       else table(t).set('singleton', String(params[0]));
     } else if (/^\s*DELETE/.test(sql)) {
       table(t).delete(String(params[0]));
@@ -51,7 +52,7 @@ const fakeDb = {
     if (/COUNT\(\*\)/.test(sql)) {
       return { c: table(t).has('player') ? 1 : 0 } as T;
     }
-    const key = t === 'save_data' ? String(params[0]) : 'singleton';
+    const key = KEYED.has(t) ? String(params[0]) : 'singleton';
     const value = table(t).get(key);
     return value === undefined ? null : ({ value } satisfies Row as T);
   },

@@ -32,6 +32,13 @@ export function FirstRunNotice() {
   const week = useGameStore((s) => s.week);
   const seen = useSettingsStore((s) => s.noticeSeen);
   const markSeen = useSettingsStore((s) => s.markNoticeSeen);
+  const setConsent = useSettingsStore((s) => s.setAnalyticsConsent);
+
+  /** One tap answers the analytics question and dismisses the card. */
+  const answer = (decision: 'granted' | 'denied') => {
+    setConsent(decision);
+    markSeen();
+  };
 
   // Week 2 is "the first Advance has happened". A save from before this card
   // existed is well past it, so it never interrupts an ongoing career.
@@ -58,6 +65,18 @@ export function FirstRunNotice() {
               does not upload your save, your photos or anything you type.
             </Text>
 
+            <View style={styles.consent}>
+              <Text variant="body" weight="semibold">
+                Help with the beta?
+              </Text>
+              <Text variant="caption" muted style={styles.body}>
+                Anonymous counts only — which steps you reached, how long a
+                session was, where you stopped. No account, no name, no
+                photos, no lyrics, no money, nothing you typed. You can change
+                this any time in Settings, and turning it off deletes the id.
+              </Text>
+            </View>
+
             {(hasPrivacy || hasTerms) && (
               <View style={styles.links}>
                 {hasPrivacy && (
@@ -80,7 +99,14 @@ export function FirstRunNotice() {
             )}
           </ScrollView>
 
-          <Button label="Got it" icon="checkmark" fullWidth onPress={markSeen} />
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <Button label="No thanks" variant="secondary" fullWidth onPress={() => answer('denied')} />
+            </View>
+            <View style={styles.action}>
+              <Button label="Sure, help out" icon="checkmark" fullWidth onPress={() => answer('granted')} />
+            </View>
+          </View>
         </View>
       </View>
     </Modal>
@@ -106,4 +132,7 @@ const styles = StyleSheet.create({
   body: { lineHeight: 20 },
   links: { flexDirection: 'row', gap: SPACING.lg, paddingTop: SPACING.xs },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  consent: { gap: SPACING.xs, paddingTop: SPACING.xs },
+  actions: { flexDirection: 'row', gap: SPACING.sm },
+  action: { flex: 1 },
 });

@@ -206,9 +206,46 @@ export function loadPremium<T>(): T | null {
   }
 }
 
+// ─── Telemetry: install-level, consent-gated ──────────────────────────────
+// Its own table, like premium_account: it belongs to the install rather than
+// to a career, and withdrawing consent has to be able to delete exactly this.
+// Nothing is written here until the player grants consent.
+
+export function saveTelemetryValue(key: string, value: unknown): void {
+  const db = getDb();
+  db.runSync(
+    `INSERT INTO telemetry (key, value, saved_at)
+     VALUES (?, ?, strftime('%s','now'))
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, saved_at = excluded.saved_at`,
+    [key, JSON.stringify(value)]
+  );
+}
+
+export function loadTelemetryValue<T>(key: string): T | null {
+  const db = getDb();
+  const row = db.getFirstSync<{ value: string }>('SELECT value FROM telemetry WHERE key = ?', [key]);
+  if (!row) return null;
+  try {
+    return JSON.parse(row.value) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function deleteTelemetryValue(key: string): void {
+  const db = getDb();
+  db.runSync('DELETE FROM telemetry WHERE key = ?', [key]);
+}
+
+/** Everything telemetry ever stored, gone. What "turn it off" means. */
+export function clearTelemetryData(): void {
+  getDb().execSync('DELETE FROM telemetry;');
+}
+
 // NOTE: meta_profile and premium_account are intentionally NOT cleared here —
 // they are the cross-save boundaries. Retiring or starting a new career keeps
-// the legacy AND any purchased cosmetics.
+// the legacy AND any purchased cosmetics. `telemetry` is not cleared either:
+// it is install-level, and its own consent switch is what empties it.
 export function clearAllData(): void {
   const db = getDb();
   db.execSync(

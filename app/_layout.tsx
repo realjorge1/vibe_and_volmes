@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
-import { LogBox } from 'react-native';
-import { Stack } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { AppState, LogBox } from 'react-native';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
@@ -26,6 +26,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { GrandHotel_400Regular } from '@expo-google-fonts/grand-hotel';
 import { getDb } from '../database/db';
+import { endSession, screenForPath, startSession } from '../systems/telemetry';
 import { HeadsUpBanner } from '../components/live/HeadsUpBanner';
 import { CeremonyHost } from '../components/ceremony/CeremonyHost';
 import { ShareHost } from '../components/share/ShareHost';
@@ -48,6 +49,12 @@ const NAV_THEME = {
 };
 
 export default function RootLayout() {
+  // Where the player is, kept in a ref so the AppState listener (registered
+  // once) always reads the current screen rather than the one it closed over.
+  const pathname = usePathname();
+  const screen = useRef(pathname);
+  screen.current = pathname;
+
   const [fontsLoaded, fontError] = useFonts({
     Unbounded_400Regular,
     Unbounded_500Medium,
@@ -70,6 +77,18 @@ export default function RootLayout() {
     // Open the DB once on boot so the schema is ready before any save.
     getDb();
   }, []);
+
+  // The session's shape, for the beta's funnel. Records nothing unless the
+  // player granted consent (systems/telemetry); the local diagnostics dump
+  // keeps the event names either way, in memory only.
+  useEffect(() => {
+    startSession();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') endSession(screenForPath(screen.current));
+      else if (state === 'active') startSession();
+    });
+    return () => sub.remove();
+  }, [screen]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();

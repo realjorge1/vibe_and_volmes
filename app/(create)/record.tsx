@@ -6,6 +6,7 @@ import { useAudioStore } from '../../store/audioStore';
 import { getBeat } from '../../data/beats/beatCatalog';
 import type { VocalRecording } from '../../types/audio';
 import { useVocalRecorder } from '../../hooks/useVocalRecorder';
+import { trackOnce } from '../../systems/telemetry';
 import { useLayeredPlayback } from '../../hooks/useLayeredPlayback';
 import { SimplePlayer } from '../../audio/playback/audioPlayer';
 import { MAX_RECORDING_SEC, DEFAULT_MIX } from '../../constants/audioConfig';
@@ -43,6 +44,7 @@ export default function RecordStep() {
   useEffect(() => {
     if (rec.result) {
       setTake(rec.result);
+      trackOnce('first_song_recorded');
       rec.clearResult();
     }
   }, [rec.result, rec]);

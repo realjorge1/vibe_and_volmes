@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useRouter } from 'expo-router';
@@ -27,6 +27,7 @@ import { IDENTITY_TITLES } from '../systems/legacy/chronicleEngine';
 import { endCareer, type EndCareerResult } from '../systems/legacy/endCareer';
 import { getEnding } from '../data/life/endings';
 import { fillFinalLine } from '../systems/life/endingEngine';
+import { endingKind, track } from '../systems/telemetry';
 import { activePeople, childAge } from '../systems/life/peopleEngine';
 import type { IdentityLabel } from '../types/legacy';
 
@@ -56,6 +57,15 @@ export default function Ending() {
   const earned = useMetaStore((s) => s.identitiesEarned);
   const titlesEarned = useMetaStore((s) => s.titlesEarned);
   const [result, setResult] = useState<EndCareerResult | null>(null);
+
+  // How this career ended, as one of five words. Counts nothing without consent.
+  useEffect(() => {
+    if (!ending) return;
+    track('ending_reached', {
+      ending: endingKind(ending.id, getEnding(ending.id).kind),
+      at_week: Math.max(1, Math.floor(ending.week)),
+    });
+  }, [ending]);
 
   // One snapshot: the career is over, nothing below changes it.
   const dossier = useMemo(() => (player && ending ? buildDossier(ending.week) : null), [player, ending]);

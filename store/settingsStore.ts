@@ -8,6 +8,9 @@ import { isEnabled } from '../constants/featureFlags';
  * toggle: the game is fully playable with it OFF (deterministic local
  * generation), so it defaults off unless app config opted in.
  */
+/** The player's answer about anonymous usage data. Not-granted by default. */
+export type AnalyticsConsent = 'unknown' | 'granted' | 'denied';
+
 interface SettingsState {
   aiCloudEnabled: boolean;
   /** Social apps and career moments ping the device's real notification shade. */
@@ -22,6 +25,12 @@ interface SettingsState {
   realWorld: boolean;
   /** The one first-run card (mature themes, the policies) has been dismissed. */
   noticeSeen: boolean;
+  /**
+   * Anonymous usage data. 'unknown' until the player answers the one question
+   * on the first-run card; nothing is recorded, buffered or sent unless this
+   * is 'granted' (systems/telemetry).
+   */
+  analyticsConsent: AnalyticsConsent;
 }
 
 interface SettingsActions {
@@ -30,6 +39,7 @@ interface SettingsActions {
   setNotificationsAsked: (v: boolean) => void;
   setRealWorld: (v: boolean) => void;
   markNoticeSeen: () => void;
+  setAnalyticsConsent: (v: AnalyticsConsent) => void;
   save: () => void;
   load: () => void;
   reset: () => void;
@@ -45,7 +55,24 @@ const DEFAULT: SettingsState = {
   // docs/ship-readiness/data-flow-audit.md §1a.
   realWorld: false,
   noticeSeen: false,
+  // Never 'granted' by default, and an unanswered question is not a yes.
+  analyticsConsent: 'unknown',
 };
+
+/**
+ * Count that a setting changed — the KEY only, never the value, so "they
+ * turned something off" is countable and "what they chose" is not. Required
+ * lazily: telemetry reads this store back.
+ */
+function noteSettingChanged(key: 'aiCloudEnabled' | 'phoneNotifications' | 'realWorld' | 'analyticsConsent'): void {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { track } = require('../systems/telemetry') as typeof import('../systems/telemetry');
+    track('setting_changed', { key });
+  } catch {
+    /* telemetry is optional */
+  }
+}
 
 export const useSettingsStore = create<SettingsStore>((set, get) => ({
   ...DEFAULT,
@@ -53,11 +80,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   setAiCloudEnabled(v) {
     set({ aiCloudEnabled: v });
     get().save();
+    noteSettingChanged('aiCloudEnabled');
   },
 
   setPhoneNotifications(v) {
     set({ phoneNotifications: v });
     get().save();
+    noteSettingChanged('phoneNotifications');
   },
 
   setNotificationsAsked(v) {
@@ -69,6 +98,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     // A build without the lane cannot be talked into it from the UI.
     set({ realWorld: v && isEnabled('realWorldLane') });
     get().save();
+    noteSettingChanged('realWorld');
   },
 
   markNoticeSeen() {
@@ -76,9 +106,37 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     get().save();
   },
 
+  /**
+   * The answer to the one analytics question. Setting it to anything other
+   * than 'granted' deletes the install id and the local dump: turning it off
+   * is a deletion, not a pause. The telemetry module is required lazily to
+   * keep this store free of a cycle.
+   */
+  setAnalyticsConsent(v) {
+    set({ analyticsConsent: v });
+    get().save();
+    noteSettingChanged('analyticsConsent');
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const telemetry = require('../systems/telemetry') as typeof import('../systems/telemetry');
+      if (v === 'granted') telemetry.applyConsent('granted');
+      else if (v === 'denied') telemetry.applyConsent('denied');
+      else telemetry.withdrawConsent();
+    } catch {
+      // Telemetry is optional; the setting still holds.
+    }
+  },
+
   save() {
-    const { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen } = get();
-    saveData('settings', { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen });
+    const { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen, analyticsConsent } = get();
+    saveData('settings', {
+      aiCloudEnabled,
+      phoneNotifications,
+      notificationsAsked,
+      realWorld,
+      noticeSeen,
+      analyticsConsent,
+    });
   },
 
   load() {
@@ -92,6 +150,9 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         // the flag has the last word, so an older save cannot re-enable it.
         realWorld: (saved.realWorld ?? DEFAULT.realWorld) && isEnabled('realWorldLane'),
         noticeSeen: saved.noticeSeen ?? DEFAULT.noticeSeen,
+        // Only an explicit 'granted' counts; anything else, including a
+        // corrupted value, reads as not-granted.
+        analyticsConsent: saved.analyticsConsent === 'granted' ? 'granted' : saved.analyticsConsent === 'denied' ? 'denied' : 'unknown',
       });
     }
   },

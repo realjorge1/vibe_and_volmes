@@ -6,6 +6,7 @@ import { getAvailableChoices, hiddenByTrait } from '../systems/events/eventEngin
 import { runWeekTransition } from '../systems/weekEngine';
 import { saveProgress } from '../systems/persistence';
 import { checkIdentityNow, consumeSeed } from '../systems/identity/identityTick';
+import { trackOnce, trackWeek } from '../systems/telemetry';
 
 /**
  * Drives the week loop: resolving each decision, then rolling the world
@@ -81,6 +82,11 @@ export function useWeekEngine() {
     runWeekTransition(reactions.current, eventIds.current);
     reactions.current = [];
     eventIds.current = [];
+
+    // The beta's two most useful numbers: did they tap Advance at all, and
+    // how far did they get. Counts nothing unless consent was granted.
+    if (current === 1) trackOnce('first_advance');
+    trackWeek(useGameStore.getState().week);
   }, []);
 
   return {
