@@ -1,0 +1,224 @@
+{
+  "name": "personal-thin-pool",
+  "pool": "personal",
+  "review": "UNREVIEWED",
+  "authoredBy": "claude-opus-5 (ship-readiness A12), not reviewed by a person",
+  "notes": "Four events for the thinnest pool that actually gets slated: the A11 baseline saw all 7 personal events with a 60% repeat share. Proof that the tooling works end to end — NOT approved, NOT loaded by the game.",
+  "events": [
+    {
+      "id": "personal-quiet-sunday",
+      "category": "personal",
+      "title": "A Sunday With Nothing In It",
+      "description": "No session, no flight, no post that has to go up. The first empty day in months, and by eleven in the morning it is unbearable. Somewhere in {city} people are having an ordinary weekend.",
+      "weight": 7,
+      "triggers": [
+        { "type": "week_gte", "value": 20 },
+        { "type": "not_in_jail" }
+      ],
+      "tags": ["personal", "rest", "quiet"],
+      "cooldown": 30,
+      "variants": [
+        {
+          "title": "Nothing Booked",
+          "description": "The calendar is empty for one day and it feels like a mistake somebody made. You check it three times. {song} is out there working without you."
+        },
+        {
+          "title": "An Ordinary Day, Attempted",
+          "description": "You try to have a normal day off, the way people in {era} are apparently doing all the time, and spend four hours of it on your phone looking at your own numbers."
+        }
+      ],
+      "choices": [
+        {
+          "id": "let-it-be-empty",
+          "text": "Let it be empty. Actually rest.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "energy", "delta": 18 },
+              { "stat": "mentalHealth", "delta": 10 }
+            ],
+            "flavorText": "You slept until the afternoon, ate something you cooked, and spoke to nobody about streams. It was the best day of the quarter and nobody will ever know about it."
+          }
+        },
+        {
+          "id": "fill-it",
+          "text": "Fill it. Studio, gym, calls, anything.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "energy", "delta": -12 },
+              { "stat": "discipline", "delta": 6 },
+              { "stat": "mentalHealth", "delta": -5 }
+            ],
+            "flavorText": "By evening you had done four useful things and could not have said why any of them were urgent."
+          }
+        },
+        {
+          "id": "old-friends",
+          "text": "Call someone from before any of this.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "mentalHealth", "delta": 12 },
+              { "stat": "authenticity", "delta": 3 }
+            ],
+            "flavorText": "They talked about their job and their car for an hour and never once asked about the album. You hung up feeling like a person."
+          }
+        }
+      ]
+    },
+    {
+      "id": "personal-old-demo-folder",
+      "category": "personal",
+      "title": "The Folder of Old Demos",
+      "description": "Looking for something else, you find the folder. Voice notes from before anyone was listening: the hook that became {hit}, and forty that became nothing. The person singing them sounds unbearably hopeful.",
+      "weight": 6,
+      "triggers": [
+        { "type": "has_released_track" },
+        { "type": "week_gte", "value": 30 }
+      ],
+      "tags": ["personal", "creativity", "memory"],
+      "cooldown": 40,
+      "variants": [
+        {
+          "title": "Voice Notes, 3 A.M.",
+          "description": "Ninety voice notes, all from the year nobody cared. Half are unlistenable. Four of them are better than anything you have made in {genre} since."
+        }
+      ],
+      "choices": [
+        {
+          "id": "mine-it",
+          "text": "Mine it. There’s a record in here.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "creativity", "delta": 9 },
+              { "stat": "writing", "delta": 5 },
+              { "stat": "energy", "delta": -10 }
+            ],
+            "flavorText": "You spent the night pulling four usable ideas out of your own past. Your younger self wrote your next verse and will not be getting paid.",
+            "historyRecord": {
+              "kind": "creative",
+              "summary": "Went back through the old demos and found a record in them",
+              "severity": 20,
+              "tags": ["creativity"]
+            }
+          }
+        },
+        {
+          "id": "close-it",
+          "text": "Close the folder. That person is gone.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "mentalHealth", "delta": -4 },
+              { "stat": "discipline", "delta": 3 }
+            ],
+            "flavorText": "You closed it and got back to work. It sat at the back of your head for the rest of the week anyway."
+          }
+        },
+        {
+          "id": "post-one",
+          "text": "Post the worst one. Let them see the start.",
+          "consequences": {
+            "statChanges": [{ "stat": "authenticity", "delta": 7 }],
+            "fansDelta": 1400,
+            "socialReaction": "positive",
+            "flavorText": "The bad demo did better than your last three posts. The comments are people saying it is their favourite thing you have ever put out, which is complicated."
+          }
+        }
+      ]
+    },
+    {
+      "id": "personal-name-in-a-stranger-mouth",
+      "category": "personal",
+      "title": "Someone Said Your Name In Public",
+      "description": "Two people at the next table are talking about {playerName} and have no idea you are three feet away. One of them is defending you. The other is doing an impression of your voice.",
+      "weight": 6,
+      "triggers": [
+        { "type": "fans_gte", "value": 50000 },
+        { "type": "not_in_jail" }
+      ],
+      "tags": ["personal", "fame", "strange"],
+      "cooldown": 26,
+      "variants": [
+        {
+          "title": "Overheard",
+          "description": "A conversation about whether {song} is any good, conducted at volume, by strangers, in front of you. They settle on \"it’s alright\". It is the most honest review you will get this year."
+        }
+      ],
+      "choices": [
+        {
+          "id": "say-nothing",
+          "text": "Say nothing. Finish your coffee.",
+          "consequences": {
+            "statChanges": [{ "stat": "mentalHealth", "delta": 3 }],
+            "flavorText": "You let them finish, paid, and left. The impression was, in fairness, quite good."
+          }
+        },
+        {
+          "id": "say-hello",
+          "text": "Turn around and say hello.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "charisma", "delta": 4 },
+              { "stat": "energy", "delta": -4 }
+            ],
+            "fansDelta": 600,
+            "socialReaction": "positive",
+            "flavorText": "The screaming lasted eleven seconds. The photo is already up, and the one defending you has a new favourite story for the rest of their life."
+          }
+        }
+      ]
+    },
+    {
+      "id": "personal-doctor-told-you",
+      "category": "personal",
+      "title": "The Doctor Was Blunt",
+      "description": "The appointment you kept moving. She looks at the numbers, then at you, and says the thing plainly: the sleep, the drink, the touring, pick two and drop one. She is not interested in the album schedule.",
+      "weight": 8,
+      "triggers": [
+        { "type": "stat_lte", "stat": "energy", "value": 40 },
+        { "type": "week_gte", "value": 40 },
+        { "type": "not_in_jail" }
+      ],
+      "tags": ["personal", "health", "mental-health"],
+      "cooldown": 36,
+      "choices": [
+        {
+          "id": "listen",
+          "text": "Listen to her. Change something.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "energy", "delta": 20 },
+              { "stat": "mentalHealth", "delta": 12 },
+              { "stat": "discipline", "delta": 6 }
+            ],
+            "moneyDelta": -1200,
+            "flavorText": "You cancelled two things, moved one, and slept eight hours for the first time since the deal. The work did not fall apart, which was its own kind of insult."
+          }
+        },
+        {
+          "id": "manage-it",
+          "text": "Manage it. Pills, not changes.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "energy", "delta": 10 },
+              { "stat": "mentalHealth", "delta": -8 }
+            ],
+            "moneyDelta": -2400,
+            "addTags": ["medicated"],
+            "flavorText": "A prescription, a second opinion that said the same thing, and a schedule that did not move an inch."
+          }
+        },
+        {
+          "id": "ignore-her",
+          "text": "Nod, agree, do nothing.",
+          "consequences": {
+            "statChanges": [
+              { "stat": "energy", "delta": -6 },
+              { "stat": "mentalHealth", "delta": -6 },
+              { "stat": "discipline", "delta": -3 }
+            ],
+            "flavorText": "You thanked her, booked a follow-up you will also move, and were back in the studio by nine."
+          }
+        }
+      ]
+    }
+  ]
+}

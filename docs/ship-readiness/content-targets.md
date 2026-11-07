@@ -97,6 +97,68 @@ including 12 of the 13 `asset` events and 5 of the 6 `arc` events. Content
 that exists and never appears is why a pool can pass on paper and still feel
 thin.
 
+## After A13's rewrite, and the thing the numbers actually say
+
+Same command, same seed, after the 20 most repeated events gained tellings
+that use state slots:
+
+| | Baseline | After A13 | Target |
+| --- | --- | --- | --- |
+| Repeat share | 69.7% | **69.2%** | ≤ 25% |
+| Word-for-word share | 61.1% | **55.7%** | ≤ 10% |
+
+Word-for-word fell 5.4 points, which is what more tellings can do. Repeat
+share did not move, which is correct: it is not a text problem.
+
+**Then the arithmetic, which matters more than either number.** At 300 weeks a
+career slates about **703 events** (2.34 a week) and sees **213 distinct**
+ones. To get the repeat share to 25% a single career would have to see **527
+distinct events**. The game has **295**, of which 46 were never slated at all.
+So:
+
+> The 25% repeat-share target is **not reachable at 300 weeks** without roughly
+> doubling the event pool. It is arithmetic, not tuning.
+
+The same sum for word-for-word: 10% needs ~633 distinct tellings in one
+career; the game has roughly 400 now (295 base + variants).
+
+**But 300 weeks is not what a beta player plays.** The same 8 careers, same
+seed, stopped at **100 weeks** — about eight in-game years, which is already a
+long session with this game:
+
+| | 100 weeks | Target |
+| --- | --- | --- |
+| Repeat share | **30.8%** | ≤ 25% |
+| Word-for-word share | **17.2%** | ≤ 10% |
+
+Both are within sight at the length that matters. That is the useful finding:
+**run the gates at the horizon the beta actually reaches**, and treat the
+300-week run as a stress test of pool depth rather than a pass/fail.
+
+Recommended change to how these are used (the owner's call, not done here):
+keep 25% / 10% as the targets but set the gate run to `--weeks 100`, and keep
+a separate 300-week run as the "is the late game thin?" report.
+
+### Why the novelty weighting was left alone
+
+A12 says to tune `noveltyWeight` in `systems/events/eventEngine.ts` only if
+the baseline shows a clear win. It does not, and here is the measurement:
+raising `UNSEEN_BONUS` 1.6 → 2.2 and dropping the floor 0.1 → 0.03 moved the
+100-week numbers from 30.8% / 17.2% to 29.1% / 15.2% — but the run also
+slated 1,273 events instead of 1,618. Changing the weighting changes which
+events are drawn, which changes the career, so the two runs are different
+careers rather than a before and after. A two-point move across diverged runs
+is noise, so the dial stayed where it was.
+
+Measuring it properly needs either many seeds averaged, or a harness that
+holds the career fixed and only varies the draw. That is the experiment to
+run before touching those constants.
+
+The bigger lever is what the baseline shows plainly: **46 of 295 events never
+appeared at all** (12 of 13 `asset` events, 5 of 6 `arc` events). Making
+existing content reachable is worth more than reweighting the content that
+already appears — and it is a trigger question, not a weighting one.
+
 ## Not in CI
 
 The bot takes minutes and it exercises the whole sim, so it is a local gate
