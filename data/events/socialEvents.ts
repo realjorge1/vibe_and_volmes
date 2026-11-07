@@ -7,6 +7,20 @@ export const SOCIAL_EVENTS: GameEvent[] = [
     title: 'A Fan Edit of You Is Going Viral',
     description:
       'Someone made a highly produced fan edit — cinematic, emotional, perfectly soundtracked to your music. It has 2 million views and counting. The comments are people discovering you for the first time.',
+    variants: [
+      {
+        title: '{song} Is a Sound Now',
+        description: 'Someone cut eleven seconds of {song} over slow-motion footage of a city at night, and forty thousand people have used it since Tuesday.',
+      },
+      {
+        title: 'An Edit of You, Everywhere',
+        description: 'A fan edit — cinematic, slightly too emotional, perfectly timed — is at two million views. The top comment is someone asking who you are, with nine thousand likes.',
+      },
+      {
+        title: 'The Clip That Got Away',
+        description: 'The edit uses {hit}, not the new one, and the comments are full of people in {city} saying they were there at the start, which mostly is not true.',
+      },
+    ],
     weight: 10,
     triggers: [
       { type: 'has_released_track' },

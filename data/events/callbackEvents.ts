@@ -657,6 +657,16 @@ const PAYOFFS: GameEvent[] = [
     title: 'Look Who’s an Executive',
     description:
       '{seed}, who you dissed on a record {ago}, just became head of A&R at a major label. Your name came up in their first meeting. Someone in the room texted you about it.',
+    variants: [
+      {
+        title: 'The Bar Comes Back',
+        description: '{seed} — the one you named on a record {ago} — now runs A&R at a major. The bar is still on streaming. Someone played it in their first meeting as a joke.',
+      },
+      {
+        title: 'They Sign the Checks Now',
+        description: '{ago} you put {seed} in a verse. Today {seed} decides which {genre} artists get money this year, and your name was on the list they were handed.',
+      },
+    ],
     weight: 10,
     priority: true,
     triggers: [{ type: 'seed_ripe', seed: 'dissed-rival' }],
@@ -735,6 +745,16 @@ const PAYOFFS: GameEvent[] = [
     title: 'The Guy from the Fight',
     description:
       'Remember the fight outside the club {ago}? The guy remembers. His lawyer sent a letter, the video attached, and a number with a lot of zeros.',
+    variants: [
+      {
+        title: 'A Letter About That Night',
+        description: 'The fight outside the club {ago} has a lawyer attached to it now. The letter is four pages and the video is thirty-one seconds, filmed in portrait, from quite close.',
+      },
+      {
+        title: 'He Waited Until You Were Worth It',
+        description: '{ago}, in a car park, with nobody famous involved. Now there is a number in a letter, and the number is clearly based on what {hit} did.',
+      },
+    ],
     weight: 9,
     priority: true,
     triggers: [{ type: 'seed_ripe', seed: 'club-fight' }],

@@ -6,8 +6,19 @@ import type { EventVariant } from '../../types/events';
  * one telling is picked when the event is slated, so a moment that comes back
  * years later doesn't read word for word the same.
  *
- * Rules: a variant uses only the tokens its base text uses, and keeps any
- * name or number the choices and outcomes mention.
+ * Two homes, both merged by data/events/index.ts:
+ *
+ *   - PREFER inline `variants` on the event itself, next to the choices and
+ *     outcomes a telling has to stay consistent with. That is where the
+ *     ship-readiness pass put its tellings.
+ *   - This file is the earlier bulk pass, keyed by event id. Keep adding here
+ *     only when you are doing the same thing: many events at once.
+ *
+ * Rules: a variant keeps any name or number the choices and outcomes mention,
+ * and may use the gating tokens its base text already uses (`{partner}`,
+ * `{seed}`…) plus the colour tokens, which gate nothing and always have a
+ * fallback phrase: `{song}`, `{hit}`, `{city}`, `{era}`, `{genre}`,
+ * `{label}`, `{playerName}` (see systems/events/personalize.ts).
  */
 export const EVENT_VARIANTS: Record<string, EventVariant[]> = {
   // ─── Every year ─────────────────────────────────────────────────────────────

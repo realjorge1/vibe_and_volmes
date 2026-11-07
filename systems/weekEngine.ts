@@ -12,6 +12,8 @@ import { usePlanStore } from '../store/planStore';
 import { useWorldStore } from '../store/worldStore';
 import { awardWeeklyXp } from './progression/xpEngine';
 import type { SocialReactionType } from '../types/events';
+import type { Track } from '../types/music';
+import { getGenre } from '../data/genres';
 import { generateWeekEvents, type EventContext } from './events/eventEngine';
 import { updateWeeklyCharts } from './charts/chartEngine';
 import { buildWeeklyChartContext } from './charts/chartContext';
@@ -44,6 +46,9 @@ import { useIdentityStore } from '../store/identityStore';
 import { useLegalStore } from '../store/legalStore';
 import { useMogulStore } from '../store/mogulStore';
 import { getCharge } from '../data/legal/charges';
+import { CITIES } from '../data/cities';
+import { getEra } from '../data/culture/eras';
+import { getLabel } from '../data/industry/labels';
 import { careerYear, isHolidaySeason, yearWeek } from './calendar/calendar';
 import { runCalendarWeek, startCalendar, updateChartBoard } from './calendar/calendarTick';
 import { runIdentityWeek, startIdentity } from './identity/identityTick';
@@ -54,6 +59,18 @@ import { injectLegends, legendViews } from './meta/legends';
 import { checkMilestones } from './stardom/milestoneTick';
 import { runTeamWeek } from './team/teamActions';
 import { runCrossoverWeek } from './crossover/crossoverTick';
+
+/** Their biggest song so far, for `{hit}` in event text. */
+function biggestSongTitle(discography: readonly Track[]): string | null {
+  const best = [...discography].sort((a, b) => b.totalStreams - a.totalStreams)[0];
+  return best?.title ?? null;
+}
+
+/** The label they are signed to right now, for `{label}`. */
+function signedLabelName(): string | null {
+  const contract = useLabelStore.getState().contract;
+  return contract ? getLabel(contract.labelId)?.name ?? null : null;
+}
 
 export function buildEventContext(): EventContext {
   const player = usePlayerStore.getState().player!;
@@ -87,6 +104,13 @@ export function buildEventContext(): EventContext {
     labelOwnsMasters: heldMasters(music.discography).length > 0,
     mastersPrice: buybackPrice(music.discography),
     playerName: player.artistName,
+    // Colour an event can name without being gated on it (personalize.ts).
+    songTitle: music.getLatestTrack()?.title ?? null,
+    hitTitle: biggestSongTitle(music.discography),
+    cityName: CITIES.find((c) => c.id === player.city)?.name ?? null,
+    eraName: getEra(culture.eraId).label,
+    genreName: getGenre(player.genre).label,
+    signedLabelName: signedLabelName(),
     age,
     lifeStage: lifeStageForAge(age).id,
     people: usePeopleStore.getState().people,

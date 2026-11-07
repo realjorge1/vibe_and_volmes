@@ -14,6 +14,20 @@ export const TRAIT_EVENTS: GameEvent[] = [
     category: 'social',
     title: '"Overrated."',
     description: 'A comment under your latest post just says "overrated." It has forty thousand likes. The account has no profile picture.',
+    variants: [
+      {
+        title: '"{song} Is Mid."',
+        description: 'Three words under your post, no profile picture, forty thousand likes. The replies are split between people defending you and people who agree but phrased it nicer.',
+      },
+      {
+        title: 'The Quote Tweet',
+        description: 'Someone quoted you with "this is what {genre} has become" and the ratio is not in your favour. It has been eleven minutes.',
+      },
+      {
+        title: '"Overrated."',
+        description: 'One word, forty thousand likes, and now a second account doing numbers by agreeing with it in a thread about {era}.',
+      },
+    ],
     weight: 6,
     triggers: [{ type: 'fans_gte', value: 3_000 }, { type: 'not_in_jail' }],
     choices: [

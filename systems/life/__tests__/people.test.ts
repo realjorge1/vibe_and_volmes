@@ -218,7 +218,9 @@ test('slating an event fills in real names and targets the named person', () => 
 
   // The trigger is about a cold parent, so the cold parent is the one named.
   assert.equal(bindPeople(show, [dad, mom]).parent?.id, mom.id);
-  const filled = personalizeEvent(show, { people: [dad, mom] });
+  // Telling 0 (the base text), so the assertions below are about slot
+  // filling rather than which variant the draw happened to pick.
+  const filled = personalizeEvent(show, { people: [dad, mom] }, () => 0);
   assert.equal(filled.title, 'Denise Is Coming to Your Show');
   assert.match(filled.description, /^Your mom has never been/);
   assert.ok(filled.choices[0].text.includes('Denise'));

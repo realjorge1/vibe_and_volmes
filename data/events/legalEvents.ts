@@ -16,6 +16,16 @@ export const LEGAL_EVENTS: GameEvent[] = [
     title: 'Your Court Date Is Set',
     description:
       'The {charge} charge is real now. A court date, a docket number, a judge with a reputation. How you fight it decides the next year of your life.',
+    variants: [
+      {
+        title: 'A Date, a Docket, a Judge',
+        description: 'The {charge} charge has a date on it now. The courthouse is twenty minutes from where you recorded {song}, which the blogs have already pointed out.',
+      },
+      {
+        title: 'The Paperwork Arrives',
+        description: 'A docket number for the {charge} charge, printed next to your legal name — the one almost nobody in {city} uses any more. How you fight it decides the next year.',
+      },
+    ],
     weight: 20,
     priority: true,
     triggers: [{ type: 'case_pending' }],
@@ -96,6 +106,20 @@ export const LEGAL_EVENTS: GameEvent[] = [
     category: 'drama',
     title: 'Tension in the Yard',
     description: 'Some guys in the yard have decided you think you are better than them. They are walking over.',
+    variants: [
+      {
+        title: 'The Yard Has Opinions',
+        description: 'Somebody out here has decided {song} is soft, and said it loud enough that the rest of the yard turned around to see what you would do about it.',
+      },
+      {
+        title: 'Tested by the Fence',
+        description: 'Three of them by the fence, waiting for you to walk the long way around. In {city} you knew which corners to avoid. There are no corners in here.',
+      },
+      {
+        title: 'Tension in the Yard',
+        description: 'The yard splits into the ones who want a verse and the ones who want to see you bleed, and today the second group got to you first.',
+      },
+    ],
     weight: 8,
     triggers: [{ type: 'in_jail' }],
     choices: [
@@ -133,6 +157,20 @@ export const LEGAL_EVENTS: GameEvent[] = [
     category: 'social',
     title: 'Bags of Letters',
     description: 'The guard drops two mail bags on your bunk. Letters from fans, in a dozen languages. Some have drawings. One has a lock of hair, which is a lot.',
+    variants: [
+      {
+        title: 'Mail Call',
+        description: 'Mail call takes four minutes and three of them are yours. Half the envelopes have {hit} lyrics copied out on the back in handwriting that is still learning joined-up.',
+      },
+      {
+        title: 'Letters from Outside',
+        description: 'A bag of letters, and every third one says the same thing a different way: that {song} got them through something. Fourteen of them enclosed stamps so you can write back.',
+      },
+      {
+        title: 'Bags of Letters',
+        description: 'Two bags, and one of them is only from {city}. People you went to school with, people who swear they always knew, one who wants $400.',
+      },
+    ],
     weight: 8,
     triggers: [{ type: 'in_jail' }, { type: 'fans_gte', value: 5_000 }],
     choices: [
@@ -192,6 +230,20 @@ export const LEGAL_EVENTS: GameEvent[] = [
     category: 'personal',
     title: 'Visiting Day',
     description: '{ParentTitle} came. They sat on the other side of the glass and put their hand flat against it, the way they used to on the car window when you were small.',
+    variants: [
+      {
+        title: 'Visiting Day',
+        description: '{parent} drove up from {city} and spent the first four minutes of the visit telling you about traffic, because the other subject is right there and neither of you can start it.',
+      },
+      {
+        title: 'Thirty Minutes',
+        description: 'Thirty minutes through glass. {ParentTitle} heard {song} on the radio on the way here and cried in a parking lot, and tells you that like it is an ordinary thing to say.',
+      },
+      {
+        title: 'Through the Glass',
+        description: '{parent} brought photographs, which they are not allowed to pass through, so they hold each one up to the glass in turn and name everybody in it.',
+      },
+    ],
     weight: 9,
     triggers: [{ type: 'in_jail' }, { type: 'has_person', role: 'parent' }],
     choices: [
@@ -478,6 +530,16 @@ export const LEGAL_EVENTS: GameEvent[] = [
     title: 'Your Cellmate’s Story',
     description:
       'Lights out, and your cellmate starts talking. How he got here, the daughter he hasn’t seen in four years, the song he used to sing her. He asks if you’d ever put it in a record.',
+    variants: [
+      {
+        title: 'Lights Out, Talking',
+        description: 'Lights out. Your cellmate knows {hit} word for word and has never once mentioned it until tonight, when he asks whether a person can be in a song without knowing.',
+      },
+      {
+        title: 'The Bunk Below',
+        description: 'From the bunk below, the whole story: the job, the brother, the night it went wrong. He wants to know if {genre} can hold something that heavy or if it would just sound like a sad song.',
+      },
+    ],
     weight: 6,
     triggers: [{ type: 'in_jail' }],
     cooldown: 12,
@@ -507,6 +569,16 @@ export const LEGAL_EVENTS: GameEvent[] = [
     title: 'The Guard Is a Fan',
     description:
       'The guard on nights stops at your door, looks both ways, and slides a notebook through. “For my daughter,” he says. “Don’t tell anybody. Spell her name right. It’s Brianna with two n’s.”',
+    variants: [
+      {
+        title: 'The Night Guard Has a Request',
+        description: 'The night guard waits until the corridor is empty. His niece plays {hit} at a volume he has opinions about. He would like it signed, and he would like you to know he is not a fan.',
+      },
+      {
+        title: 'Off the Record',
+        description: 'He slides a phone through for four seconds — a photo for his son, who told his whole class that his dad works where {playerName} is, and was not believed.',
+      },
+    ],
     weight: 6,
     triggers: [{ type: 'in_jail' }, { type: 'fans_gte', value: 5_000 }],
     cooldown: 20,
@@ -536,6 +608,16 @@ export const LEGAL_EVENTS: GameEvent[] = [
     title: 'The Prison Library',
     description:
       'The library is one shelf and a cart. On the cart: a beaten paperback of poems from a hundred years ago, half the pages loose. You read one standing up and then you sit down.',
+    variants: [
+      {
+        title: 'One Shelf',
+        description: 'One shelf, a cart, and a dictionary with the swear words circled. You take the dictionary. Nobody has written {genre} like this and you have eleven months to try.',
+      },
+      {
+        title: 'The Cart',
+        description: 'A paperback with somebody else’s notes in the margins, arguing with the book. You start arguing back in the notebook, and by the third page it is a verse.',
+      },
+    ],
     weight: 5,
     triggers: [{ type: 'in_jail' }],
     cooldown: 16,
@@ -632,6 +714,18 @@ export const LEGAL_EVENTS: GameEvent[] = [
     tags: [...LEGAL, 'jail'],
     variants: [
       { description: 'The days are all the same shape: count, chow, yard, count. You’ve started marking them with lines on the inside of the notebook cover, like in movies, which you swore you’d never do.' },
+      {
+        title: 'Say Your Number',
+        description: 'Stand by the bunk, say your number. Out there {song} is on in somebody’s car with the windows down, and in here you are six digits said out loud five times a day.',
+      },
+      {
+        title: 'The Shape of a Day',
+        description: 'Count, chow, yard, count. {era} is happening somewhere without you, and the only thing that moves in here is the light across the far wall.',
+      },
+      {
+        title: 'Counted Again',
+        description: 'The officer says your number back to you slightly wrong, every time, and you have stopped correcting him. {hit} went gold while you were learning not to.',
+      },
     ],
     choices: [
       {

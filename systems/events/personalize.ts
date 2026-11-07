@@ -24,9 +24,18 @@ import { formatMoney } from '../../utils/statHelpers';
  * - `{signee}` an artist on the artist's own label, `{myLabel}` its name.
  * - `{mastersPrice}`: what buying the masters back costs. `{charge}`: the
  *   charge the artist is facing.
+ * - `{song}` their latest release, `{hit}` their biggest one, `{city}` where
+ *   they are from, `{era}` what the culture is calling now, `{genre}` their
+ *   sound, `{label}` the label they are signed to (`{myLabel}` is the one
+ *   they own), `{playerName}` their stage name.
  *
- * An event whose text needs something the artist doesn't have is never
- * eligible, so a token can't reach the screen unfilled.
+ * An event whose text needs a *person*, an asset, a rival, a seed, a past
+ * life, a signee, their own label or a charge is never eligible without one,
+ * so those tokens cannot reach the screen unfilled. The rest — song, hit,
+ * city, era, genre, label — are colour rather than subject, so instead of
+ * gating the event they fall back to a phrase that reads the same way
+ * ("your latest", "the label"). `SLOT_FALLBACKS` is the whole list, and
+ * `fill` applies it last, so NO raw `{token}` can ever render.
  */
 
 export interface NewcomerCandidate {
@@ -70,7 +79,67 @@ export interface StoryCast {
   chargeLabel?: string | null;
   /** The artist's stage name, for `{playerName}` in event text. */
   playerName?: string;
+  /** Their latest release, for `{song}`. */
+  songTitle?: string | null;
+  /** Their biggest song so far, for `{hit}`. */
+  hitTitle?: string | null;
+  /** Where they are from, for `{city}`. */
+  cityName?: string | null;
+  /** What the culture is calling now, for `{era}`. */
+  eraName?: string | null;
+  /** Their sound, for `{genre}`. */
+  genreName?: string | null;
+  /** The label they are signed to, for `{label}` (not the one they own). */
+  signedLabelName?: string | null;
 }
+
+/**
+ * What a slot says when the state behind it is missing. Applied last, so an
+ * event can use `{song}` without being gated on having released one — and so
+ * a raw token can never render, whatever a new call site forgets to pass.
+ *
+ * The phrases are written to sit in the same sentence as the real value.
+ */
+export const SLOT_FALLBACKS: Readonly<Record<string, string>> = {
+  // Colour slots: no event is gated on these.
+  song: 'your last one',
+  hit: 'your biggest song',
+  city: 'back home',
+  era: 'right now',
+  genre: 'your sound',
+  label: 'the label',
+  myLabel: 'your label',
+  playerName: 'you',
+  // Gated slots: canCast already refuses the event, so these are the
+  // last-resort net for a cast built by hand (a test, a new caller).
+  new: 'someone new',
+  asset: 'something you own',
+  home: 'your place',
+  Home: 'Your place',
+  rival: 'your rival',
+  seed: 'someone from back then',
+  ago: 'a while back',
+  legend: 'a name from before',
+  legendHit: 'their big one',
+  signee: 'your artist',
+  mastersPrice: 'what they are asking',
+  charge: 'the charge',
+};
+
+/** Every role token's fallback, by role: a name and a way to refer to them. */
+const ROLE_FALLBACK: Readonly<Record<string, string>> = {
+  parent: 'your parent',
+  sibling: 'your sibling',
+  partner: 'your partner',
+  ex: 'your ex',
+  child: 'your kid',
+  friend: 'your friend',
+  manager: 'your manager',
+  producer: 'your producer',
+  publicist: 'your publicist',
+  stylist: 'your stylist',
+  agent: 'your agent',
+};
 
 const ROLE_TOKEN = new RegExp(`\\{(${PERSON_ROLES.join('|')})(Title)?\\}`, 'gi');
 
@@ -242,12 +311,23 @@ interface Binding {
   mastersPrice?: number;
   chargeLabel?: string | null;
   playerName?: string;
+  songTitle?: string | null;
+  hitTitle?: string | null;
+  cityName?: string | null;
+  eraName?: string | null;
+  genreName?: string | null;
+  signedLabelName?: string | null;
 }
 
 function fill(text: string, b: Binding): string {
   let out = text.replace(ROLE_TOKEN, (whole, rawRole: string, title?: string) => {
-    const person = b.people[rawRole.toLowerCase() as PersonRole];
-    if (!person) return whole;
+    const role = rawRole.toLowerCase();
+    const person = b.people[role as PersonRole];
+    if (!person) {
+      // No such person in this cast: say it the way the story would.
+      const phrase = ROLE_FALLBACK[role] ?? 'someone close to you';
+      return rawRole[0] === rawRole[0].toUpperCase() ? capitalize(phrase) : phrase;
+    }
     if (!title) return person.name;
     return rawRole[0] === rawRole[0].toUpperCase() ? capitalize(person.title) : person.title;
   });
@@ -270,6 +350,25 @@ function fill(text: string, b: Binding): string {
   if (b.mastersPrice !== undefined) swap('{mastersPrice}', formatMoney(b.mastersPrice));
   swap('{charge}', b.chargeLabel ? b.chargeLabel.toLowerCase() : undefined);
   swap('{playerName}', b.playerName);
+  // Colour from the rest of the state: the artist's own work and world.
+  swap('{song}', b.songTitle);
+  swap('{hit}', b.hitTitle);
+  swap('{city}', b.cityName);
+  swap('{era}', b.eraName);
+  swap('{genre}', b.genreName);
+  swap('{label}', b.signedLabelName);
+
+  // LAST: anything still in braces gets its fallback phrase, so no raw token
+  // can reach the screen. A `{token}` with no fallback is a content bug; it
+  // becomes neutral words rather than curly braces in front of the player,
+  // and systems/events/__tests__/slots.test.ts is what catches it.
+  out = out.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (whole, token: string) => {
+    const fallback = SLOT_FALLBACKS[token];
+    if (fallback) return fallback;
+    const role = ROLE_FALLBACK[token.toLowerCase().replace(/title$/, '')];
+    if (role) return token[0] === token[0].toUpperCase() ? capitalize(role) : role;
+    return 'something';
+  });
   return out;
 }
 
@@ -340,6 +439,12 @@ export function personalizeEvent(
     mastersPrice: cast.mastersPrice,
     chargeLabel: cast.chargeLabel,
     playerName: cast.playerName,
+    songTitle: cast.songTitle,
+    hitTitle: cast.hitTitle,
+    cityName: cast.cityName,
+    eraName: cast.eraName,
+    genreName: cast.genreName,
+    signedLabelName: cast.signedLabelName,
   };
 
   const f = (t: string) => fill(t, b);

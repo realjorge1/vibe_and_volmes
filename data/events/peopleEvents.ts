@@ -85,6 +85,16 @@ export const PEOPLE_EVENTS: GameEvent[] = [
     title: '{parent} Is Coming to Your Show',
     description:
       '{ParentTitle} has never been to one of your shows. {parent} bought a ticket without telling you. Word got to you anyway.',
+    variants: [
+      {
+        title: '{parent} Bought a Ticket',
+        description: '{ParentTitle} has never seen you play and never asked to. They bought a ticket like a stranger would, paid the fees, and told nobody.',
+      },
+      {
+        title: 'Row K',
+        description: 'Somebody saw {parent}\'s name on the list for tonight. {ParentTitle} has spent years calling this a phase; now they are going to hear {hit} with three thousand people singing it.',
+      },
+    ],
     weight: 9,
     triggers: [{ type: 'person_affinity_lte', role: 'parent', value: 0 }],
     choices: [
@@ -127,6 +137,16 @@ export const PEOPLE_EVENTS: GameEvent[] = [
     title: '{sibling} Needs Rent Money',
     description:
       '{sibling} is short on rent. Again. The text ends with "you\'re famous now tho".',
+    variants: [
+      {
+        title: '{sibling}, Again',
+        description: '{sibling} is short on rent. The text has a screenshot of the landlord\'s message and ends with a link to {song}\'s stream count.',
+      },
+      {
+        title: 'The Monthly Text',
+        description: '{sibling} needs it by Friday and swears this is the last time, the way they did in {city} before any of this, when neither of you had it.',
+      },
+    ],
     weight: 8,
     triggers: [{ type: 'has_person', role: 'sibling' }],
     choices: [
@@ -455,6 +475,16 @@ export const PEOPLE_EVENTS: GameEvent[] = [
     title: '{child}\'s School Play',
     description:
       '{child} has one line in the school play. It is the same night as a sold-out show.',
+    variants: [
+      {
+        title: '{child} Has One Line',
+        description: '{child} has one line in the school play and has been practising it at you all week. It is the same night as a sold-out show in another city.',
+      },
+      {
+        title: 'Seven O\'Clock, Two Places',
+        description: 'The play is at seven. So is doors. {child} already told their class that {playerName} is coming, which is the part you keep thinking about.',
+      },
+    ],
     weight: 10,
     triggers: [{ type: 'has_child' }],
     choices: [

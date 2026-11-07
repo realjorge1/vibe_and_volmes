@@ -48,6 +48,16 @@ export const INDUSTRY_EVENTS: GameEvent[] = [
     title: 'The Majors Are Circling',
     description:
       'A major label A&R flew out to see you. The money is life-changing. So is the fine print.',
+    variants: [
+      {
+        title: 'An A&R Flew Out',
+        description: 'A major\'s A&R came to {city} to watch you from the back of a room, then bought drinks and said {song} is "a great starting point", which is a sentence with a lot in it.',
+      },
+      {
+        title: 'The Majors Are Circling',
+        description: 'Two of them now, calling separately, each pretending the other is not interested. The money is life-changing. So is clause fourteen.',
+      },
+    ],
     weight: 6,
     triggers: [
       { type: 'fans_gte', value: 200_000 },
@@ -82,6 +92,16 @@ export const INDUSTRY_EVENTS: GameEvent[] = [
     title: 'A Big Podcast Wants You On',
     description:
       'A culture podcast with a huge, opinionated audience invited you on. Great reach. They also love a viral gotcha moment.',
+    variants: [
+      {
+        title: 'Three Hours, One Microphone',
+        description: 'A podcast that goes three hours and clips the worst ninety seconds wants to talk about {song}. Their audience is enormous and takes everything literally.',
+      },
+      {
+        title: 'They Want You On the Show',
+        description: 'The booker says it is a conversation about {genre}, not a grilling. The last {genre} artist who sat in that chair is still apologising on the internet.',
+      },
+    ],
     weight: 8,
     triggers: [{ type: 'fans_gte', value: 10_000 }],
     choices: [
@@ -157,6 +177,16 @@ export const INDUSTRY_EVENTS: GameEvent[] = [
     title: 'A Rival Took a Shot',
     description:
       'A rival name-dropped you dismissively in a viral interview. The internet is waiting for your response.',
+    variants: [
+      {
+        title: 'Your Name, In Their Mouth',
+        description: 'Asked who is actually carrying {genre}, they paused, said your name, and laughed. The clip is four seconds long and it is everywhere.',
+      },
+      {
+        title: 'A Shot, On Camera',
+        description: 'They called {song} "fine", which is worse than anything they could have said, and the internet has decided you are going to answer it today.',
+      },
+    ],
     weight: 7,
     triggers: [
       { type: 'fans_gte', value: 50_000 },

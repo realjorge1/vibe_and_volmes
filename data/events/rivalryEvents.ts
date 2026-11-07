@@ -315,6 +315,20 @@ export const RIVALRY_EVENTS: GameEvent[] = [
     title: 'You\'re Releasing the Same Week as Your Rival',
     description:
       'The schedules clash. You both announced Friday drops. The fans are picking sides. The label wants you to move your date. You refuse. It\'s war at the chart.',
+    variants: [
+      {
+        title: 'Same Friday as {rival}',
+        description: 'You and {rival} announced the same Friday within an hour of each other. Nobody is moving. The {genre} blogs have already made the split-screen graphic.',
+      },
+      {
+        title: 'A Date Neither of You Will Move',
+        description: '{rival} drops the same day you do. {label} spent twenty minutes explaining why you should move it and you spent one word declining.',
+      },
+      {
+        title: 'Picking Sides',
+        description: 'Two records, one Friday, and every playlist and radio show in {city} being asked to choose. The chart will settle it in nine days.',
+      },
+    ],
     weight: 7,
     triggers: [
       { type: 'has_released_track' },

@@ -122,6 +122,16 @@ export const CAREER_EVENTS: GameEvent[] = [
     title: 'A Producer Wants to Work With You',
     description:
       'Dex Phantom — a producer known for crafting three number-one hits this year — reached out. He heard your latest and said he wants to build something. His beats cost $15K normally. He\'s offering a trade.',
+    variants: [
+      {
+        title: 'A Producer Heard {song}',
+        description: 'Dex Phantom heard {song}, specifically the second half of it, and says that is the record you should be making. His beats go for $15K. He is offering a trade instead.',
+      },
+      {
+        title: '“I Can Do Something With Your Voice”',
+        description: 'A producer with three number ones this year says {genre} is about to turn and he wants to be holding your record when it does. Normally $15K a beat. Normally.',
+      },
+    ],
     weight: 9,
     triggers: [
       { type: 'fans_gte', value: 200 },
@@ -439,6 +449,16 @@ export const CAREER_EVENTS: GameEvent[] = [
     title: 'Your Song Hit a Major Playlist',
     description:
       'Vibestream\'s "Future Hits" playlist just added your track. That playlist has 4 million followers. Your streaming numbers are about to look very different.',
+    variants: [
+      {
+        title: '{song} Made a Playlist',
+        description: '{song} is on "Future Hits" — four million followers, position nineteen, which is the half of the playlist people actually reach. The graph has a corner in it now.',
+      },
+      {
+        title: 'The Algorithm Picked You',
+        description: 'An editorial {genre} playlist added you overnight. Nobody at {label} claims credit, which means nobody there did it, which means it was the numbers.',
+      },
+    ],
     weight: 7,
     triggers: [
       { type: 'has_released_track' },
@@ -566,6 +586,20 @@ export const CAREER_EVENTS: GameEvent[] = [
     title: 'Another Artist Wants to Collaborate',
     description:
       'An artist in your city — not famous but respected — slid into your DMs asking about a feature. If the collab works, both of you grow. If it flops, the comparison isn\'t flattering.',
+    variants: [
+      {
+        title: 'A Feature Request',
+        description: 'An artist from {city} — not famous, but everyone who matters there rates them — asked for a verse. They mentioned {song} in a way that proves they actually listened to it.',
+      },
+      {
+        title: '“One Verse. That\'s It.”',
+        description: 'A DM: one verse, their beat, no money either way. They are {genre} like you but from the other end of it, and the comparison will be made whatever happens.',
+      },
+      {
+        title: 'Another Artist Wants In',
+        description: 'They have half your numbers and twice your hunger, and they want to be on a record with you while that is still a trade you would consider.',
+      },
+    ],
     weight: 10,
     triggers: [
       { type: 'fans_gte', value: 500 },
@@ -693,6 +727,16 @@ export const CAREER_EVENTS: GameEvent[] = [
     title: 'You Just Hit a Streaming Milestone',
     description:
       'One of your tracks just crossed 1 million streams. The notification hits and for a second you just stare at the number.',
+    variants: [
+      {
+        title: '{hit} Crossed a Line',
+        description: '{hit} just passed a number with a lot of zeros in it. You stare at the notification long enough for the screen to dim, then turn it on again to check.',
+      },
+      {
+        title: 'A Number You Can\'t Picture',
+        description: 'A million plays. That is every seat in every room you have ever played, filled, hundreds of times over, and it happened quietly while you were doing something else.',
+      },
+    ],
     weight: 8,
     triggers: [
       { type: 'has_released_track' },

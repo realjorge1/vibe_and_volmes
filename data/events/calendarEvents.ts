@@ -15,6 +15,20 @@ export const CALENDAR_EVENTS: GameEvent[] = [
     title: 'Holiday Song?',
     description:
       'It’s holiday season and every artist is releasing a holiday song. A good one plays every December for the rest of your life. A bad one also plays every December for the rest of your life.',
+    variants: [
+      {
+        title: 'Sleigh Bells in {genre}',
+        description: 'The holiday playlists are being built right now and {genre} is under-represented, which is either an opportunity or a warning depending on who you ask.',
+      },
+      {
+        title: 'Holiday Song?',
+        description: 'Everyone from {era} who put out a holiday song is still getting paid for it every December. That is the whole pitch, and it is a strong one.',
+      },
+      {
+        title: 'The Christmas Trap',
+        description: 'Your inbox: three writers, two producers, one choir, all available this week. Somebody has already mocked up artwork with {playerName} in a red coat.',
+      },
+    ],
     weight: 14,
     priority: true,
     triggers: [{ type: 'year_week', value: 10 }, { type: 'has_released_track' }, { type: 'not_in_jail' }],
@@ -52,6 +66,20 @@ export const CALENDAR_EVENTS: GameEvent[] = [
     category: 'personal',
     title: 'New Year',
     description: 'A new year. Last year is in the Wrapped. This one is a blank page. What’s the resolution?',
+    variants: [
+      {
+        title: 'New Year, Same Artist',
+        description: 'A new year. {song} belongs to last year now, however recent it feels. People are posting their lists and yours is somebody else’s number eleven.',
+      },
+      {
+        title: 'Blank Page',
+        description: 'January. {era} is either ending or just getting started, nobody agrees, and you have twelve months to be on the right side of it.',
+      },
+      {
+        title: 'Resolutions',
+        description: 'Everyone in {city} is pretending to start running. What you actually decide this week tends to be what the year turns out to be about.',
+      },
+    ],
     weight: 14,
     priority: true,
     triggers: [{ type: 'year_week', value: 1 }, { type: 'career_year_gte', value: 2 }],

@@ -78,6 +78,13 @@ export interface EventContext {
   mastersPrice?: number;
   /** The artist's stage name, for `{playerName}`. */
   playerName?: string;
+  /** Colour slots: an event may name these without being gated on them. */
+  songTitle?: string | null;
+  hitTitle?: string | null;
+  cityName?: string | null;
+  eraName?: string | null;
+  genreName?: string | null;
+  signedLabelName?: string | null;
 }
 
 export function checkTrigger(trigger: EventTrigger, ctx: EventContext): boolean {
