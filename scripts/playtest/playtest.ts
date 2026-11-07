@@ -80,6 +80,17 @@ const MAX_WEEKS = flag('weeks', 300);
 const SEED = flag('seed', 7);
 const JSON_OUT = flagStr('json');
 
+/**
+ * Content gates, as percentages. The run FAILS (exit 1) when either is
+ * exceeded, so this can be a check rather than a thing somebody reads.
+ * Defaults are the targets in docs/ship-readiness/content-targets.md.
+ *
+ *   --max-repeat-share    an event the player already saw this career
+ *   --max-verbatim-share  the same telling again, word for word
+ */
+const MAX_REPEAT_SHARE = flag('max-repeat-share', 25);
+const MAX_VERBATIM_SHARE = flag('max-verbatim-share', 10);
+
 // ─── Seeded randomness ────────────────────────────────────────────────────────
 
 function mulberry32(a: number): () => number {
@@ -370,7 +381,75 @@ function count(n: number): string {
   return n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : `${Math.round(n)}`;
 }
 
-function report(logs: CareerLog[], ms: number): string {
+/** Per-pool repetition, and the two numbers the gates check. */
+interface Summary {
+  careers: number;
+  seed: number;
+  maxWeeks: number;
+  totalWeeks: number;
+  slated: number;
+  /** % of slated events the player had already seen this career. */
+  repeatShare: number;
+  /** % that were the same telling again, word for word (variants count as new). */
+  verbatimShare: number;
+  pools: { pool: string; size: number; seen: number; slated: number; repeatShare: number }[];
+  targets: { maxRepeatShare: number; maxVerbatimShare: number };
+  pass: boolean;
+}
+
+function summarize(logs: CareerLog[]): Summary {
+  let slated = 0;
+  let repeats = 0;
+  let toldRepeats = 0;
+  for (const l of logs) {
+    for (const n of l.slated.values()) {
+      slated += n;
+      repeats += n - 1;
+    }
+    for (const n of l.told.values()) toldRepeats += n - 1;
+  }
+  const pools: Summary['pools'] = [];
+  for (const [pool, size] of POOL_SIZE) {
+    let poolSlated = 0;
+    let poolRepeats = 0;
+    const seen = new Set<string>();
+    for (const l of logs) {
+      for (const [id, n] of l.slated) {
+        if (POOL_OF.get(id) !== pool) continue;
+        poolSlated += n;
+        poolRepeats += n - 1;
+        seen.add(id);
+      }
+    }
+    pools.push({
+      pool,
+      size,
+      seen: seen.size,
+      slated: poolSlated,
+      repeatShare: poolSlated > 0 ? round1((poolRepeats / poolSlated) * 100) : 0,
+    });
+  }
+  const repeatShare = round1((repeats / Math.max(1, slated)) * 100);
+  const verbatimShare = round1((toldRepeats / Math.max(1, slated)) * 100);
+  return {
+    careers: logs.length,
+    seed: SEED,
+    maxWeeks: MAX_WEEKS,
+    totalWeeks: logs.reduce((a, l) => a + l.weeks, 0),
+    slated,
+    repeatShare,
+    verbatimShare,
+    pools: pools.sort((a, b) => b.repeatShare - a.repeatShare),
+    targets: { maxRepeatShare: MAX_REPEAT_SHARE, maxVerbatimShare: MAX_VERBATIM_SHARE },
+    pass: repeatShare <= MAX_REPEAT_SHARE && verbatimShare <= MAX_VERBATIM_SHARE,
+  };
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function report(logs: CareerLog[], ms: number, sum: Summary): string {
   const out: string[] = [];
   const line = (s = '') => out.push(s);
   const weeks = logs.map((l) => l.weeks);
@@ -417,10 +496,16 @@ function report(logs: CareerLog[], ms: number): string {
     allRepeats += n - 1;
   }
   line();
-  let toldRepeats = 0;
-  for (const l of logs) for (const n of l.told.values()) toldRepeats += n - 1;
-  line(`Overall: ${allSlated} events slated, ${Math.round((allRepeats / Math.max(1, allSlated)) * 100)}% were repeats the player had already seen that career.`);
-  line(`Word for word: ${Math.round((toldRepeats / Math.max(1, allSlated)) * 100)}% were the same telling again (variants count as new).`);
+  line(`Overall: ${allSlated} events slated, ${sum.repeatShare}% were repeats the player had already seen that career.`);
+  line(`Word for word: ${sum.verbatimShare}% were the same telling again (variants count as new).`);
+  line();
+
+  // The gates, so a run says pass or fail on its own.
+  const gate = (name: string, value: number, max: number) =>
+    `${value <= max ? 'PASS' : 'FAIL'}  ${name}: ${value}% (target <= ${max}%)`;
+  line('## Content gates');
+  line(gate('repeat share', sum.repeatShare, MAX_REPEAT_SHARE));
+  line(gate('word-for-word share', sum.verbatimShare, MAX_VERBATIM_SHARE));
   line();
 
   // Most repeated events.
@@ -485,15 +570,33 @@ for (let c = 0; c < CAREERS; c++) {
   logs.push(playCareer());
   process.stderr.write(`career ${c + 1}/${CAREERS}: ${logs[c].weeks} weeks, ${logs[c].ending ?? 'still going'}\n`);
 }
-const text = report(logs, Date.now() - t0);
+const summary = summarize(logs);
+const text = report(logs, Date.now() - t0, summary);
 console.log(text);
 if (JSON_OUT) {
   writeFileSync(
     JSON_OUT,
     JSON.stringify(
-      logs.map((l) => ({ ...l, slated: Object.fromEntries(l.slated), told: Object.fromEntries(l.told), fameReachedWeek: Object.fromEntries(l.fameReachedWeek) })),
+      {
+        summary,
+        careers: logs.map((l) => ({
+          ...l,
+          slated: Object.fromEntries(l.slated),
+          told: Object.fromEntries(l.told),
+          fameReachedWeek: Object.fromEntries(l.fameReachedWeek),
+        })),
+      },
       null,
       1
     )
   );
+}
+
+// A gate, not a thing somebody reads: a run over target exits non-zero.
+if (!summary.pass) {
+  process.stderr.write(
+    `content gates FAILED: repeat ${summary.repeatShare}% (max ${MAX_REPEAT_SHARE}%), ` +
+      `word-for-word ${summary.verbatimShare}% (max ${MAX_VERBATIM_SHARE}%)\n`
+  );
+  process.exitCode = 1;
 }

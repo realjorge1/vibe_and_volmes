@@ -7,6 +7,7 @@ node --import tsx scripts/playtest/playtest.ts --careers 16 --weeks 300 --json s
 ```
 
 - `--careers` (default 24), `--weeks` (default 300, about 25 in-game years), `--seed` (default 7). Randomness is seeded, so the same flags give comparable runs before and after a change.
+- `--max-repeat-share` (default 25) and `--max-verbatim-share` (default 10) are **gates**: the report ends with a `## Content gates` block and the run exits non-zero when either share is over target. Both shares are also in the `--json` output under `summary`. See [`docs/ship-readiness/content-targets.md`](../../docs/ship-readiness/content-targets.md).
 - It plays like an active, casual player: random choices, one or two activities a week, a song about every month (half with a promo run it can afford), some label offers, festivals, award nights, most brand and acting offers, and staff once there's a cushion. Energy is topped up between weeks, since wall-clock regen can't run in a script.
 - `hooks.ts` lets a new system change how the bot releases and add its own counters.
 - `dump-events.ts <id> …` prints an event's text and choices (set `FLAVOR=1` for outcomes): handy when writing variants.
