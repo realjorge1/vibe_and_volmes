@@ -79,3 +79,45 @@ community charts to bundled data.
 
 Regenerate the bundled beats with `py scripts/beats/fetch_tools.py` (once) and then
 `py scripts/beats/make_beats.py` (see `assets/beats/README.md`).
+
+## Cutting a beta
+
+`eas.json` has three profiles: `development` (dev client, APK),
+`preview` (internal APK — what testers install) and `production`
+(AAB for Play). Version codes are auto-incremented by EAS
+(`appVersionSource: "remote"`), so nothing in the repo tracks them.
+
+These steps are the owner's — they need an Expo account and, for the last
+one, a Play Console account. None of them has been run:
+
+```bash
+npm i -g eas-cli            # once, globally
+eas login                   # the owner's Expo account
+eas init                    # writes extra.eas.projectId into app.json — commit that
+eas build:version:set -p android   # optional: pick the starting versionCode
+eas build -p android --profile preview      # the first tester APK
+eas build -p android --profile production   # the Play AAB, when the beta is over
+eas submit -p android --latest              # upload that AAB to the Play Console
+```
+
+Before the first build:
+
+- **App identity.** `app.json` still says `vibe_and_volumes` /
+  `com.chunaemelum.vibe_and_volumes`. The package id is permanent once
+  published, and changing it later installs a *separate* app that cannot see
+  the old saves. Decide it before `eas build -p android --profile production`.
+- **Signing.** Let EAS generate and hold the upload keystore (the default) or
+  supply your own with `eas credentials`. Either way it never enters the repo:
+  `.gitignore` blocks `*.jks` and `*.keystore`. A lost keystore ends the app's
+  upgrade path, so if EAS does not hold it, back it up somewhere you trust.
+- **Compliance URLs.** The privacy-policy and terms rows, and the feedback
+  channel, only appear when they are configured — see
+  `constants/legalConfig.ts` and set `extra.legal` in `app.json`.
+- **Secrets.** Never in `eas.json`. Build-time values go in
+  `eas env:create` / `eas secret:create`, runtime config in `extra`.
+
+A native rebuild (one of the commands above) is required after any change to
+`app.json`, a `modules/*` native module, or a dependency with native code — a
+JS reload will not pick those up. See
+[`docs/ship-readiness/`](docs/ship-readiness/) for what this pass changed and
+what still needs the owner's accounts.
