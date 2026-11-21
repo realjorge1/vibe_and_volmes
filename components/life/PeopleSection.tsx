@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Avatar as PhoneAvatar } from '../phone/Avatar';
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { usePeopleStore } from '../../store/peopleStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
@@ -16,23 +15,24 @@ import {
 } from '../../systems/life/peopleEngine';
 import { currentAge } from '../../systems/life/lifeContext';
 import { playerInteract } from '../../systems/simulation/playerActions';
+import { effectTone, statSnapshot } from '../../systems/events/effects';
+import { playSfx, sfxForTone } from '../../audio/sfx/sfx';
 import { hireStaff, letGo, openPositions } from '../../systems/team/teamActions';
 import { STAFF_ROLES, getStaffRole, getTemperament } from '../../data/team/staff';
-import { FAME_LEVELS , STAT_LABELS } from '../../constants/gameConfig';
-import { getFameLevelNumber , formatFanCount } from '../../utils/statHelpers';
+import { FAME_LEVELS, STAT_LABELS } from '../../constants/gameConfig';
+import { getFameLevelNumber, formatFanCount } from '../../utils/statHelpers';
 import { formatMoney } from '../../utils/formatters';
 import type { Person, PersonRole } from '../../types/people';
 import type { EventConsequence } from '../../types/events';
-import { Card } from '../ui/Card';
 import { Text } from '../ui/Typography';
-import { EffectChips } from '../ui/EffectChips';
-import { PressableScale } from '../ui/PressableScale';
-import { ListGroup } from '../ui/ListGroup';
-import { RuleLabel } from '../ui/RuleLabel';
-import { Tile3D } from '../fx/Tile3D';
-import { COLORS, RADIUS, SPACING, shade, ifAnimated, withAlpha } from '../../constants/theme';
+import { Button } from '../ui/Button';
+import { Rail } from '../game/Rail';
+import type { GameToast } from '../game/ResultPanel';
+import { COLORS, RADIUS, SPACING, shade } from '../../constants/theme';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
+
+const FACE = 68;
 
 const GROUPS: { label: string; roles: PersonRole[]; color: string }[] = [
   { label: 'Family', roles: ['parent', 'sibling'], color: COLORS.accent },
@@ -43,13 +43,6 @@ const GROUPS: { label: string; roles: PersonRole[]; color: string }[] = [
 ];
 
 const BOND_LABEL = { dating: 'Dating', engaged: 'Engaged', married: 'Married' } as const;
-
-interface LastResult {
-  name: string;
-  line: string;
-  effects: string[];
-  posted: boolean;
-}
 
 function effectChips(c: EventConsequence, affinity: number): string[] {
   const chips: string[] = [];
@@ -68,8 +61,14 @@ function affinityColor(a: number): string {
   return COLORS.warning;
 }
 
-function subtitle(p: Person, week: number): string {
-  const parts = [capitalize(p.title.replace(/^your /, ''))];
+/** Who they are to the artist, in a word. */
+function roleLine(p: Person): string {
+  return capitalize(p.title.replace(/^your /, ''));
+}
+
+/** The longer line once they're picked. */
+function detailLine(p: Person, week: number): string {
+  const parts = [roleLine(p)];
   if (p.salary !== undefined) {
     parts.push(getTemperament(p.temperament).label, `${formatMoney(p.salary)}/wk`);
   }
@@ -80,37 +79,71 @@ function subtitle(p: Person, week: number): string {
   return parts.join(' · ');
 }
 
-function Avatar({ name, color, dim, face }: { name: string; color: string; dim: boolean; face?: string }) {
-  const base = dim ? '#3B3858' : color;
-  // Someone met online keeps the face from their profile.
-  if (face) {
-    return (
-      <View style={[styles.avatar, dim && styles.dimFace]}>
-        <PhoneAvatar id={face} name={name} size={42} />
-      </View>
-    );
-  }
+function Face({ name, color, dim, face, picked }: { name: string; color: string; dim: boolean; face?: string; picked: boolean }) {
+  const base = dim ? '#3B4258' : color;
   return (
-    <View style={styles.avatar}>
-      <LinearGradient
-        colors={[shade(base, 0.3), shade(base, -0.45)]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.8, y: 1 }}
-        style={[StyleSheet.absoluteFill, styles.avatarRound]}
-      />
-      <Text variant="subheading" color="#FFFFFF" weight="bold">
-        {name.trim()[0]?.toUpperCase() ?? '?'}
-      </Text>
+    <View style={[styles.faceFrame, picked && styles.faceFramePicked]}>
+      {face ? (
+        // Someone met online keeps the face from their profile.
+        <View style={dim ? styles.dimFace : undefined}>
+          <PhoneAvatar id={face} name={name} size={FACE} />
+        </View>
+      ) : (
+        <View style={styles.letter}>
+          <LinearGradient
+            colors={[shade(base, 0.1), shade(base, -0.55)]}
+            start={{ x: 0.2, y: 0 }}
+            end={{ x: 0.8, y: 1 }}
+            style={[StyleSheet.absoluteFill, styles.letterRound]}
+          />
+          <Text style={styles.letterText}>{name.trim()[0]?.toUpperCase() ?? '?'}</Text>
+        </View>
+      )}
     </View>
   );
 }
 
+function PersonCard({ person, color, picked, onPress }: { person: Person; color: string; picked: boolean; onPress: () => void }) {
+  const estranged = isEstranged(person);
+  const bond = Math.round(((person.affinity + 100) / 200) * 100);
+  return (
+    <Pressable onPress={onPress} style={styles.person} accessibilityRole="button" accessibilityLabel={`${person.name}, ${roleLine(person)}`}>
+      <Face name={person.name} color={color} dim={estranged} face={person.face} picked={picked} />
+      <Text variant="subheading" center numberOfLines={1} color={estranged ? COLORS.textMuted : COLORS.text} style={styles.personName}>
+        {person.name.split(' ')[0]}
+      </Text>
+      <Text variant="caption" color={COLORS.textMuted} center numberOfLines={1}>
+        {roleLine(person)}
+      </Text>
+      <View style={styles.bond}>
+        <View style={[styles.bondFill, { width: `${bond}%`, backgroundColor: affinityColor(person.affinity) }]} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** A plain action plate: an icon and what it does. Dim when it can't be done now. */
+function ActionPlate({ icon, label, off, onPress }: { icon: string; label: string; off?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.plateCell} accessibilityRole="button" accessibilityLabel={label}>
+      {({ pressed }) => (
+        <View style={[styles.plate, pressed && styles.platePressed, off && styles.plateOff]}>
+          <Ionicons name={icon as Glyph} size={15} color={off ? COLORS.textMuted : COLORS.textSecondary} />
+          <Text variant="caption" weight="semibold" color={off ? COLORS.textMuted : COLORS.text} numberOfLines={2} style={styles.plateText}>
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 /**
- * Life · People — the artist's circle. Tap someone to see what you can do
- * with them; one interaction per person per week, and every result lands
- * in the Deck like everything else.
+ * Life · People: the artist's circle, a row of faces per group. Tap someone
+ * and what you can do with them opens under their row. One interaction per
+ * person per week, and every result lands in the Deck like everything else.
  */
-export function PeopleSection() {
+export function PeopleSection({ onToast }: { onToast: (t: GameToast | null) => void }) {
   const people = usePeopleStore((s) => s.people);
   const pendingBirth = usePeopleStore((s) => s.pendingBirth);
   const player = usePlayerStore((s) => s.player);
@@ -119,8 +152,6 @@ export function PeopleSection() {
 
   const [open, setOpen] = useState<string | null>(null);
   const [hiring, setHiring] = useState<string | null>(null);
-  const [last, setLast] = useState<LastResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const age = currentAge();
   if (!player || age === null) return null;
@@ -134,15 +165,16 @@ export function PeopleSection() {
   };
 
   const interact = (p: Person, interactionId: string) => {
+    const before = statSnapshot();
     const res = playerInteract(p.id, interactionId);
+    if (res.ok) playSfx(sfxForTone(effectTone(before, statSnapshot())));
     if (!res.ok) {
-      setError(res.reason);
+      onToast({ line: res.reason, warn: true });
       return;
     }
-    setError(null);
     setOpen(null);
-    setLast({
-      name: p.name,
+    onToast({
+      label: p.name,
       line: res.result.line,
       effects: effectChips(res.result.consequences, res.result.affinityDelta),
       posted: res.posted,
@@ -151,139 +183,67 @@ export function PeopleSection() {
 
   return (
     <View>
-      {last && (
-        <Animated.View key={last.line} entering={ifAnimated(FadeInDown.springify().damping(15))}>
-          <Card accent={COLORS.primary}>
-            <Text variant="label" muted>
-              {last.name.toUpperCase()}
-            </Text>
-            <Text variant="body" style={styles.resultLine}>
-              {last.line}
-            </Text>
-            <EffectChips effects={last.effects} />
-            {last.posted && (
-              <Text variant="caption" color={COLORS.accent} style={styles.posted}>
-                ✦ The internet noticed. It is on your feed.
-              </Text>
-            )}
-          </Card>
-        </Animated.View>
-      )}
-
-      {pendingBirth && (
-        <Card accent={COLORS.gold}>
-          <View style={styles.birthRow}>
-            <Tile3D icon="gift" color={COLORS.gold} size={40} />
-            <View style={styles.flex}>
-              <Text variant="subheading">A baby is on the way</Text>
-              <Text variant="caption" muted>
-                {pendingBirth.dueWeek - week <= 1
-                  ? 'Any day now.'
-                  : `Due in ${pendingBirth.dueWeek - week} weeks.`}
-              </Text>
-            </View>
-          </View>
-        </Card>
-      )}
-
-      {error && (
-        <View style={styles.error}>
-          <Ionicons name="alert-circle" size={15} color={COLORS.warning} />
-          <Text variant="caption" color={COLORS.warning} style={styles.flex}>
-            {error}
-          </Text>
-        </View>
-      )}
+      {pendingBirth ? (
+        <Text variant="body" color={COLORS.gold} center style={styles.birth}>
+          {pendingBirth.dueWeek - week <= 1
+            ? 'A baby is on the way. Any day now.'
+            : `A baby is on the way. Due in ${pendingBirth.dueWeek - week} months.`}
+        </Text>
+      ) : null}
 
       {GROUPS.map((group) => {
         const members = people.filter((p) => group.roles.includes(p.role));
         if (members.length === 0) return null;
+        const picked = members.find((p) => p.id === open) ?? null;
         return (
-          <View key={group.label}>
-            <RuleLabel color={group.color}>{group.label.toUpperCase()}</RuleLabel>
-            <ListGroup>
-              {members.map((p) => {
-                const expanded = open === p.id;
-                const options = INTERACTIONS.filter((i) => i.roles.includes(p.role));
-                const estranged = isEstranged(p);
-                const bond = Math.round(((p.affinity + 100) / 200) * 100);
-                const bondColor = affinityColor(p.affinity);
-                return (
-                  <View key={p.id} style={expanded ? { backgroundColor: withAlpha(group.color, 0.07) } : null}>
-                    <PressableScale
-                      onPress={() => setOpen(expanded ? null : p.id)}
-                      scaleTo={0.98}
-                      style={styles.personHead}
-                    >
-                      <Avatar name={p.name} color={group.color} dim={estranged} face={p.face} />
-                      <View style={styles.flex}>
-                        <Text variant="subheading" color={estranged ? COLORS.textMuted : COLORS.text}>
-                          {p.name}
-                        </Text>
-                        <Text variant="caption" muted numberOfLines={1}>
-                          {subtitle(p, week)}
-                        </Text>
-                      </View>
-                      <View style={styles.bondCol}>
-                        <Ionicons name="heart" size={11} color={bondColor} />
-                        <View style={styles.bar}>
-                          <View style={[styles.barFill, { width: `${bond}%`, backgroundColor: bondColor }]} />
-                        </View>
-                      </View>
-                      <Ionicons
-                        name={expanded ? 'chevron-up' : 'chevron-down'}
-                        size={16}
-                        color={COLORS.textMuted}
+          <Rail
+            key={group.label}
+            title={group.label}
+            footer={
+              picked ? (
+                <View style={styles.panel}>
+                  <Text variant="heading">{picked.name}</Text>
+                  <Text variant="caption" color={COLORS.textSecondary} style={styles.panelSub}>
+                    {detailLine(picked, week)}
+                  </Text>
+                  <View style={styles.plates}>
+                    {INTERACTIONS.filter((i) => i.roles.includes(picked.role)).map((i) => {
+                      const av = interactionAvailability(i, picked, ctx);
+                      return (
+                        <ActionPlate
+                          key={i.id}
+                          icon={i.icon}
+                          label={`${i.label}${i.moneyCost ? ` · ${formatMoney(i.moneyCost)}` : ''}`}
+                          off={!av.ok}
+                          onPress={() => (av.ok ? interact(picked, i.id) : onToast({ line: av.reason, warn: true }))}
+                        />
+                      );
+                    })}
+                    {getStaffRole(picked.role) ? (
+                      <ActionPlate
+                        icon="exit"
+                        label={`Let go · saves ${formatMoney(picked.salary ?? 0)}/wk`}
+                        onPress={() => {
+                          letGo(picked.id);
+                          setOpen(null);
+                        }}
                       />
-                    </PressableScale>
-                    {expanded && (
-                      <Animated.View entering={ifAnimated(FadeIn.duration(220))} style={styles.actions}>
-                        {getStaffRole(p.role) ? (
-                          <PressableScale
-                            onPress={() => {
-                              letGo(p.id);
-                              setOpen(null);
-                            }}
-                            style={[styles.action, styles.actionOff]}
-                          >
-                            <Ionicons name="exit" size={14} color={COLORS.negative} />
-                            <Text variant="caption" weight="semibold" color={COLORS.text}>
-                              {`Let go · saves ${formatMoney(p.salary ?? 0)}/wk`}
-                            </Text>
-                          </PressableScale>
-                        ) : null}
-                        {options.map((i) => {
-                          const av = interactionAvailability(i, p, ctx);
-                          return (
-                            <PressableScale
-                              key={i.id}
-                              onPress={() => (av.ok ? interact(p, i.id) : setError(av.reason))}
-                              style={[
-                                styles.action,
-                                av.ok
-                                  ? { borderColor: withAlpha(group.color, 0.45), backgroundColor: withAlpha(group.color, 0.1) }
-                                  : styles.actionOff,
-                              ]}
-                            >
-                              <Ionicons
-                                name={i.icon as Glyph}
-                                size={14}
-                                color={av.ok ? group.color : COLORS.textMuted}
-                              />
-                              <Text variant="caption" weight="semibold" color={av.ok ? COLORS.text : COLORS.textMuted}>
-                                {i.label}
-                                {i.moneyCost ? ` · ${formatMoney(i.moneyCost)}` : ''}
-                              </Text>
-                            </PressableScale>
-                          );
-                        })}
-                      </Animated.View>
-                    )}
+                    ) : null}
                   </View>
-                );
-              })}
-            </ListGroup>
-          </View>
+                </View>
+              ) : null
+            }
+          >
+            {members.map((p) => (
+              <PersonCard
+                key={p.id}
+                person={p}
+                color={group.color}
+                picked={open === p.id}
+                onPress={() => setOpen(open === p.id ? null : p.id)}
+              />
+            ))}
+          </Rail>
         );
       })}
 
@@ -292,7 +252,7 @@ export function PeopleSection() {
         money={player.money}
         open={hiring}
         onToggle={(role) => setHiring(hiring === role ? null : role)}
-        onError={setError}
+        onToast={onToast}
         onHired={() => setHiring(null)}
       />
     </View>
@@ -300,165 +260,149 @@ export function PeopleSection() {
 }
 
 /**
- * The open jobs on the team: each role the artist can hire and doesn't have,
- * with this week's two people who'd take it. Hidden until the first opens.
+ * The open jobs on the team: each role the artist can hire and doesn't have.
+ * Tap a role and this week's two people who'd take it open under the row.
+ * Hidden until the first job opens.
  */
 function HireTeam({
   fame,
   money,
   open,
   onToggle,
-  onError,
+  onToast,
   onHired,
 }: {
   fame: number;
   money: number;
   open: string | null;
   onToggle: (role: string) => void;
-  onError: (reason: string | null) => void;
+  onToast: (t: GameToast | null) => void;
   onHired: () => void;
 }) {
   const positions = openPositions();
   const next = STAFF_ROLES.filter((r) => fame < r.minFame).sort((a, b) => a.minFame - b.minFame)[0];
   if (positions.length === 0 && !next) return null;
+  const nextLine = next ? `A ${next.label.toLowerCase()} worth hiring takes your calls at ${FAME_LEVELS[next.minFame].label}.` : null;
+  if (positions.length === 0) {
+    return (
+      <Text variant="caption" color={COLORS.textMuted} center style={styles.nextHire}>
+        {nextLine}
+      </Text>
+    );
+  }
+  const picked = positions.find((p) => p.role === open) ?? null;
+  const def = picked ? getStaffRole(picked.role) : null;
   return (
-    <View>
-      <RuleLabel color={COLORS.gold}>HIRE A TEAM</RuleLabel>
-      {positions.length > 0 ? (
-        <ListGroup>
-          {positions.map(({ role, candidates }) => {
-            const def = getStaffRole(role)!;
-            const expanded = open === role;
-            return (
-              <View key={role} style={expanded ? { backgroundColor: withAlpha(def.color, 0.07) } : null}>
-                <PressableScale onPress={() => onToggle(role)} scaleTo={0.98} style={styles.personHead}>
-                  <Tile3D icon={def.icon} color={def.color} size={36} />
-                  <View style={styles.flex}>
-                    <Text variant="subheading">{def.label}</Text>
-                    <Text variant="caption" muted numberOfLines={2}>
-                      {def.blurb}
-                    </Text>
-                  </View>
-                  <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.textMuted} />
-                </PressableScale>
-                {expanded ? (
-                  <View style={styles.candidates}>
-                    {candidates.map((c) => {
-                      const t = getTemperament(c.temperament);
-                      const afford = money >= c.salary;
-                      return (
-                        <View key={c.name} style={styles.candidate}>
-                          <View style={styles.flex}>
-                            <Text variant="body" weight="semibold">
-                              {c.name}
-                            </Text>
-                            <Text variant="caption" muted>
-                              {`${t.label} · ${t.blurb}`}
-                            </Text>
-                            <Text variant="caption" color={COLORS.textSecondary}>
-                              {`Skill ${c.skill} · ${formatMoney(c.salary)} a week`}
-                            </Text>
-                          </View>
-                          <PressableScale
-                            onPress={() => {
-                              const r = hireStaff(c);
-                              if (r.ok) {
-                                onError(null);
-                                onHired();
-                              } else onError(r.reason);
-                            }}
-                            style={[
-                              styles.action,
-                              afford
-                                ? { borderColor: withAlpha(def.color, 0.5), backgroundColor: withAlpha(def.color, 0.12) }
-                                : styles.actionOff,
-                            ]}
-                          >
-                            <Text variant="caption" weight="semibold" color={afford ? COLORS.text : COLORS.textMuted}>
-                              Hire
-                            </Text>
-                          </PressableScale>
-                        </View>
-                      );
-                    })}
-                    <Text variant="caption" muted center>
-                      {def.perks.join(' · ')}
-                    </Text>
-                  </View>
-                ) : null}
+    <Rail
+      title="Hire a team"
+      footer={
+        <>
+          {picked && def ? (
+            <View style={styles.panel}>
+              <Text variant="heading">{def.label}</Text>
+              <Text variant="caption" color={COLORS.textSecondary} style={styles.panelSub}>
+                {def.blurb}
+              </Text>
+              <View style={styles.candidates}>
+                {picked.candidates.map((c) => {
+                  const t = getTemperament(c.temperament);
+                  return (
+                    <View key={c.name} style={styles.candidate}>
+                      <View style={styles.flex}>
+                        <Text variant="subheading">{c.name}</Text>
+                        <Text variant="caption" color={COLORS.textSecondary}>
+                          {`${t.label} · Skill ${c.skill} · ${formatMoney(c.salary)}/wk`}
+                        </Text>
+                      </View>
+                      <Button
+                        label="Hire"
+                        variant="secondary"
+                        disabled={money < c.salary}
+                        onPress={() => {
+                          const r = hireStaff(c);
+                          if (r.ok) {
+                            onToast(null);
+                            onHired();
+                          } else onToast({ line: r.reason, warn: true });
+                        }}
+                      />
+                    </View>
+                  );
+                })}
               </View>
-            );
-          })}
-        </ListGroup>
-      ) : null}
-      {next ? (
-        <Text variant="caption" muted center style={styles.nextHire}>
-          {`A ${next.label.toLowerCase()} worth hiring takes your calls at ${FAME_LEVELS[next.minFame].label}.`}
-        </Text>
-      ) : null}
-    </View>
+              <Text variant="caption" color={COLORS.textMuted} style={styles.panelSub}>
+                {def.perks.join(' · ')}
+              </Text>
+            </View>
+          ) : null}
+          {nextLine ? (
+            <Text variant="caption" color={COLORS.textMuted} center style={styles.nextHireInline}>
+              {nextLine}
+            </Text>
+          ) : null}
+        </>
+      }
+    >
+      {positions.map(({ role }) => {
+        const d = getStaffRole(role)!;
+        const on = open === role;
+        return (
+          <Pressable key={role} onPress={() => onToggle(role)} style={styles.person} accessibilityRole="button" accessibilityLabel={`Hire a ${d.label}`}>
+            <View style={[styles.faceFrame, on && styles.faceFramePicked]}>
+              <View style={styles.roleCircle}>
+                <Ionicons name={d.icon as Glyph} size={26} color={d.color} />
+              </View>
+            </View>
+            <Text variant="subheading" center numberOfLines={1} style={styles.personName}>
+              {d.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </Rail>
   );
 }
 
 const styles = StyleSheet.create({
-  candidates: { gap: SPACING.sm, paddingHorizontal: SPACING.md, paddingBottom: SPACING.md },
-  candidate: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.xs },
-  nextHire: { marginTop: SPACING.sm },
-  dimFace: { opacity: 0.45 },
   flex: { flex: 1 },
-  resultLine: { marginTop: SPACING.sm },
-  posted: { marginTop: SPACING.md },
-  birthRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  error: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: withAlpha(COLORS.warning, 0.1),
-    borderWidth: 1,
-    borderColor: withAlpha(COLORS.warning, 0.3),
-  },
-  personHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-  },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  birth: { marginBottom: SPACING.lg },
+  person: { width: FACE + 26, alignItems: 'center' },
+  personName: { marginTop: SPACING.sm },
+  faceFrame: { padding: 3, borderRadius: (FACE + 10) / 2, borderWidth: 2, borderColor: 'transparent' },
+  faceFramePicked: { borderColor: '#FFFFFF' },
+  dimFace: { opacity: 0.45 },
+  letter: { width: FACE, height: FACE, borderRadius: FACE / 2, alignItems: 'center', justifyContent: 'center' },
+  letterRound: { borderRadius: FACE / 2 },
+  letterText: { color: '#FFFFFF', fontSize: 26, lineHeight: 32 },
+  roleCircle: {
+    width: FACE,
+    height: FACE,
+    borderRadius: FACE / 2,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: COLORS.surface2,
   },
-  avatarRound: { borderRadius: 19 },
-  bondCol: { alignItems: 'center', gap: 4 },
-  bar: {
-    width: 56,
-    height: 5,
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  barFill: { height: 5, borderRadius: RADIUS.full },
-  actions: {
+  bond: { width: 44, height: 3, marginTop: SPACING.sm, borderRadius: 2, backgroundColor: COLORS.surface2, overflow: 'hidden' },
+  bondFill: { height: 3, borderRadius: 2 },
+  panel: { marginTop: SPACING.base, padding: SPACING.base, borderRadius: RADIUS.md, backgroundColor: COLORS.surface },
+  panelSub: { marginTop: 2 },
+  plates: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.md },
+  plateCell: { width: '48.5%' },
+  plate: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    alignItems: 'center',
     gap: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    paddingBottom: SPACING.md,
-  },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: SPACING.md,
+    minHeight: 46,
     paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.sm + 2,
+    backgroundColor: COLORS.surface2,
   },
-  actionOff: { borderColor: COLORS.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  platePressed: { backgroundColor: COLORS.surface3 },
+  plateOff: { backgroundColor: COLORS.surface },
+  plateText: { flex: 1 },
+  candidates: { gap: SPACING.md, marginTop: SPACING.md },
+  candidate: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  nextHire: { marginBottom: SPACING.xl },
+  nextHireInline: { marginTop: SPACING.base },
 });

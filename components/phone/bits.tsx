@@ -27,7 +27,7 @@ function hoursAgo(post: SocialPost, week: number): number {
     return Math.max(1, Math.round(age * (0.15 + (hashOf(post.id) % 85) / 100)));
   }
   const diff = week - post.week;
-  return diff <= 0 ? (hashOf(post.id) % 22) + 1 : diff * 24 * 7;
+  return diff <= 0 ? (hashOf(post.id) % 22) + 1 : diff * 24 * 30;
 }
 
 /** Chirp: "3h", "2d", or a date. */
@@ -44,8 +44,12 @@ export function gramTime(post: SocialPost, week: number): string {
   if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
   const d = Math.round(h / 24);
   if (d < 7) return `${d} day${d === 1 ? '' : 's'} ago`;
-  const w = Math.round(d / 7);
-  return `${w} week${w === 1 ? '' : 's'} ago`;
+  if (d < 30) {
+    const w = Math.round(d / 7);
+    return `${w} week${w === 1 ? '' : 's'} ago`;
+  }
+  const mo = Math.round(d / 30);
+  return `${mo} month${mo === 1 ? '' : 's'} ago`;
 }
 
 /** VibeGram activity / comments and TokTalk: "3h", "2d", "1w". */
@@ -53,7 +57,7 @@ export function compactTime(post: SocialPost | null, week: number, seed = ''): s
   const h = post ? hoursAgo(post, week) : (hashOf(seed) % 22) + 1;
   if (h < 24) return `${h}h`;
   const d = Math.round(h / 24);
-  return d < 7 ? `${d}d` : `${Math.round(d / 7)}w`;
+  return d < 7 ? `${d}d` : d < 30 ? `${Math.round(d / 7)}w` : `${Math.round(d / 30)}mo`;
 }
 
 /** Wall-clock notifications: "now", "4m", "2h", "3d". */

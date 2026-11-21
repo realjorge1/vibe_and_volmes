@@ -5,7 +5,7 @@ import type {
   ChartFactorBreakdown,
 } from '../../types/music';
 import { clamp } from '../../utils/random';
-import { isBuilding, stepRelease } from '../music/releaseCurve';
+import { isBuilding, qualityPlaylist, stepRelease } from '../music/releaseCurve';
 import { dampFanGain } from '../music/fanGrowth';
 
 const CHART_SIZE = 100;
@@ -223,7 +223,8 @@ export function updateWeeklyCharts(
       const playlistSupport = clamp(
         (t.producerReputation ?? 0) * 0.45 +
           marketingSeed * 0.4 +
-          ctx.labelBacking * 0.15,
+          ctx.labelBacking * 0.15 +
+          qualityPlaylist(t.quality),
         0,
         100
       );

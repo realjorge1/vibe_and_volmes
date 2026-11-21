@@ -12,13 +12,13 @@ import { prepareSense } from './sense';
  * says no to photo access) gets the game's own camera roll instead.
  */
 
-type MediaLibraryModule = typeof import('expo-media-library');
+type MediaLibraryModule = typeof import('expo-media-library/legacy');
 type ManipulatorModule = typeof import('expo-image-manipulator');
 
 // Required only when the native side is in the build: importing them in an older build would crash.
 const MediaLibrary: MediaLibraryModule | null = requireOptionalNativeModule('ExpoMediaLibrary')
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-    (require('expo-media-library') as MediaLibraryModule)
+    (require('expo-media-library/legacy') as MediaLibraryModule)
   : null;
 const Manipulator: ManipulatorModule | null = requireOptionalNativeModule('ExpoImageManipulator')
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports

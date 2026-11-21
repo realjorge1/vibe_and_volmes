@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/formatters';
 import type { CareerDossier } from '../../types/legacy';
 import type { ChronicleArticle } from '../../types/ai';
 import { getEra } from '../../data/culture/eras';
@@ -66,7 +67,7 @@ export function buildDocumentary(d: CareerDossier): string[] {
   if (top.length) {
     paras.push(
       `The footage everyone replays: ${top
-        .map((m) => `${m.headline.toLowerCase()} (week ${m.week})`)
+        .map((m) => `${m.headline.toLowerCase()} (${formatDate(m.week)})`)
         .join('; ')}. That is the part they could not look away from.`
     );
   }
@@ -77,11 +78,11 @@ export function buildDocumentary(d: CareerDossier): string[] {
   // Coda — retirement vs still going.
   if (d.retiredWeek !== null) {
     paras.push(
-      `${d.artistName} walked away in week ${d.retiredWeek}, a ${d.identity.title.toLowerCase()} with a legacy score of ${d.legacy.total}. The mic went quiet. The story did not.`
+      `${d.artistName} walked away in ${formatDate(d.retiredWeek)}, a ${d.identity.title.toLowerCase()} with a legacy score of ${d.legacy.total}. The mic went quiet. The story did not.`
     );
   } else {
     paras.push(
-      `And it is not over. Week ${d.weeksActive}, legacy ${d.legacy.total}, pen still moving. The last chapter of ${d.artistName} has not been written yet.`
+      `And it is not over. ${formatDate(d.weeksActive)}, legacy ${d.legacy.total}, pen still moving. The last chapter of ${d.artistName} has not been written yet.`
     );
   }
 
@@ -110,15 +111,15 @@ export function buildBiography(d: CareerDossier): ChronicleArticle {
     .sort((a, b) => b.weight - a.weight)[0];
   if (defining) {
     paras.push(
-      `If a single moment fixed ${d.artistName} in the public record, it was ${defining.headline.toLowerCase()} (week ${defining.week}) — the kind of thing a career is measured against ever after.`
+      `If a single moment fixed ${d.artistName} in the public record, it was ${defining.headline.toLowerCase()} (${formatDate(defining.week)}) — the kind of thing a career is measured against ever after.`
     );
   }
 
   paras.push(d.identity.blurb);
   paras.push(
     d.retiredWeek !== null
-      ? `${d.artistName} retired in week ${d.retiredWeek} as ${d.identity.title.toLowerCase()}, with a final legacy of ${d.legacy.total} out of 1000.`
-      : `Still active in week ${d.weeksActive}, ${d.identity.title.toLowerCase()} carrying a legacy score of ${d.legacy.total} — and a chapter that refuses to close.`
+      ? `${d.artistName} retired in ${formatDate(d.retiredWeek)} as ${d.identity.title.toLowerCase()}, with a final legacy of ${d.legacy.total} out of 1000.`
+      : `Still active in ${formatDate(d.weeksActive)}, ${d.identity.title.toLowerCase()} carrying a legacy score of ${d.legacy.total} — and a chapter that refuses to close.`
   );
 
   return { title: `${d.artistName}: A Biography`, paragraphs: paras };

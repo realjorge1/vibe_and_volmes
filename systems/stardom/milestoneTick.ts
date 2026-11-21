@@ -5,7 +5,6 @@ import { useMusicStore } from '../../store/musicStore';
 import { useCareerStore } from '../../store/careerStore';
 import { useMilestoneStore } from '../../store/milestoneStore';
 import { useCeremonyStore } from '../../store/ceremonyStore';
-import { useCalendarStore } from '../../store/calendarStore';
 import { FAME_LEVELS } from '../../constants/gameConfig';
 import { fameTierBeat } from '../../data/stardom/fameTiers';
 import { getFameLevelNumber, formatFanCount } from '../../utils/statHelpers';
@@ -48,14 +47,12 @@ export function checkMilestones(): void {
     if (!quiet) celebrateCert(track, cert, week);
   }
 
-  // Number ones: the chart-day reveal celebrates the one it's about to show;
-  // any other (a reveal skipped, an older save) is celebrated here.
-  const chartDay = useCalendarStore.getState().chartDay;
-  const revealPending = !!chartDay && !chartDay.seen && chartDay.week === week && chartDay.beat === 'number-one';
+  // Number ones get their moment the month they happen: it is the chart
+  // day's reveal (closing it settles chart day, so the chart opens face up).
   for (const t of useMusicStore.getState().discography) {
     if (t.peakChartPosition !== 1 || useMilestoneStore.getState().numberOnes.includes(t.id)) continue;
     if (quiet) useMilestoneStore.getState().markNumberOne(t.id);
-    else if (!revealPending) celebrateNumberOne(t.id, t.title);
+    else celebrateNumberOne(t.id, t.title);
   }
 
   const total = useMusicStore.getState().discography.reduce((s, t) => s + t.totalStreams, 0);

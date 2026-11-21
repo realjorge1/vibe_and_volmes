@@ -1,3 +1,4 @@
+import { WEEKS_PER_YEAR } from '../../constants/gameConfig';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { CareerDossier, StoryCard } from '../../types/legacy';
@@ -39,7 +40,7 @@ export function toStoryCard(d: CareerDossier): StoryCard {
     ...(d.ending ? [`${d.ending.label} at ${d.ending.age}`] : []),
     `Peak fans: ${d.peakFans.toLocaleString('en-US')}`,
     `Lifetime earnings: $${Math.round(d.lifetimeEarnings).toLocaleString('en-US')}`,
-    `Weeks active: ${d.weeksActive}${d.comebackCount ? ` · ${d.comebackCount} comeback${d.comebackCount === 1 ? '' : 's'}` : ''}`,
+    `Years active: ${Math.max(1, Math.round(d.weeksActive / WEEKS_PER_YEAR))}${d.comebackCount ? ` · ${d.comebackCount} comeback${d.comebackCount === 1 ? '' : 's'}` : ''}`,
     `Eras survived: ${erasLabel}`,
   ];
 

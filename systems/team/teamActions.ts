@@ -86,7 +86,7 @@ export function hireStaff(c: StaffCandidate): HireResult {
   useGameStore
     .getState()
     .addStoryLine(
-      `You hired ${c.name} as ${def.title}. ${getTemperament(c.temperament).blurb} $${c.salary.toLocaleString('en-US')} a week.`,
+      `You hired ${c.name} as ${def.title}. ${getTemperament(c.temperament).blurb} $${c.salary.toLocaleString('en-US')} a month.`,
       'career',
       'team'
     );

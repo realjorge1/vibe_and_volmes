@@ -44,7 +44,7 @@ export const TAKES: Record<TopicKind, Partial<Record<Take, readonly string[]>>> 
       "{playerName}'s whole career is vibes and a ring light",
       'industry plant with extra fertilizer. {playerName} I see you',
       'not one {playerName} song has made it past my skip button and I respect my skip button',
-      "{playerName} can't sing live and y'all know it. stop gaslighting me",
+      "{playerName} has never once started a show on time and y'all know it. stop gaslighting me",
     ],
     banter: [
       '{playerName} looks like {he} says "it\'s giving" unironically',

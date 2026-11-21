@@ -29,6 +29,8 @@ import { applySigneeAction } from '../mogul/mogulActions';
 import { useMetaStore } from '../../store/metaStore';
 import { publishStoryBeat } from '../social/storyPost';
 import { announceComeback, COMEBACK_TAG } from '../career/comeback';
+import { storyFans, storyMoney } from '../music/fanGrowth';
+import { AUDIENCE_FLOOR } from '../music/releaseCurve';
 
 /** A song put out from a story beat (no studio session). */
 function releaseFromStory(kind: 'holiday' | 'jail-tape' | 'tribute' | 'leak'): void {
@@ -85,6 +87,40 @@ function releaseFromStory(kind: 'holiday' | 'jail-tape' | 'tribute' | 'leak'): v
   }
 }
 
+/** Fills in what a consequence really comes to for this artist, once. */
+export function sizeConsequence(c: EventConsequence): EventConsequence {
+  if (c.sized || (!c.fansDelta && !c.moneyDelta)) return c;
+  const fans = usePlayerStore.getState().player?.stats.fans ?? 0;
+  return {
+    ...c,
+    ...(c.fansDelta ? { fansDelta: storyFans(c.fansDelta, fans) } : {}),
+    ...(c.moneyDelta ? { moneyDelta: storyMoney(c.moneyDelta, fans) } : {}),
+    sized: true,
+  };
+}
+
+/**
+ * A story about a song moves that song. "It hit a playlist" with the streams
+ * sitting still is the gap between the words and the numbers; this closes it,
+ * and those plays then win fans the normal way as the song runs.
+ */
+function liftSong(lift: NonNullable<EventConsequence['songLift']>): void {
+  const music = useMusicStore.getState();
+  const track = music.getLatestTrack();
+  if (!track) return;
+  const fans = usePlayerStore.getState().player?.stats.fans ?? 0;
+  const mult = lift.mult ?? 1;
+  // A song with next to no plays still gets real ones: the people the story reached.
+  const reached = mult > 1 ? Math.round(Math.max(AUDIENCE_FLOOR, fans) * 0.25 * mult) : 0;
+  const weeklyStreams = Math.max(Math.round(track.weeklyStreams * mult), reached);
+  music.updateTrack(track.id, {
+    weeklyStreams,
+    totalStreams: track.totalStreams + Math.max(0, weeklyStreams - track.weeklyStreams) + (lift.addStreams ?? 0),
+    ...(mult >= 3 ? { wentViral: true } : {}),
+    ...(mult > 1 && (track.status === 'forgotten' || track.status === 'fading') ? { status: 'charting' as const } : {}),
+  });
+}
+
 export interface ConsequenceResult {
   socialReaction: SocialReactionType;
   triggeredEventId: string | null;
@@ -96,9 +132,10 @@ export interface ConsequenceResult {
  * Returns the bits the week/social pipeline needs downstream.
  */
 export function applyConsequence(
-  consequence: EventConsequence,
+  unsized: EventConsequence,
   week: number
 ): ConsequenceResult {
+  const consequence = sizeConsequence(unsized);
   const player = usePlayerStore.getState();
   const game = useGameStore.getState();
 
@@ -113,6 +150,8 @@ export function applyConsequence(
   if (consequence.moneyDelta) {
     player.addMoney(consequence.moneyDelta);
   }
+
+  if (consequence.songLift) liftSong(consequence.songLift);
 
   if (consequence.addTags) {
     for (const tag of consequence.addTags) game.addTag(tag);

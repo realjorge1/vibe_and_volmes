@@ -1,3 +1,4 @@
+import { shortDate } from '../../utils/formatters';
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -137,7 +138,7 @@ export function CareerZoom() {
         {dossier.moments.map((m) => (
           <View key={m.id} style={styles.momentRow}>
             <Text variant="caption" color={COLORS.accent} style={styles.wk}>
-              {`W${m.week}`}
+              {shortDate(m.week)}
             </Text>
             <View style={styles.flex}>
               <Text variant="body">{m.headline}</Text>

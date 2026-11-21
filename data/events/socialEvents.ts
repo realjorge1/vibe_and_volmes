@@ -35,7 +35,7 @@ export const SOCIAL_EVENTS: GameEvent[] = [
             { stat: 'fanLoyalty', delta: 12 },
             { stat: 'charisma', delta: 5 },
           ],
-          fansDelta: 15000,
+          fansDelta: 15000, songLift: { mult: 1.8 },
           socialReaction: 'positive',
           flavorText:
             'The creator loses their mind when you repost. New fans flood in through the share.',
@@ -45,7 +45,7 @@ export const SOCIAL_EVENTS: GameEvent[] = [
         id: 'ignore-edit',
         text: 'Don\'t engage. Let it live on its own.',
         consequences: {
-          fansDelta: 8000,
+          fansDelta: 8000, songLift: { mult: 1.8 },
           flavorText:
             'The edit keeps circulating. Not sharing it feels slightly wrong to the creator but the growth is still real.',
         },
@@ -331,17 +331,17 @@ export const SOCIAL_EVENTS: GameEvent[] = [
             { stat: 'charisma', delta: 12 },
             { stat: 'authenticity', delta: -5 },
           ],
-          fansDelta: 60000,
+          fansDelta: 60000, songLift: { mult: 3 },
           socialReaction: 'viral',
           flavorText:
-            'The original creator duets your video and it hits 5 million views. The song charts.',
+            'The original creator duets your video and it takes off. The song starts climbing.',
         },
       },
       {
         id: 'skip-challenge',
         text: 'Let the challenge exist without joining it.',
         consequences: {
-          fansDelta: 25000,
+          fansDelta: 25000, songLift: { mult: 3 },
           socialReaction: 'positive',
           flavorText:
             'The challenge stays organic. The mystery of your absence is its own talking point.',
@@ -514,7 +514,7 @@ export const SOCIAL_EVENTS: GameEvent[] = [
         id: 'laugh',
         text: 'Repost it with “ok but mine’s better.”',
         consequences: {
-          fansDelta: 3_000,
+          fansDelta: 3_000, songLift: { mult: 1.5 },
           statChanges: [{ stat: 'charisma', delta: 2 }],
           socialReaction: 'viral',
           flavorText: 'The internet held a vote. You lost by a little. Your streams went up by a lot.',
@@ -537,7 +537,7 @@ export const SOCIAL_EVENTS: GameEvent[] = [
         id: 'adopt',
         text: 'Sing the wrong words at your next show.',
         consequences: {
-          fansDelta: 2_500,
+          fansDelta: 2_500, songLift: { mult: 1.4 },
           statChanges: [{ stat: 'charisma', delta: 3 }],
           socialReaction: 'viral',
           moment: { kind: 'meme', headline: '{playerName} Sang Their Own Misheard Lyric, and the Crowd Lost It', topic: 'the misheard lyric', heat: 45, valence: 60, tags: ['meme'] },

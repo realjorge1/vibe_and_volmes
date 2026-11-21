@@ -13,6 +13,7 @@ import { useIdentityStore } from '../../store/identityStore';
 import { useLegalStore } from '../../store/legalStore';
 import { usePeopleStore } from '../../store/peopleStore';
 import { useDramaStore } from '../../store/dramaStore';
+import { useCeremonyStore } from '../../store/ceremonyStore';
 import { CALENDAR, careerYear, isNewYearWeek, yearWeek } from './calendar';
 import {
   AWARD_SHOW,
@@ -130,6 +131,37 @@ export function updateChartBoard(week: number, entries: ChartEntry[], worldEvent
   }
   const beat = chartDayBeat(entries, lastWeek);
   if (beat) cal.setChartDay({ week, seen: false, beat });
+
+  // The chart days worth the whole screen: a song breaking into the top ten,
+  // and the career's first time on the chart at all. (A number one has its
+  // own moment, from the milestones.)
+  const firstTime = !music.chartHistory.some((e) => e.week < week);
+  if (beat === 'top-10' || (beat === 'debut' && firstTime)) {
+    const sorted = [...entries].sort((a, b) => a.position - b.position);
+    const star =
+      beat === 'top-10'
+        ? sorted.find((e) => e.position <= 10 && (lastWeek.get(e.trackId) ?? 99) > 10) ?? sorted[0]
+        : sorted[0];
+    if (star) {
+      const last = lastWeek.get(star.trackId) ?? null;
+      useCeremonyStore.getState().enqueue({
+        id: `chart-${week}`,
+        kind: 'chart',
+        week,
+        title: beat === 'top-10' ? 'Top ten' : 'On the chart',
+        subtitle: `“${star.trackTitle}”`,
+        line:
+          beat === 'top-10'
+            ? last !== null
+              ? `Up from #${last}. Everyone’s playing it.`
+              : 'Straight into the top ten. Everyone’s playing it.'
+            : 'Your name on the Hot 50 for the first time.',
+        color: '#36D6FF',
+        count: star.position,
+        from: last ?? 51,
+      });
+    }
+  }
 }
 
 // ─── Awards ───────────────────────────────────────────────────────────────────
@@ -196,7 +228,7 @@ function announceNominations(week: number): void {
   if (mine.length > 0) {
     useGameStore.getState().addTag(NOMINATED_TAG);
     line(
-      `✦ Nominated: ${mine.length} ${AWARD_SHOW.replace('The ', '')} nomination${mine.length > 1 ? 's' : ''} — ${mine.map((n) => n.label).join(', ')}. Award night is in two weeks.`,
+      `✦ Nominated: ${mine.length} ${AWARD_SHOW.replace('The ', '')} nomination${mine.length > 1 ? 's' : ''} — ${mine.map((n) => n.label).join(', ')}. Award night is in two months.`,
       'opportunity'
     );
     pushNotification({

@@ -30,15 +30,12 @@ const styles = StyleSheet.create({
   group: {
     borderRadius: RADIUS.lg - 2,
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderTopColor: 'rgba(255,255,255,0.13)',
-    marginBottom: SPACING.sm + 2,
+    marginBottom: SPACING.md,
     overflow: 'hidden',
   },
   hairline: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: SPACING.md,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: COLORS.hairline,
   },
 });

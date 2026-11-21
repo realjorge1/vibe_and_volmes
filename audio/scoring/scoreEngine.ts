@@ -70,21 +70,26 @@ function mixQuality(mix: MixSettings): number {
   return 70 - MIX_SCORE_SWING + norm * (MIX_SCORE_SWING * 2);
 }
 
+/**
+ * The lowest performance a song with the player's real voice can show. It's
+ * their actual voice, so nothing here is allowed to call it bad: a take can
+ * only ever raise a song. If a song like that flops, it's the market's fault.
+ */
+const REAL_TAKE_FLOOR = 55;
+/** The harshest verdict a song with a real take can get. */
+const REAL_TAKE_VERDICT_FLOOR = 45;
+
 function performancePillar(p: Player, rec: VocalRecording | null): number {
   const s = p.stats;
   const skill = s.vocalSkill * 0.5 + s.charisma * 0.2 + s.discipline * 0.1;
-  if (!rec) {
-    // No real take (e.g. simulated path) — fall back to pure stat read.
-    return clamp(skill + s.talent * 0.2, 1, 100);
-  }
+  const statRead = clamp(skill + s.talent * 0.2, 1, 100);
+  // No real take (e.g. simulated path): the pure stat read.
+  if (!rec) return statRead;
   const confidence = meteringToAmplitude(rec.meteringAvg) * 100; // loud + present
   const timing = estimateTimingStability(rec.peaks);
   const lengthFit = clamp((rec.durationSec / 45) * 100, 25, 100); // ~45s+ feels full
-  return clamp(
-    skill * 0.45 + confidence * 0.22 + timing * 0.22 + lengthFit * 0.11,
-    1,
-    100
-  );
+  const heard = clamp(skill * 0.45 + confidence * 0.22 + timing * 0.22 + lengthFit * 0.11, 1, 100);
+  return Math.max(heard, statRead, REAL_TAKE_FLOOR);
 }
 
 function songwritingPillar(p: Player, lyrics: Lyrics | null): number {
@@ -150,7 +155,9 @@ export function evaluateSong(input: EvaluateInput): SongScore {
   const { player, beat, lyrics, recording, mix } = input;
 
   const breakdown: SongScoreBreakdown = {
-    performance: jitter(performancePillar(player, recording)),
+    performance: recording
+      ? Math.max(REAL_TAKE_FLOOR, jitter(performancePillar(player, recording)))
+      : jitter(performancePillar(player, recording)),
     songwriting: jitter(songwritingPillar(player, lyrics)),
     production: jitter(productionPillar(player, beat, mix)),
     starPower: jitter(starPowerPillar(player)),
@@ -234,7 +241,7 @@ export function evaluateSong(input: EvaluateInput): SongScore {
     viralPotential,
     authenticity,
     overall,
-    verdict: verdictFor(overall),
+    verdict: verdictFor(recording ? Math.max(overall, REAL_TAKE_VERDICT_FLOOR) : overall),
     breakdown,
   };
 }

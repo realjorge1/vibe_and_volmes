@@ -21,7 +21,7 @@ import { weeksLeft } from '../systems/identity/wantsEngine';
 import { saveProgress } from '../systems/persistence';
 import { ageAtWeek, lifeStageForAge } from '../systems/life/age';
 import { STAT_LABELS } from '../constants/gameConfig';
-import { archetypeLabel, genreLabel } from '../utils/formatters';
+import { archetypeLabel, genreLabel, formatDate, shortDate } from '../utils/formatters';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Card } from '../components/ui/Card';
@@ -31,6 +31,8 @@ import { RuleLabel } from '../components/ui/RuleLabel';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
 import { StatBar } from '../components/ui/StatBar';
+import { PowerBars } from '../components/game/PowerBars';
+import { fighterFor } from '../data/roster';
 import { PressableScale } from '../components/ui/PressableScale';
 import { Hint } from '../components/ui/Hint';
 import { Tile3D } from '../components/fx/Tile3D';
@@ -225,7 +227,7 @@ export default function YouModal() {
                   <Text variant="body">{w.text}</Text>
                 </View>
                 <Text variant="caption" muted>
-                  {left === 0 ? 'this week' : `${left} wk`}
+                  {left === 0 ? 'this month' : `${left} mo`}
                 </Text>
               </View>
             );
@@ -258,11 +260,15 @@ export default function YouModal() {
         <QuickStats stats={player.stats} />
       </View>
       <RuleLabel color={COLORS.accent}>SKILLS</RuleLabel>
-      <Grid columns={2} gap={SPACING.base}>
-        {SKILLS.map((key) => (
-          <StatBar key={key} label={STAT_LABELS[key]} value={player.stats[key as keyof typeof player.stats] as number} />
-        ))}
-      </Grid>
+      {/* The fighter sheet: the same bars the character select showed, in the archetype's color. */}
+      <PowerBars
+        powers={SKILLS.map((key) => ({
+          label: STAT_LABELS[key],
+          value: player.stats[key as keyof typeof player.stats] as number,
+          color: fighterFor(player.archetype)?.color ?? COLORS.primary,
+        }))}
+        labelWidth={118}
+      />
 
       {/* ─── Traits ─── */}
       <RuleLabel color={'#FF7EBD'}>{`TRAITS · ${traits.length}`}</RuleLabel>
@@ -314,7 +320,7 @@ export default function YouModal() {
             <View style={styles.flex}>
               <Text variant="heading">{`${era.name} era`}</Text>
               <Text variant="caption" muted style={styles.small}>
-                {`${getAesthetic(era.aesthetic)?.label ?? era.aesthetic} · ${getPersona(era.persona).label} · since week ${era.startedWeek} · ${era.trackIds.length} song${era.trackIds.length === 1 ? '' : 's'}`}
+                {`${getAesthetic(era.aesthetic)?.label ?? era.aesthetic} · ${getPersona(era.persona).label} · since ${formatDate(era.startedWeek)} · ${era.trackIds.length} song${era.trackIds.length === 1 ? '' : 's'}`}
               </Text>
             </View>
           </View>
@@ -335,7 +341,7 @@ export default function YouModal() {
                 {`${e.name} era`}
               </Text>
               <Text variant="caption" muted>
-                {`weeks ${e.startedWeek}–${e.endedWeek ?? week} · ${e.peak ? `peak #${e.peak}` : 'no chart'}`}
+                {`${shortDate(e.startedWeek)}–${shortDate(e.endedWeek ?? week)} · ${e.peak ? `peak #${e.peak}` : 'no chart'}`}
               </Text>
             </View>
           ))}

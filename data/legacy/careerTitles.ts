@@ -292,7 +292,7 @@ export const CAREER_TITLES: CareerTitleDef[] = [
   {
     id: 'number-one',
     label: 'Number One',
-    blurb: 'For one week, nobody was bigger.',
+    blurb: 'For one month, nobody was bigger.',
     hint: 'Get a song to number one.',
     icon: 'podium',
     color: '#FFCE5C',

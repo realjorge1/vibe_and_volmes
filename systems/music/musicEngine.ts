@@ -5,7 +5,7 @@ import { TRACK_QUALITY_WEIGHTS } from '../../constants/gameConfig';
 import { generateTrackTitle } from '../../utils/nameGenerator';
 import { clamp, gaussRand, chance, randInt } from '../../utils/random';
 import { fameReach } from '../../utils/statHelpers';
-import { AUDIENCE_FLOOR, isUpcoming, planRelease } from './releaseCurve';
+import { AUDIENCE_FLOOR, isUpcoming, planRelease, qualityLift, qualityPlaylist } from './releaseCurve';
 import { dampFanGain } from './fanGrowth';
 import {
   getChartPosition,
@@ -193,6 +193,7 @@ export function simulateRelease(
     PLAYS_SCALE *
     (1 + genre.viralPotential / 20) *
     planMult *
+    qualityLift(track.quality) *
     (0.7 + Math.random() * 0.6);
 
   const plan = planRelease({
@@ -225,6 +226,7 @@ export function simulateRelease(
     const cs = computeChartScore({
       weeklyStreams: streamCount,
       ...opts.chartFactors,
+      playlistSupport: clamp(opts.chartFactors.playlistSupport + qualityPlaylist(track.quality), 0, 100),
       socialBuzz: clamp(opts.chartFactors.socialBuzz + 30 * reach * reach, 0, 100),
     });
     chartPosition = chartPositionFromScore(cs.score);

@@ -98,7 +98,7 @@ export function resolveInfluences(
   if (mental.addictionRisk > 60 && Math.random() < 0.15) {
     addMental(b, 'depression', 8);
     addMental(b, 'paranoia', 6);
-    note(b, 'A bad week. Things almost slipped out of control.');
+    note(b, 'A bad month. Things almost slipped out of control.');
   }
 
   // 4. Controversy heat → streams/fans + money suppression.

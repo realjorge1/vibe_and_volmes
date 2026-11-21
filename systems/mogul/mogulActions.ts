@@ -170,7 +170,7 @@ export function pushSignee(npcId: string): ActionResult {
   if (!signee || !npc || !player) return { ok: false, reason: 'Not on your roster' };
   const week = useGameStore.getState().week;
   if (signee.lastPushWeek !== null && week - signee.lastPushWeek < PUSH_COOLDOWN) {
-    return { ok: false, reason: `Again in ${PUSH_COOLDOWN - (week - signee.lastPushWeek)} weeks` };
+    return { ok: false, reason: `Again in ${PUSH_COOLDOWN - (week - signee.lastPushWeek)} months` };
   }
   const cost = pushCost(npc);
   if (player.money < cost) return { ok: false, reason: `Needs $${cost.toLocaleString('en-US')}` };

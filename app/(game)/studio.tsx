@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { ReleaseReception } from '../../types/music';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
@@ -12,30 +12,31 @@ import { releasePulse } from '../../systems/music/releaseCurve';
 import { track } from '../../systems/telemetry';
 import { releaseQuickTrack } from '../../systems/music/quickRelease';
 import { useLegalStore } from '../../store/legalStore';
-import { StudioExtras } from '../../components/studio/StudioExtras';
+import { CatalogPanel, StudioMoves } from '../../components/studio/StudioExtras';
 import { usePremiumStore } from '../../store/premiumStore';
 import { getCosmetic } from '../../data/premium/catalog';
-import { Screen } from '../../components/ui/Screen';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { Text } from '../../components/ui/Typography';
-import { ListGroup } from '../../components/ui/ListGroup';
-import { RuleLabel } from '../../components/ui/RuleLabel';
-import { Hint } from '../../components/ui/Hint';
+import { isEnabled } from '../../constants/featureFlags';
+import { voiceEngineAvailable } from '../../audio/vocal/engine';
+import { ENERGY_COST } from '../../constants/liveConfig';
+import { msUntilEnergy } from '../../systems/live/energySystem';
 import { PressableScale } from '../../components/ui/PressableScale';
+import { Screen } from '../../components/ui/Screen';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Typography';
+import { Hint } from '../../components/ui/Hint';
+import { Rail } from '../../components/game/Rail';
+import { HudBar, energyColor } from '../../components/game/HudBar';
+import { HERO_BLEED } from '../../components/game/GameHero';
 import { CoverArt } from '../../components/audio/CoverArt';
-import { Vinyl3D } from '../../components/fx/Vinyl3D';
-import { useCurrentLook } from '../../components/look/ArtistPortrait';
-import { Orb3D } from '../../components/fx/Orb3D';
-import { Tile3D } from '../../components/fx/Tile3D';
-import { RingGauge } from '../../components/fx/RingGauge';
+import { Photo } from '../../components/visuals/Photo';
+import { studioMicPhoto } from '../../systems/visuals/activityArt';
 import { formatStreams } from '../../utils/statHelpers';
-import { ordinal } from '../../utils/formatters';
-import { COLORS, GRADIENTS, RADIUS, SPACING, shade, ifAnimated, withAlpha } from '../../constants/theme';
+import { formatWait, ordinal } from '../../utils/formatters';
+import { COLORS, FONTS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
 
-const QUICK_ENERGY_COST = 25;
+const QUICK_ENERGY_COST = ENERGY_COST.quickDrop;
+/** How far the title climbs onto the art, where the fade has made it dark enough to read. */
+const ART_OVERLAP = 84;
 
 const RECEPTION_COLOR: Record<ReleaseReception, string> = {
   flop: COLORS.negative,
@@ -46,36 +47,25 @@ const RECEPTION_COLOR: Record<ReleaseReception, string> = {
   viral: COLORS.gold,
 };
 
-const STEPS = [
-  { icon: 'musical-notes', label: 'Beat' },
-  { icon: 'create', label: 'Lyrics' },
-  { icon: 'mic', label: 'Record' },
-  { icon: 'options', label: 'Mix' },
-  { icon: 'rocket', label: 'Drop' },
-] as const;
-const STEP_COLOR = '#6C6894';
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '♪';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
+/**
+ * The Studio. Its key art is the mic: one big photo fading into the canvas,
+ * with the name and one big thing to do under it. Then, quietly: the latest
+ * release, your other moves, your songs, and the catalog folded away. One
+ * thing shouts here, and it's "make a song".
+ */
 export default function Studio() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const player = usePlayerStore((s) => s.player);
   const week = useGameStore((s) => s.week);
   const discography = useMusicStore((s) => s.discography);
   const lastRelease = useMusicStore((s) => s.lastRelease);
   const producedSongs = useAudioStore((s) => s.producedSongs);
   const startDraft = useAudioStore((s) => s.startDraft);
+  const draft = useAudioStore((s) => s.draft);
   const activeTheme = usePremiumStore((s) => s.activeTheme);
   const [busy, setBusy] = useState(false);
   const inJail = useLegalStore((s) => s.activeCase?.stage === 'jailed');
-  // The artist's face on the record label (a picture disc).
-  const look = useCurrentLook();
 
   // How many players ever open the Studio is a golden-path question.
   useEffect(() => {
@@ -84,25 +74,37 @@ export default function Studio() {
 
   if (!player) return null;
 
-  // Premium studio theme is a pure recolor of the studio accent — cosmetic only.
+  // Premium studio theme is a pure recolor of the studio accent: cosmetic only.
   const theme = getCosmetic(activeTheme ?? '')?.themeColor;
-  const themeColor = theme ?? COLORS.secondary;
-  const labelColors = theme
-    ? [shade(theme, 0.45), theme, shade(theme, -0.35)]
-    : GRADIENTS.brand;
-  const canQuick = player.stats.energy >= QUICK_ENERGY_COST;
+  const energy = Math.round(player.stats.energy);
+  const canQuick = energy >= QUICK_ENERGY_COST && !inJail;
+
+  // A song in progress is real work, sometimes waiting on energy. Don't lose it.
+  const resumable = draft && (draft.recording || draft.beatId) ? draft : null;
+  const lowEnergy = energy < ENERGY_COST.song;
+
+  const startFresh = () => {
+    if (inJail) return;
+    // Voice first needs the native audio engine. Without it, the old flow still works.
+    const voiceFirst = isEnabled('voiceFirst') && voiceEngineAvailable();
+    startDraft(voiceFirst);
+    router.push(voiceFirst ? '/(create)/booth' : '/(create)/beat');
+  };
 
   const createSong = () => {
     if (inJail) return;
-    startDraft();
-    router.push('/(create)/beat');
+    if (resumable) {
+      router.push(`/(create)/${resumable.step}` as never);
+      return;
+    }
+    startFresh();
   };
 
   const quickDrop = () => {
-    if (!canQuick || busy || inJail) return;
+    if (!canQuick || busy) return;
     setBusy(true);
     // Quick drop has no beat/marketing/collab, but still charts on the live
-    // world factors (trend, label backing, reputation) — and goes through the
+    // world factors (trend, label backing, reputation), and goes through the
     // same release hooks as everything else (traits, era, masters, comeback).
     const result = releaseQuickTrack();
     if (result) {
@@ -118,173 +120,150 @@ export default function Studio() {
     ? discography.find((t) => t.id === lastRelease.track.id) ?? lastRelease.track
     : null;
   const pulse = liveTrack ? releasePulse(liveTrack, week) : null;
-  const vinylSize = Math.min(220, width - 140);
+  // Tall enough to feel like key art, short enough to keep Record above the fold.
+  const artH = Math.round(Math.min(width * 1.05, height * 0.46));
+  const released = discography.length;
 
   return (
-    <Screen scroll>
-      <ScreenHeader
-        eyebrow="RECORDING STUDIO"
-        title="The Studio"
-        accent={themeColor}
-        right={<Orb3D size={48} color={themeColor} icon="mic" />}
-      />
-      <Hint screen="studio" />
-
-      <Card accent={themeColor} style={styles.hero}>
-        {/* The deck only turns while something plays, and nothing plays here. */}
-        <View style={styles.stage}>
-          <Vinyl3D
-            size={vinylSize}
-            label={initials(player.artistName)}
-            colors={labelColors}
-            photo={look ? { src: look.photo.src, w: look.photo.w, h: look.photo.h, face: look.face } : null}
-            spinning={false}
+    <Screen scroll fullBleedTop>
+      <View style={[styles.hero, { paddingTop: artH - ART_OVERLAP }]}>
+        <View style={[styles.art, { height: artH }]}>
+          <Photo photo={studioMicPhoto()} style={StyleSheet.absoluteFill} priority="high" />
+          {theme ? (
+            <LinearGradient
+              colors={[withAlpha(theme, 0.34), withAlpha(theme, 0)]}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 0.8 }}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
+          <LinearGradient
+            colors={['rgba(6,10,20,0.3)', 'rgba(6,10,20,0)', 'rgba(6,10,20,0)', COLORS.bg]}
+            locations={[0, 0.14, 0.5, 1]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
           />
         </View>
-        <Text variant="title" center>
-          Make a real song
+        <Text style={styles.title}>THE STUDIO</Text>
+        <Text variant="body" color={COLORS.textSecondary} center>
+          {released === 0
+            ? 'Record your voice, try it on any beat, drop it.'
+            : `${released} ${released === 1 ? 'song' : 'songs'} out in the world.`}
         </Text>
-        <Text variant="caption" muted center style={styles.sub}>
-          Pick a beat, write lyrics, record your vocals, mix it, and drop it into the world.
-        </Text>
-        <View style={styles.steps}>
-          {STEPS.map((s, i) => (
-            <View key={s.label} style={styles.step}>
-              <Tile3D icon={s.icon} color={i === 0 ? themeColor : STEP_COLOR} size={34} />
-              <Text variant="label" color={COLORS.textMuted} style={styles.stepLabel}>
-                {s.label.toUpperCase()}
-              </Text>
-            </View>
-          ))}
-        </View>
         <Button
-          label={inJail ? 'Locked up: no studio inside' : 'Start a song'}
-          icon={inJail ? 'lock-closed' : 'add-circle'}
+          label={inJail ? 'No studio inside' : resumable ? 'Finish your song' : 'Record a song'}
+          icon={inJail ? 'lock-closed' : 'mic'}
           variant="brand"
           size="lg"
+          fullWidth
           disabled={inJail}
           onPress={createSong}
-          style={styles.btn}
+          style={styles.record}
         />
-      </Card>
-
-      <View style={styles.quick}>
-        <Tile3D icon="flash" color={COLORS.warning} dim={!canQuick} size={42} />
-        <View style={styles.flex}>
-          <Text variant="subheading">Quick drop a single</Text>
-          <Text variant="caption" muted numberOfLines={1}>
-            {canQuick ? `Skip the booth · −${QUICK_ENERGY_COST} energy` : 'Too drained. Rest first.'}
+        {!inJail && lowEnergy ? (
+          <Text variant="caption" color={COLORS.warning} center style={styles.warn}>
+            {`Low on energy. Recording is free, but releasing takes ${ENERGY_COST.song}: you'll have it in ${formatWait(msUntilEnergy(ENERGY_COST.song))}.`}
           </Text>
-        </View>
-        <PressableScale
-          onPress={quickDrop}
-          disabled={!canQuick || busy}
-          style={[styles.quickBtn, !canQuick && styles.quickBtnOff]}
-        >
-          <Text variant="caption" weight="bold" color={canQuick ? COLORS.text : COLORS.textMuted}>
-            Drop
+        ) : null}
+        {!inJail && resumable ? (
+          <PressableScale onPress={startFresh} style={styles.quick} accessibilityLabel="Start a new song">
+            <Text variant="caption" weight="semibold" color={COLORS.textSecondary}>
+              Start a new one instead
+            </Text>
+          </PressableScale>
+        ) : null}
+        <Pressable onPress={quickDrop} disabled={!canQuick || busy} hitSlop={8} style={styles.quick} accessibilityRole="button" accessibilityLabel="Quick drop a single">
+          <Ionicons name="flash" size={13} color={canQuick ? energyColor(energy) : COLORS.textMuted} />
+          <Text variant="caption" weight="semibold" color={canQuick ? COLORS.textSecondary : COLORS.textMuted}>
+            {inJail ? 'Nothing drops from in here' : canQuick ? `Quick drop a single · ${QUICK_ENERGY_COST} energy` : 'Too drained to quick drop'}
           </Text>
-          <Ionicons name="paper-plane" size={13} color={canQuick ? COLORS.warning : COLORS.textMuted} />
-        </PressableScale>
+        </Pressable>
       </View>
 
-      {lastRelease && liveTrack && (
-        <Animated.View entering={ifAnimated(FadeInDown.springify().damping(15))}>
-          <Card accent={recColor}>
-            <View style={styles.row}>
-              <CoverArt coverArtId={null} title={lastRelease.track.title} size={56} />
-              <View style={styles.flex}>
-                <Text variant="label" muted>
-                  LATEST RELEASE
-                </Text>
-                <Text variant="heading" numberOfLines={2} style={styles.releaseTitle}>
-                  &quot;{lastRelease.track.title}&quot;
-                </Text>
-              </View>
-              <Badge label={lastRelease.reception} color={recColor} filled />
-            </View>
-            <Text variant="caption" muted style={styles.msg}>
-              {lastRelease.message}
-            </Text>
-            {pulse ? (
-              <Text variant="caption" color={recColor} style={styles.pulse}>
-                {pulse}
+      <HudBar style={styles.hud} />
+      <Hint screen="studio" />
+
+      <StudioMoves inJail={inJail} />
+
+      {lastRelease && liveTrack ? (
+        <View style={styles.latest}>
+          <View style={styles.latestHead}>
+            <CoverArt
+              coverArtId={producedSongs.find((s) => s.trackId === lastRelease.track.id)?.coverArtId ?? null}
+              title={lastRelease.track.title}
+              size={68}
+            />
+            <View style={styles.flex}>
+              <Text variant="label" color={recColor} style={styles.reception}>
+                {lastRelease.reception.toUpperCase()}
               </Text>
-            ) : null}
-            <View style={styles.stats}>
-              <Stat icon="star" label="Critics" value={`${lastRelease.criticsScore}`} color={COLORS.secondary} />
-              <Stat icon="play" label="Streams" value={formatStreams(liveTrack.totalStreams)} color={COLORS.accent} />
-              <Stat
-                icon="podium"
-                label="Peak"
-                value={liveTrack.peakChartPosition ? ordinal(liveTrack.peakChartPosition) : '—'}
-                color={COLORS.gold}
-              />
-              <Stat
-                icon="people"
-                label="Fans won"
-                value={formatStreams(liveTrack.fansEarned ?? lastRelease.fansGained)}
-                color={COLORS.positive}
-              />
+              <Text variant="title" numberOfLines={2}>
+                {lastRelease.track.title}
+              </Text>
             </View>
-          </Card>
-        </Animated.View>
-      )}
+          </View>
+          <Text variant="caption" color={COLORS.textSecondary} style={styles.latestLine}>
+            {pulse ?? lastRelease.message}
+          </Text>
+          <View style={styles.stats}>
+            <Stat label="Streams" value={formatStreams(liveTrack.totalStreams)} />
+            <Stat label="Peak" value={liveTrack.peakChartPosition ? ordinal(liveTrack.peakChartPosition) : '—'} />
+            <Stat label="Critics" value={`${lastRelease.criticsScore}`} />
+            <Stat label="Fans won" value={formatStreams(liveTrack.fansEarned ?? lastRelease.fansGained)} />
+          </View>
+        </View>
+      ) : null}
 
-      <StudioExtras inJail={inJail} />
-
-      {producedSongs.length > 0 && (
-        <>
-          <RuleLabel>{`YOUR SONGS · ${producedSongs.length}`}</RuleLabel>
-          <ListGroup>
-            {producedSongs.map((s) => (
-              <View key={s.id} style={styles.songRow}>
-                <CoverArt coverArtId={s.coverArtId} title={s.title} size={46} />
-                <View style={styles.flex}>
-                  <Text variant="subheading" numberOfLines={1}>
-                    {s.title}
-                  </Text>
-                  <Text variant="caption" muted numberOfLines={1}>
-                    Wk {s.releasedAtWeek} · {s.emotionalTone}
-                    {s.exported ? ' · exported' : ''}
-                  </Text>
-                </View>
-                <View style={styles.songScore}>
-                  <RingGauge progress={s.score.overall / 100} size={38} stroke={3} color={COLORS.gold}>
-                    <Text variant="caption" weight="bold" color={COLORS.gold} style={styles.scoreNum}>
-                      {s.score.overall}
-                    </Text>
-                  </RingGauge>
-                  <Text variant="label" muted style={styles.verdict} numberOfLines={1}>
-                    {s.score.verdict}
-                  </Text>
+      {producedSongs.length > 0 ? (
+        <Rail title="Released songs" meta={`${producedSongs.length}`}>
+          {producedSongs.map((s) => (
+            <Pressable
+              key={s.id}
+              style={styles.song}
+              onPress={() => router.push({ pathname: '/song-modal', params: { id: s.id } } as never)}
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${s.title}`}
+            >
+              <View>
+                <CoverArt coverArtId={s.coverArtId} title={s.title} size={124} />
+                <View style={styles.songPlay}>
+                  <Ionicons name="play" size={18} color="#FFFFFF" style={styles.songPlayGlyph} />
                 </View>
               </View>
-            ))}
-          </ListGroup>
-        </>
-      )}
+              <Text variant="subheading" numberOfLines={1} style={styles.songTitle}>
+                {s.title}
+              </Text>
+              <Text variant="caption" color={COLORS.textMuted} numberOfLines={1}>
+                {`${s.score.overall} · ${s.score.verdict}`}
+              </Text>
+            </Pressable>
+          ))}
+        </Rail>
+      ) : null}
 
-      {discography.length === 0 && producedSongs.length === 0 && (
-        <View style={styles.empty}>
-          <Ionicons name="disc-outline" size={26} color={COLORS.textMuted} />
-          <Text variant="caption" muted center>
-            You haven&apos;t released anything yet. The world is waiting.
-          </Text>
-        </View>
-      )}
+      <CatalogPanel inJail={inJail} />
+
+      {isEnabled('soundLab') ? (
+        <Button
+          label="Sound Lab (test)"
+          icon="flask"
+          variant="outline"
+          onPress={() => router.push('/sound-lab')}
+          fullWidth
+        />
+      ) : null}
     </Screen>
   );
 }
 
-function Stat({ icon, label, value, color }: { icon: string; label: string; value: string; color: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
-      <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={13} color={color} />
-      <Text variant="subheading" style={styles.statValue} numberOfLines={1}>
+      <Text variant="metric" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </Text>
-      <Text variant="label" muted style={styles.statLabel}>
+      <Text variant="label" color={COLORS.textMuted} style={styles.statLabel}>
         {label.toUpperCase()}
       </Text>
     </View>
@@ -292,61 +271,48 @@ function Stat({ icon, label, value, color }: { icon: string; label: string; valu
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingTop: SPACING.xs },
-  stage: { alignItems: 'center', marginBottom: SPACING.xs },
-  row: { flexDirection: 'row', gap: SPACING.md, alignItems: 'center' },
   flex: { flex: 1 },
-  sub: { marginTop: SPACING.xs, lineHeight: 18, paddingHorizontal: SPACING.sm },
-  steps: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: SPACING.base,
-    paddingHorizontal: SPACING.xs,
-  },
-  step: { alignItems: 'center', gap: 6 },
-  stepLabel: { fontSize: 8.5, letterSpacing: 1 },
-  btn: { marginTop: SPACING.base },
-  quick: {
-    flexDirection: 'row',
+  hero: {
+    marginHorizontal: -HERO_BLEED,
+    paddingHorizontal: HERO_BLEED,
     alignItems: 'center',
-    gap: SPACING.md,
-    paddingVertical: SPACING.sm,
-    marginBottom: SPACING.sm,
   },
-  quickBtn: {
-    flexDirection: 'row',
+  art: { position: 'absolute', top: 0, left: 0, right: 0 },
+  title: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.families.display['800'],
+    fontSize: 48,
+    lineHeight: 52,
+    letterSpacing: 0.4,
+  },
+  record: { marginTop: SPACING.lg },
+  warn: { marginTop: SPACING.md, lineHeight: 17 },
+  quick: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.md, paddingVertical: SPACING.xs },
+  hud: { marginTop: SPACING.lg, marginBottom: SPACING.xl },
+  latest: {
+    padding: SPACING.base,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.surface,
+    marginBottom: SPACING.xl,
+  },
+  latestHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  reception: { fontSize: 10.5, letterSpacing: 1.2, marginBottom: 2 },
+  latestLine: { marginTop: SPACING.md },
+  stats: { flexDirection: 'row', marginTop: SPACING.base },
+  stat: { flex: 1, alignItems: 'center' },
+  statLabel: { fontSize: 9.5, letterSpacing: 0.8, marginTop: 1 },
+  song: { width: 124 },
+  songTitle: { marginTop: SPACING.sm },
+  songPlay: {
+    position: 'absolute',
+    right: SPACING.sm,
+    bottom: SPACING.sm,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: SPACING.md + 2,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-    borderColor: withAlpha(COLORS.warning, 0.5),
-    backgroundColor: withAlpha(COLORS.warning, 0.12),
+    justifyContent: 'center',
+    backgroundColor: 'rgba(6,10,20,0.72)',
   },
-  quickBtnOff: { borderColor: COLORS.border, backgroundColor: 'rgba(255,255,255,0.04)' },
-  releaseTitle: { marginTop: 2 },
-  msg: { marginTop: SPACING.md, lineHeight: 19 },
-  pulse: { marginTop: SPACING.xs, lineHeight: 18 },
-  stats: {
-    flexDirection: 'row',
-    marginTop: SPACING.md,
-    paddingTop: SPACING.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.border,
-  },
-  stat: { flex: 1, alignItems: 'center', gap: 3 },
-  statValue: { fontSize: 14 },
-  statLabel: { fontSize: 8.5, letterSpacing: 1 },
-  songRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-  },
-  songScore: { alignItems: 'center', gap: 3, width: 64 },
-  scoreNum: { fontSize: 12 },
-  verdict: { fontSize: 8, letterSpacing: 0.6 },
-  empty: { alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xl },
+  songPlayGlyph: { marginLeft: 2 },
 });

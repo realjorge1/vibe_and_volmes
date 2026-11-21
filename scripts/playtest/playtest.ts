@@ -6,9 +6,13 @@
  *   node --import tsx scripts/playtest/playtest.ts [--careers 24] [--weeks 300] [--seed 7] [--json out.json]
  *
  * It plays like a casual player: random choices, a couple of activities a
- * week, a song every month or so, some label offers taken, festival slots
- * accepted, award nights attended. Energy is topped up between weeks as if
- * some real time passed (wall-clock regen can't run in a script).
+ * month, a song every few months (mostly real Studio songs), some label offers
+ * taken, festival slots accepted, award nights attended.
+ *
+ * Energy is real: the bot spends it exactly as a player does and, when the
+ * calendar locks, walks away for a few hours and comes back. So the report can
+ * say how many real days a career takes. `--energy gift` puts back the old
+ * +45 a month, for comparing with runs from before the energy gate.
  *
  * Randomness is seeded, so two runs with the same flags are comparable
  * before and after a change.
@@ -61,6 +65,11 @@ import { CITIES } from '../../data/cities';
 import { GENRES } from '../../data/genres';
 import * as POOLS from '../../data/events';
 import { botHooks } from './hooks';
+import { useAudioStore } from '../../store/audioStore';
+import { BEAT_CATALOG } from '../../data/beats/beatCatalog';
+import { dealFor } from '../../data/beats/beatPrice';
+import { releaseDraft } from '../../systems/songs/releaseSong';
+import { advanceEnergyCost, ENERGY_COST, LIVE_CONFIG } from '../../constants/liveConfig';
 import { useMilestoneStore } from '../../store/milestoneStore';
 
 
@@ -79,6 +88,7 @@ const CAREERS = flag('careers', 24);
 const MAX_WEEKS = flag('weeks', 300);
 const SEED = flag('seed', 7);
 const JSON_OUT = flagStr('json');
+const ENERGY_MODE: 'real' | 'gift' = flagStr('energy') === 'gift' ? 'gift' : 'real';
 
 /**
  * Content gates, as percentages. The run FAILS (exit 1) when either is
@@ -143,6 +153,10 @@ interface CareerLog {
   awardsWon: number;
   traitsEarned: string[];
   extra: Record<string, number>;
+  /** Real hours the player has lived through, at the end of each career year. */
+  hoursAtYear: number[];
+  hours: number;
+  sessions: number;
 }
 
 function newLife(): void {
@@ -168,11 +182,35 @@ function newLife(): void {
   initializeFirstWeek();
 }
 
-/** As if some hours passed between weeks: the wall-clock energy came back. */
-function restBetweenWeeks(): void {
+/** Points of energy per real hour. */
+const ENERGY_PER_HOUR = LIVE_CONFIG.ENERGY_MAX / (LIVE_CONFIG.ENERGY_FULL_RECHARGE_MS / 3_600_000);
+/** About how long a month takes to play, in hours. */
+const MONTH_HOURS = 1 / 60;
+
+function addEnergy(points: number): void {
   const p = usePlayerStore.getState().player!;
-  usePlayerStore.getState().setStatDirect('energy', Math.min(100, p.stats.energy + 45));
+  usePlayerStore.getState().setStatDirect('energy', Math.min(LIVE_CONFIG.ENERGY_MAX, p.stats.energy + points));
   useLiveStore.getState().setEnergyUpdatedAt(Date.now());
+}
+
+/**
+ * Real life between months. In `gift` mode a free top-up. Otherwise a little
+ * energy for the minute a month took, and when the calendar is locked the
+ * player leaves: a few hours, or a night, and the bar has refilled that much.
+ */
+function passRealTime(log: CareerLog): void {
+  if (ENERGY_MODE === 'gift') {
+    addEnergy(45);
+    return;
+  }
+  log.hours += MONTH_HOURS;
+  addEnergy(MONTH_HOURS * ENERGY_PER_HOUR);
+  const cost = advanceEnergyCost(useGameStore.getState().week);
+  if (usePlayerStore.getState().player!.stats.energy >= cost) return;
+  const gap = pickOne([2, 3, 4, 5, 8, 10]);
+  log.hours += gap;
+  log.sessions += 1;
+  addEnergy(gap * ENERGY_PER_HOUR);
 }
 
 function resolveSlate(log: CareerLog, reactions: SocialReactionType[], ids: string[]): void {
@@ -183,7 +221,7 @@ function resolveSlate(log: CareerLog, reactions: SocialReactionType[], ids: stri
     log.slated.set(event.id, (log.slated.get(event.id) ?? 0) + 1);
     const key = `${event.id}#${event.telling ?? 0}`;
     log.told.set(key, (log.told.get(key) ?? 0) + 1);
-    const choices = getAvailableChoices(event, g.playerTags);
+    const choices = getAvailableChoices(event, g.playerTags, usePlayerStore.getState().player!.money);
     const choice = choices.length > 0 ? pickOne(choices) : event.choices[0];
     const result = applyConsequence(choice.consequences, g.week);
     reactions.push(result.socialReaction);
@@ -202,12 +240,50 @@ function resolveSlate(log: CareerLog, reactions: SocialReactionType[], ids: stri
 function doActivities(): void {
   const n = 1 + Math.floor(rnd() * 2);
   for (let i = 0; i < n; i++) {
+    // A person saves enough to get to next month rather than stranding themselves.
+    if (usePlayerStore.getState().player!.stats.energy < 25) return;
     const ctx = buildActivityContext();
     if (!ctx) return;
     const open = LIFE_ACTIVITIES.filter((a) => !a.opens && a.outcomes.length > 0 && activityAvailability(a, ctx).ok);
     if (open.length === 0) return;
     playerDoActivity(pickOne(open).id);
   }
+}
+
+/** A plausible take: a person singing for about a minute. */
+const BOT_TAKE = {
+  id: 'bot-take',
+  uri: 'bot-take.m4a',
+  durationSec: 70,
+  createdAt: 0,
+  peaks: Array.from({ length: 80 }, (_, i) => 0.5 + 0.1 * Math.sin(i / 2)),
+  meteringAvg: -18,
+};
+
+/** A song through the real Studio path: a take, a beat that fits, written words half the time. */
+function releaseStudioSong(): boolean {
+  const player = usePlayerStore.getState().player!;
+  const audio = useAudioStore.getState();
+  audio.startDraft(true);
+  const fits = BEAT_CATALOG.filter((b) => b.flattersGenres.includes(player.genre));
+  const beat = pickOne(fits.length > 0 ? fits : BEAT_CATALOG);
+  audio.patchDraft({
+    beatId: dealFor(beat).cost <= player.money ? beat.id : null,
+    title: `Song ${Math.floor(rnd() * 1e6)}`,
+    recording: BOT_TAKE,
+    lyrics: rnd() < 0.5 ? { theme: 'love', source: 'written', wordCount: 120, sections: [] } : null,
+    ...(botPromoDraft()),
+  });
+  const draft = useAudioStore.getState().draft!;
+  const out = releaseDraft(draft);
+  if (!out) audio.discardDraft();
+  return out !== null;
+}
+
+/** The same promo habit as a quick drop, as draft fields. */
+function botPromoDraft(): { promo: PromoPlan['promo']; video: PromoPlan['video'] } {
+  const plan = botPromo();
+  return plan ? { promo: plan.promo, video: plan.video } : { promo: [], video: null };
 }
 
 /** Half the releases get a promo run the bot can afford (keeping a cushion). */
@@ -226,13 +302,21 @@ function careerBusiness(log: CareerLog, lastRelease: { week: number }): void {
   const player = usePlayerStore.getState().player!;
   const inJail = useGameStore.getState().playerTags.includes(IN_JAIL_TAG);
 
-  // A song every month or so, when there's energy for it.
-  if (!inJail && week - lastRelease.week >= 4 && player.stats.energy >= 25 && rnd() < 0.6) {
-    const released = botHooks.release ? botHooks.release() : releaseQuickTrack({ promo: botPromo() });
-    if (released) {
-      usePlayerStore.getState().updateStats([{ stat: 'energy', delta: -25 }]);
-      lastRelease.week = week;
-      log.releases += 1;
+  // A song every few months, when there's energy for it: usually a real one.
+  if (!inJail && week - lastRelease.week >= 3 && rnd() < 0.6) {
+    const studio = !botHooks.release && rnd() < 0.8;
+    if (studio && player.stats.energy >= ENERGY_COST.song) {
+      if (releaseStudioSong()) {
+        lastRelease.week = week;
+        log.releases += 1;
+      }
+    } else if (!studio && player.stats.energy >= ENERGY_COST.quickDrop) {
+      const released = botHooks.release ? botHooks.release() : releaseQuickTrack({ promo: botPromo() });
+      if (released) {
+        usePlayerStore.getState().updateStats([{ stat: 'energy', delta: -ENERGY_COST.quickDrop }]);
+        lastRelease.week = week;
+        log.releases += 1;
+      }
     }
   }
 
@@ -303,12 +387,15 @@ function playCareer(): CareerLog {
     awardsWon: 0,
     traitsEarned: [],
     extra: {},
+    hoursAtYear: [],
+    hours: 0,
+    sessions: 0,
   };
   const lastRelease = { week: -10 };
   const startTraits = new Set(useGameStore.getState().playerTags.filter((t) => t.startsWith('trait:')));
 
   for (let i = 0; i < MAX_WEEKS; i++) {
-    restBetweenWeeks();
+    passRealTime(log);
     const reactions: SocialReactionType[] = [];
     const ids: string[] = [];
     resolveSlate(log, reactions, ids);
@@ -325,6 +412,7 @@ function playCareer(): CareerLog {
     for (let l = 0; l <= lvl; l++) if (!log.fameReachedWeek.has(l)) log.fameReachedWeek.set(l, week);
     if (week % WEEKS_PER_YEAR === 0) {
       log.years.push({ year: week / WEEKS_PER_YEAR, money: p.money, fans: p.stats.fans, fame: lvl });
+      log.hoursAtYear.push(log.hours);
     }
     const ending = useGameStore.getState().ending;
     if (ending) {
@@ -455,7 +543,12 @@ function report(logs: CareerLog[], ms: number, sum: Summary): string {
   const weeks = logs.map((l) => l.weeks);
   line(`# Playtest: ${logs.length} careers, up to ${MAX_WEEKS} weeks, seed ${SEED} (${(ms / 1000).toFixed(0)}s)`);
   line();
-  line(`Career length (weeks): p10 ${pct(weeks, 10)} · median ${pct(weeks, 50)} · p90 ${pct(weeks, 90)}`);
+  line(`Career length (months): p10 ${pct(weeks, 10)} · median ${pct(weeks, 50)} · p90 ${pct(weeks, 90)}`);
+  if (ENERGY_MODE === 'real') {
+    const days = (year: number) => pct(logs.map((l) => (l.hoursAtYear[year - 1] ?? l.hours) / 24), 50).toFixed(1);
+    line(`Real days to play it, with the player coming back whenever energy ran out: year 1 ${days(1)} · year 5 ${days(5)} · year 10 ${days(10)}`);
+    line(`Sessions a career year: ${pct(logs.map((l) => l.sessions / Math.max(1, l.weeks / WEEKS_PER_YEAR)), 50).toFixed(1)}`);
+  }
   const endings = new Map<string, number>();
   for (const l of logs) endings.set(l.ending ?? '(still going)', (endings.get(l.ending ?? '(still going)') ?? 0) + 1);
   line(`Endings: ${[...endings].map(([k, v]) => `${k} ${v}`).join(' · ')}`);

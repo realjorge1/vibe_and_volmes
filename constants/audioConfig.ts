@@ -8,8 +8,12 @@ import type {
 
 // ─── Recording ─────────────────────────────────────────────────────────────
 
-/** Hard ceiling on a single take. Keeps files small + UX game-like. */
+/** Hard ceiling on a single take in the old beat-first flow. */
 export const MAX_RECORDING_SEC = 120;
+/** Hard ceiling on a take in the booth. */
+export const MAX_TAKE_SEC = 100;
+/** Takes kept at once in the booth. */
+export const MAX_TAKES = 3;
 /** Below this a take is treated as an accidental tap, not a real vocal. */
 export const MIN_RECORDING_SEC = 2;
 /** Metering poll cadence for the live waveform (ms). */

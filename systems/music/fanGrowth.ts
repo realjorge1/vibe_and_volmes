@@ -55,3 +55,31 @@ export function dampFanGain(fans: number, gained: number): number {
   const room = clamp(1 - fans / FAN_CEILING, 0, 1);
   return Math.round(soft * room);
 }
+
+/**
+ * What a story's money comes to. Prices stay what they are; a windfall can't be
+ * more than this artist could really earn from one moment. Their name is the
+ * asset, so it grows with the fans.
+ */
+export function storyMoney(authored: number, fans: number): number {
+  if (authored <= 0) return authored;
+  return Math.min(authored, 500 + Math.round(fans * 2));
+}
+
+/** The authored payoff that counts as the biggest thing that can happen in a month. */
+const BIGGEST_STORY = 300_000;
+
+/**
+ * What a story is worth to THIS artist. Event text is written with one number
+ * ("+15,000 fans"), which is a miracle at 3K fans and nothing at all at 30M.
+ * That number now says how BIG the moment is; what it pays is that size of
+ * the most this fan base could grow in a month. So a viral clip multiplies an
+ * unknown and nudges a superstar, and stories can't outrun the music.
+ */
+export function storyFans(authored: number, fans: number): number {
+  if (!authored) return 0;
+  const size = Math.min(1, Math.pow(Math.abs(authored) / BIGGEST_STORY, 0.4));
+  const base = Math.max(CAP_FLOOR, fans);
+  const paid = Math.max(1, Math.round(base * weeklyGrowthCap(fans) * size));
+  return authored > 0 ? paid : -paid;
+}

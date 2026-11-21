@@ -1,25 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   TextInput,
   ScrollView,
+  Pressable,
+  BackHandler,
   StyleSheet,
   useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
-import type {
-  Gender,
-  MusicGenre,
-  PlayerArchetype,
-} from '../types/player';
-import { ARCHETYPES } from '../data/archetypes';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import type { Gender, MusicGenre, PlayerArchetype } from '../types/player';
+import { ARCHETYPES, getArchetype } from '../data/archetypes';
 import { STARTING_AGES } from '../data/life/lifeStages';
 import { GENRES } from '../data/genres';
 import { CITIES, REGION_GROUPS } from '../data/cities';
+import { ERA_AESTHETICS } from '../data/eras/eraStyles';
+import { ROSTER, GENRE_ICON, fighterFor, type RosterFighter } from '../data/roster';
 import { randomRealName, randomStageName } from '../data/life/startNames';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
@@ -34,42 +34,71 @@ import { saveAll } from '../systems/persistence';
 import { SCENARIOS, getScenario } from '../data/meta/scenarios';
 import { applyScenario, finishScenario } from '../systems/meta/applyScenario';
 import { PERSONALITY_PENDING_TAG } from '../systems/identity/personality';
-import { castFor, facePage, heirFaces, randomFace } from '../systems/look/faces';
+import { castFor, facePage, faceByKey, hasLook, heirFaces, randomFace } from '../systems/look/faces';
 import { FacePicker } from '../components/look/FacePicker';
 import { ArtistPortrait } from '../components/look/ArtistPortrait';
-import { COLORS, FONTS, GRADIENTS, RADIUS, SPACING, ifAnimated, withAlpha } from '../constants/theme';
+import { COLORS, FONTS, GAME, RADIUS, SPACING, ifAnimated, withAlpha } from '../constants/theme';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
 import { Grid } from '../components/ui/Grid';
 import { RuleLabel } from '../components/ui/RuleLabel';
 import { PressableScale } from '../components/ui/PressableScale';
+import { SegmentedControl, type Segment } from '../components/ui/SegmentedControl';
 import { AmbientBackground } from '../components/fx/AmbientBackground';
-import { Vinyl3D } from '../components/fx/Vinyl3D';
-import { GradientText } from '../components/fx/GradientText';
-import { Orb3D } from '../components/fx/Orb3D';
+import { RosterSelect } from '../components/select/RosterSelect';
+import { SelectTopBar } from '../components/select/SelectTopBar';
+import { StylePicker } from '../components/select/StylePicker';
+import { VsSplash } from '../components/select/VsSplash';
+import { FighterArt } from '../components/select/FighterArt';
+import { KeyboardSpacer, useKeyboardOpen } from '../components/phone/KeyboardSpacer';
 import { track } from '../systems/telemetry';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
+type Stage = 'select' | 'customize' | 'vs';
+type Tab = 'face' | 'style' | 'name' | 'sound' | 'start';
 
-const GENDERS: Gender[] = ['male', 'female'];
+const GENDERS: Gender[] = ['female', 'male'];
 
-/**
- * Three steps, then you're playing: who you are, your sound, your start.
- * Personality and this week's challenge come later, inside the game (the
- * You screen asks in week two), so the first minute is spent on a name and
- * a sound, not on forms. "Randomize me" fills in a whole person.
- */
-const STEP_META: { icon: string; color: string; eyebrow: string }[] = [
-  { icon: 'person', color: COLORS.primary, eyebrow: 'WHO ARE YOU' },
-  { icon: 'musical-notes', color: COLORS.secondary, eyebrow: 'YOUR SOUND' },
-  { icon: 'map', color: '#FF7EBD', eyebrow: 'YOUR START' },
+const TABS: readonly Segment<Tab>[] = [
+  { key: 'face', label: 'Face' },
+  { key: 'style', label: 'Outfit' },
+  { key: 'name', label: 'Name' },
+  { key: 'sound', label: 'Sound' },
+  { key: 'start', label: 'Start' },
 ];
 
+/** What the big button asks for while a tab is still missing something. */
+const TAB_TODO: Record<Tab, string> = {
+  face: 'Pick a face',
+  style: 'Pick an outfit',
+  name: 'Name your artist',
+  sound: 'Pick your sound',
+  start: 'Pick a home and age',
+};
+
+const PAD = SPACING.lg - 4;
+
+/**
+ * Character creation, as a fighting game does it:
+ *
+ * 1. SELECT: a roster of six artists (one per archetype), each with a
+ *    signature face, outfit and stats. Pick one.
+ * 2. CUSTOMIZE: make them yours: face, outfit, names, sound, and where and
+ *    how the life starts. The dice randomize the tab you're on.
+ * 3. VERSUS: you against the industry. One tap starts the career.
+ *
+ * The dice on the select screen roll a whole person and go straight to the
+ * versus screen. A child continuing the family name keeps their family
+ * name, city, age and family-resemblance faces.
+ */
 export default function Onboarding() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const [step, setStep] = useState(0);
-  const [focused, setFocused] = useState<'real' | 'artist' | null>(null);
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
+  const [stage, setStage] = useState<Stage>('select');
+  const [tab, setTab] = useState<Tab>('face');
+  const [focusedField, setFocusedField] = useState<'real' | 'artist' | null>(null);
 
   // Continuing as the last artist's child: the family name, city, genre
   // leaning and age come pre-filled (all but the age can still be changed).
@@ -83,6 +112,8 @@ export default function Onboarding() {
   const [genre, setGenre] = useState<MusicGenre | null>(heir?.genre ?? null);
   const [city, setCity] = useState<string | null>(heir?.city ?? null);
   const [archetype, setArchetype] = useState<PlayerArchetype | null>(null);
+  const [focused, setFocused] = useState<RosterFighter>(ROSTER[0]);
+  const [startLook, setStartLook] = useState<string | null>(null);
   const [startAge, setStartAge] = useState<number | null>(heir?.startAge ?? null);
   const [scenarioId, setScenarioId] = useState<string>('classic');
   // The face: six synthetic portraits for the gender at a time; an heir's look like family.
@@ -93,7 +124,14 @@ export default function Onboarding() {
   const [portraitId, setPortraitId] = useState<string | null>(() =>
     heir && heir.gender !== 'nonbinary' ? (facesFor(heir.gender, 0)[0]?.key ?? null) : null
   );
-  const faces = gender ? facesFor(gender, facePageN) : [];
+  // The picked face always stays on the page, first, so shuffling never loses it.
+  const faces = (() => {
+    if (!gender) return [];
+    const page = facesFor(gender, facePageN);
+    const picked = faceByKey(portraitId);
+    if (!picked || page.some((f) => f.key === picked.key) || !castFor(gender).some((f) => f.key === picked.key)) return page;
+    return [picked, ...page.slice(0, page.length - 1)];
+  })();
   const pickGender = (g: Gender) => {
     setGender(g);
     if (!portraitId || !castFor(g).some((f) => f.key === portraitId)) {
@@ -130,51 +168,117 @@ export default function Onboarding() {
   const unlockedPerkIds = useMetaStore((s) => s.unlockedPerkIds);
   const unlockedBloodlineIds = useMetaStore((s) => s.unlockedBloodlineIds);
   const lifetimeLegacy = useMetaStore((s) => s.lifetimeLegacy);
-  const availablePerks = STARTING_PERKS.filter((p) =>
-    unlockedPerkIds.includes(p.id)
-  );
-  const availableBloodlines = BLOODLINES.filter((b) =>
-    unlockedBloodlineIds.includes(b.id)
-  );
-  const hasInheritance =
-    availablePerks.length > 0 || availableBloodlines.length > 0 || heir !== null;
-  const lastStep = STEP_META.length - 1;
+  const availablePerks = STARTING_PERKS.filter((p) => unlockedPerkIds.includes(p.id));
+  const availableBloodlines = BLOODLINES.filter((b) => unlockedBloodlineIds.includes(b.id));
+  const hasInheritance = availablePerks.length > 0 || availableBloodlines.length > 0 || heir !== null;
 
   const [selectedPerks, setSelectedPerks] = useState<string[]>([]);
-  const [selectedBloodline, setSelectedBloodline] = useState<string | null>(
-    null
-  );
+  const [selectedBloodline, setSelectedBloodline] = useState<string | null>(null);
 
-  const canProceed = [
-    realName.trim().length > 0 && artistName.trim().length > 0 && gender !== null && portraitId !== null,
-    genre !== null && archetype !== null,
-    city !== null && startAge !== null,
-  ][step];
+  const fighter = fighterFor(archetype) ?? focused;
+  // The outfit only shows when this face has it made.
+  const look = portraitId && startLook && hasLook(portraitId, startLook) ? startLook : null;
+
+  const done: Record<Tab, boolean> = {
+    face: gender !== null && portraitId !== null,
+    style: true,
+    name: realName.trim().length > 0 && artistName.trim().length > 0,
+    sound: genre !== null,
+    start: city !== null && startAge !== null,
+  };
+  const ready = archetype !== null && TABS.every((t) => done[t.key]);
+  /** Where the big button goes next: the following tab, or from the last one, the first still missing something. */
+  const nextTab = (() => {
+    const i = TABS.findIndex((t) => t.key === tab);
+    if (i < TABS.length - 1) return TABS[i + 1].key;
+    return TABS.find((t) => !done[t.key])?.key ?? null;
+  })();
+
+  // Android's back key steps back through the screens instead of leaving.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stage === 'vs') {
+        setStage('customize');
+        return true;
+      }
+      if (stage === 'customize') {
+        setStage('select');
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [stage]);
+
+  /** SELECT: lock in the fighter. A new fighter brings their face and outfit. */
+  const lockIn = () => {
+    const f = focused;
+    if (archetype !== f.archetype) {
+      setStartLook(f.look);
+      if (heir) {
+        if (!portraitId && gender) setPortraitId(facesFor(gender, 0)[0]?.key ?? null);
+      } else {
+        const g: Gender = faceByKey(f.face)?.gender === 'man' ? 'male' : 'female';
+        setGender(g);
+        setFacePageN(0);
+        setPortraitId(f.face);
+      }
+      setArchetype(f.archetype);
+    }
+    setTab('face');
+    setStage('customize');
+    track('onboarding_step', { step: 1 });
+  };
 
   /**
-   * "Randomize me": a whole person in one tap (an heir keeps their family
-   * name, city and age). Lands on the last step, so one more tap starts.
+   * The dice on the select screen: a whole person in one roll (an heir
+   * keeps their family name, city and age), straight to the versus screen.
    */
-  const randomize = () => {
+  const randomizeAll = () => {
     const rng = Math.random;
+    const f = ROSTER[Math.floor(rng() * ROSTER.length)];
     const g: Gender = heir && heir.gender !== 'nonbinary' ? heir.gender : rng() < 0.5 ? 'male' : 'female';
     const gn = (heir?.genre ?? GENRES[Math.floor(rng() * GENRES.length)].id) as MusicGenre;
     const real = heir ? `${heir.childName} ${heir.surname}` : randomRealName(g, rng);
+    setFocused(f);
+    setArchetype(f.archetype);
     setGender(g);
-    // A face too: any of the cast for the gender (an heir's from the family-resemblance pages).
     const face = heir ? (facesFor(g, Math.floor(rng() * 3))[0]?.key ?? null) : randomFace(g, rng);
     setFacePageN(0);
     setPortraitId(face);
+    setStartLook(ERA_AESTHETICS[Math.floor(rng() * ERA_AESTHETICS.length)].id);
     setGenre(gn);
     setRealName(real);
     setArtistName(randomStageName(gn, real, rng));
-    setArchetype(ARCHETYPES[Math.floor(rng() * ARCHETYPES.length)].id);
     if (!heir) {
       setCity(CITIES[Math.floor(rng() * CITIES.length)].id);
       setScenarioId('classic');
       setStartAge(STARTING_AGES[Math.floor(rng() * STARTING_AGES.length)].age);
     }
-    setStep(lastStep);
+    setStage('vs');
+  };
+
+  /** The dice on the customize screen roll only the tab that's open. */
+  const randomizeTab = () => {
+    const rng = Math.random;
+    if (tab === 'face') {
+      const g: Gender = heir && heir.gender !== 'nonbinary' ? heir.gender : rng() < 0.5 ? 'male' : 'female';
+      setGender(g);
+      setFacePageN(0);
+      setPortraitId(heir ? (facesFor(g, Math.floor(rng() * 3))[0]?.key ?? null) : randomFace(g, rng));
+    } else if (tab === 'style') {
+      setStartLook(ERA_AESTHETICS[Math.floor(rng() * ERA_AESTHETICS.length)].id);
+    } else if (tab === 'name') {
+      const g: Gender = gender ?? 'female';
+      const real = heir ? `${heir.childName} ${heir.surname}` : randomRealName(g, rng);
+      setRealName(real);
+      setArtistName(randomStageName(genre ?? 'pop', real, rng));
+    } else if (tab === 'sound') {
+      setGenre(GENRES[Math.floor(rng() * GENRES.length)].id as MusicGenre);
+    } else if (!heir) {
+      setCity(CITIES[Math.floor(rng() * CITIES.length)].id);
+      if (scenario?.age === undefined) setStartAge(STARTING_AGES[Math.floor(rng() * STARTING_AGES.length)].age);
+    }
   };
 
   const finish = () => {
@@ -188,6 +292,7 @@ export default function Onboarding() {
       archetype,
       startAge,
       portraitId: portraitId ?? undefined,
+      startLook: look ?? undefined,
     });
     const def = ARCHETYPES.find((a) => a.id === archetype);
     const game = useGameStore.getState();
@@ -220,60 +325,96 @@ export default function Onboarding() {
     router.replace('/(game)');
   };
 
-  const next = () => {
-    if (!canProceed) return;
-    if (step < lastStep) {
-      setStep(step + 1);
-      track('onboarding_step', { step: step + 1 });
-    } else {
-      finish();
+  const primary = () => {
+    if (ready) {
+      setStage('vs');
+      track('onboarding_step', { step: 2 });
+    } else if (done[tab] && nextTab) {
+      setTab(nextTab);
     }
   };
+  const primaryLabel = ready
+    ? 'Ready'
+    : !done[tab]
+      ? TAB_TODO[tab]
+      : `Next: ${TABS.find((t) => t.key === nextTab)?.label ?? ''}`;
 
-  const meta = STEP_META[step] ?? STEP_META[0];
+  const cityName = [...CITIES, ...REGION_GROUPS.flatMap((r) => r.cities)].find((c) => c.id === city)?.name ?? '';
+  const genreLabel = GENRES.find((g) => g.id === genre)?.label ?? '';
 
-  const header = (title: string, sub?: string) => (
-    <View style={styles.stepHead}>
-      <View style={styles.flex}>
-        <Text variant="label" color={meta.color}>
-          {meta.eyebrow}
-        </Text>
-        <Text variant="title" style={styles.stepTitle}>
-          {title}
-        </Text>
-        {sub ? (
-          <Text variant="body" muted style={styles.sub}>
-            {sub}
-          </Text>
-        ) : null}
+  // --- VERSUS ------------------------------------------------------------------------
+  if (stage === 'vs') {
+    return (
+      <View style={styles.root}>
+        <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+          <VsSplash
+            faceKey={portraitId}
+            look={look}
+            color={fighter.color}
+            artistName={artistName.trim() || 'You'}
+            line={[getArchetype(fighter.archetype).label, genreLabel, cityName].filter(Boolean).join(' · ')}
+            round={`AGE ${startAge ?? ''}`}
+            onStart={finish}
+            onBack={() => setStage('customize')}
+          />
+        </SafeAreaView>
       </View>
-      {step > 0 && <Orb3D size={56} color={meta.color} icon={meta.icon} />}
-    </View>
-  );
+    );
+  }
+
+  // --- SELECT ------------------------------------------------------------------------
+  if (stage === 'select') {
+    return (
+      <View style={styles.root}>
+        <AmbientBackground tint={focused.color} />
+        <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+          <RosterSelect
+            roster={ROSTER}
+            focused={focused}
+            onFocus={setFocused}
+            onSelect={lockIn}
+            onRandom={randomizeAll}
+            banner={heir ? `Child of ${heir.parent.artistName}. Pick how you carry the name.` : undefined}
+          />
+        </SafeAreaView>
+      </View>
+    );
+  }
+
+  // --- CUSTOMIZE ---------------------------------------------------------------------
+  const previewH = Math.round(Math.max(150, Math.min(220, width * 0.5)));
+  const previewW = Math.min(width, 560) - PAD * 2;
 
   return (
     <View style={styles.root}>
-      <AmbientBackground tint={meta.color} />
+      <AmbientBackground tint={fighter.color} />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <View style={styles.progressWrap}>
-          <View style={styles.progress}>
-            {Array.from({ length: lastStep + 1 }, (_, i) => i).map((i) => (
-              <View key={i} style={styles.dot}>
-                {i <= step && (
-                  <LinearGradient
-                    colors={GRADIENTS.brand}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={[StyleSheet.absoluteFill, styles.dotRound]}
-                  />
-                )}
+        <SelectTopBar title="CUSTOMIZE" onBack={() => setStage('select')} onRandom={randomizeTab} />
+
+        {/* The artist as they are right now; tucked away while typing. */}
+        {!keyboardOpen ? (
+          <View style={styles.previewWrap}>
+            <View style={[styles.preview, { height: previewH, borderColor: fighter.color }]}>
+              <FighterArt faceKey={portraitId} look={look} width={previewW - 4} height={previewH - 4} radius={RADIUS.xl - 2} fill={0.34} />
+              <LinearGradient
+                colors={['rgba(6,10,20,0)', 'rgba(6,10,20,0.9)']}
+                start={{ x: 0.5, y: 0.35 }}
+                end={{ x: 0.5, y: 1 }}
+                style={[StyleSheet.absoluteFill, styles.previewRound]}
+              />
+              <View style={styles.previewText}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.previewName}>
+                  {(artistName.trim() || getArchetype(fighter.archetype).label).toUpperCase()}
+                </Text>
+                <Text variant="caption" color={COLORS.textSecondary} numberOfLines={1}>
+                  {[realName.trim(), genreLabel, cityName].filter(Boolean).join(' · ') || 'Make them yours.'}
+                </Text>
               </View>
-            ))}
+            </View>
           </View>
-          <Text variant="label" muted style={styles.stepCount}>
-            {`STEP ${step + 1} / ${lastStep + 1}`}
-          </Text>
-        </View>
+        ) : null}
+
+        <SegmentedControl segments={TABS} value={tab} onChange={setTab} style={styles.tabs} />
 
         <ScrollView
           style={styles.flex}
@@ -281,40 +422,50 @@ export default function Onboarding() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <Animated.View key={step} entering={ifAnimated(FadeInRight.duration(380).springify().damping(18))}>
-            {step === 0 && (
+          <Animated.View key={tab} entering={ifAnimated(FadeInDown.duration(260))}>
+            {tab === 'face' && (
               <>
-                <View style={styles.hero}>
-                  <Vinyl3D size={Math.min(170, width * 0.45)} label="V&V" />
-                  <GradientText text="VIBE &" size={30} align="center" maxWidth={width - 48} style={styles.logo} />
-                  <GradientText text="VOLUMES" size={30} align="center" maxWidth={width - 48} />
-                  <Text variant="caption" muted center style={styles.tagline}>
-                    From bedroom demos to stadium legend. Every week, a choice.
-                  </Text>
-                </View>
-                {header(
-                  heir ? `The ${heir.surname} name` : 'Introduce yourself to the world',
-                  heir
-                    ? `Child of ${heir.parent.artistName}. Everyone already knows your last name. Pick the one they will know you by.`
-                    : 'A real name, a stage name, and a face the world will know. Or let fate decide.'
-                )}
-                <Button
-                  label="Randomize me"
-                  icon="dice"
-                  variant="secondary"
-                  onPress={randomize}
-                  fullWidth
-                  style={styles.random}
+                {!(heir && heir.gender !== 'nonbinary') ? (
+                  <Grid columns={2} gap={SPACING.sm}>
+                    {GENDERS.map((g) => (
+                      <ToggleKey
+                        key={g}
+                        icon={g === 'male' ? 'male' : 'female'}
+                        label={g === 'male' ? 'Man' : 'Woman'}
+                        on={gender === g}
+                        color={fighter.color}
+                        onPress={() => pickGender(g)}
+                      />
+                    ))}
+                  </Grid>
+                ) : null}
+                <FacePicker
+                  gender={gender}
+                  faces={faces}
+                  value={portraitId}
+                  onChange={setPortraitId}
+                  onShuffle={shuffleFaces}
+                  aesthetic={startLook}
+                  note={heir && parentFace ? `Family resemblance to ${heir.parent.artistName}` : undefined}
                 />
+              </>
+            )}
+
+            {tab === 'style' && (
+              <StylePicker faceKey={portraitId} value={startLook} onChange={setStartLook} color={fighter.color} />
+            )}
+
+            {tab === 'name' && (
+              <>
                 <Field
                   label="REAL NAME"
                   icon="person-circle"
                   value={realName}
                   onChangeText={setRealName}
                   placeholder="Jordan Carter"
-                  focused={focused === 'real'}
-                  onFocus={() => setFocused('real')}
-                  onBlur={() => setFocused(null)}
+                  focused={focusedField === 'real'}
+                  onFocus={() => setFocusedField('real')}
+                  onBlur={() => setFocusedField(null)}
                 />
                 <Field
                   label="ARTIST NAME"
@@ -322,83 +473,48 @@ export default function Onboarding() {
                   value={artistName}
                   onChangeText={setArtistName}
                   placeholder="LIL VIBE"
-                  focused={focused === 'artist'}
-                  onFocus={() => setFocused('artist')}
-                  onBlur={() => setFocused(null)}
+                  focused={focusedField === 'artist'}
+                  onFocus={() => setFocusedField('artist')}
+                  onBlur={() => setFocusedField(null)}
                 />
-                <Text variant="label" muted style={styles.fieldLabel}>
-                  YOU ARE
+                <Text variant="caption" muted center style={styles.nameNote}>
+                  {heir
+                    ? `Child of ${heir.parent.artistName}. Everyone already knows your last name. Pick the one they will know you by.`
+                    : 'The real name is for family and court papers. The artist name goes on the poster.'}
                 </Text>
+              </>
+            )}
+
+            {tab === 'sound' && (
+              <>
                 <Grid columns={2} gap={SPACING.sm}>
-                  {GENDERS.map((g) => (
-                    <SelectRow
-                      key={g}
-                      icon={g === 'male' ? 'male' : 'female'}
-                      label={g === 'male' ? 'A man' : 'A woman'}
-                      selected={gender === g}
-                      onPress={() => pickGender(g)}
+                  {GENRES.map((g) => (
+                    <ToggleKey
+                      key={g.id}
+                      icon={GENRE_ICON[g.id]}
+                      label={g.label}
+                      on={genre === g.id}
+                      color={fighter.color}
+                      onPress={() => setGenre(g.id)}
+                      tall
                     />
                   ))}
                 </Grid>
-                <FacePicker
-                  gender={gender}
-                  faces={faces}
-                  value={portraitId}
-                  onChange={setPortraitId}
-                  onShuffle={shuffleFaces}
-                  note={heir && parentFace ? `Family resemblance to ${heir.parent.artistName}` : undefined}
-                />
+                {genre ? (
+                  <Text variant="caption" color={COLORS.textSecondary} center style={styles.genreNote}>
+                    {GENRES.find((g) => g.id === genre)?.description}
+                  </Text>
+                ) : null}
               </>
             )}
 
-            {step === 1 && (
+            {tab === 'start' && (
               <>
-                {header('Your sound', 'What you make, and where you come from.')}
-                <View style={styles.options}>
-                  {GENRES.map((g, i) => (
-                    <SelectRow
-                      key={g.id}
-                      index={i}
-                      icon="musical-note"
-                      label={g.label}
-                      desc={genre === g.id ? g.description : undefined}
-                      selected={genre === g.id}
-                      onPress={() => setGenre(g.id)}
-                    />
-                  ))}
-                </View>
-                <RuleLabel color={'#FF8A3D'}>WHERE YOU COME FROM</RuleLabel>
+                <RuleLabel color={'#4DA8FF'} style={styles.firstRule}>HOME</RuleLabel>
                 <View style={styles.optionsTight}>
-                  {ARCHETYPES.map((a, i) => (
-                    <SelectRow
-                      key={a.id}
-                      index={i}
-                      icon="flame"
-                      label={a.label}
-                      desc={a.flavor}
-                      selected={archetype === a.id}
-                      onPress={() => setArchetype(a.id)}
-                    />
-                  ))}
-                </View>
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                {header(
-                  heir ? `${heir.parent.artistName}'s kid` : 'Your start',
-                  heir
-                    ? 'Your start is already written: a famous last name, and everything that comes with it.'
-                    : 'Where you live, how old you are, and the situation you start in.'
-                )}
-
-                <RuleLabel color={'#4DA8FF'}>HOME</RuleLabel>
-                <View style={styles.optionsTight}>
-                  {CITIES.map((c, i) => (
+                  {CITIES.map((c) => (
                     <SelectRow
                       key={c.id}
-                      index={i}
                       icon="location"
                       label={`${c.name}, ${c.state}`}
                       selected={city === c.id}
@@ -413,9 +529,7 @@ export default function Onboarding() {
                           icon={open ? 'chevron-down-circle' : 'globe'}
                           label={region.label}
                           selected={region.cities.some((c) => c.id === city)}
-                          onPress={() =>
-                            setExpandedRegion(open ? null : region.id)
-                          }
+                          onPress={() => setExpandedRegion(open ? null : region.id)}
                         />
                         {open ? (
                           <Animated.View entering={ifAnimated(FadeInDown.duration(260))} style={styles.regionCities}>
@@ -437,10 +551,9 @@ export default function Onboarding() {
 
                 <RuleLabel color={COLORS.gold}>AGE</RuleLabel>
                 <View style={styles.optionsTight}>
-                  {ageOptions.map((a, i) => (
+                  {ageOptions.map((a) => (
                     <SelectRow
                       key={a.age}
-                      index={i}
                       icon="calendar"
                       label={a.label}
                       desc={startAge === a.age ? a.backstory : undefined}
@@ -454,12 +567,11 @@ export default function Onboarding() {
                   <>
                     <RuleLabel color={'#FF7EBD'}>THE SITUATION</RuleLabel>
                     <View style={styles.optionsTight}>
-                      {SCENARIOS.map((sc, i) => {
+                      {SCENARIOS.map((sc) => {
                         const locked = lifetimeLegacy < sc.unlockLegacy;
                         return (
                           <SelectRow
                             key={sc.id}
-                            index={i}
                             icon={locked ? 'lock-closed' : sc.icon}
                             label={locked ? `${sc.label} · ${sc.unlockLegacy} legacy` : sc.label}
                             desc={scenarioId === sc.id ? sc.blurb : undefined}
@@ -488,21 +600,18 @@ export default function Onboarding() {
                         <View style={styles.heirHead}>
                           {parentFace ? <ArtistPortrait faceKey={parentFace} aesthetic={null} size={40} /> : null}
                           <Text variant="label" color={COLORS.gold} style={styles.flex}>
-                            FROM {heir.parent.artistName.toUpperCase()} ·{' '}
-                            {heir.parent.identityTitle.toUpperCase()}
+                            FROM {heir.parent.artistName.toUpperCase()} · {heir.parent.identityTitle.toUpperCase()}
                           </Text>
                         </View>
                         <Text variant="body" style={styles.selectDesc}>
-                          {formatMoney(heir.money)} · {heir.fans.toLocaleString('en-US')} fans who
-                          followed the name
+                          {formatMoney(heir.money)} · {heir.fans.toLocaleString('en-US')} fans who followed the name
                           {heir.rivalIds.length > 0
                             ? ` · ${heir.rivalIds.length} rival${heir.rivalIds.length > 1 ? 's' : ''} who remember`
                             : ''}
                         </Text>
                         {heir.bloodlineId && (
                           <Text variant="caption" muted style={styles.selectDesc}>
-                            Bloodline: {getBloodline(heir.bloodlineId)?.label}.{' '}
-                            {getBloodline(heir.bloodlineId)?.lore}
+                            Bloodline: {getBloodline(heir.bloodlineId)?.label}. {getBloodline(heir.bloodlineId)?.lore}
                           </Text>
                         )}
                       </View>
@@ -542,9 +651,7 @@ export default function Onboarding() {
                             selected={selectedPerks.includes(p.id)}
                             onPress={() =>
                               setSelectedPerks((cur) =>
-                                cur.includes(p.id)
-                                  ? cur.filter((x) => x !== p.id)
-                                  : [...cur, p.id]
+                                cur.includes(p.id) ? cur.filter((x) => x !== p.id) : [...cur, p.id]
                               )
                             }
                           />
@@ -559,28 +666,58 @@ export default function Onboarding() {
         </ScrollView>
 
         <View style={styles.footer}>
-          {step > 0 && (
-            <Button
-              label="Back"
-              icon="chevron-back"
-              variant="ghost"
-              onPress={() => setStep(step - 1)}
-            />
-          )}
-          <View style={styles.flex}>
-            <Button
-              label={step === lastStep ? 'Start Career' : 'Continue'}
-              icon={step === lastStep ? 'rocket' : 'arrow-forward'}
-              variant="brand"
-              size="lg"
-              disabled={!canProceed}
-              onPress={next}
-              fullWidth
-            />
-          </View>
+          <Button
+            label={primaryLabel}
+            icon={ready ? 'flash' : done[tab] ? 'arrow-forward' : undefined}
+            variant={ready ? 'gold' : 'brand'}
+            size="lg"
+            disabled={!ready && !done[tab]}
+            onPress={primary}
+            fullWidth
+          />
         </View>
+        <KeyboardSpacer inset={insets.bottom} />
       </SafeAreaView>
     </View>
+  );
+}
+
+/** A chunky two-state key (gender, genre): raised when off, lit in the fighter's color when on. */
+function ToggleKey({
+  icon,
+  label,
+  on,
+  color,
+  onPress,
+  tall,
+}: {
+  icon: string;
+  label: string;
+  on: boolean;
+  color: string;
+  onPress: () => void;
+  tall?: boolean;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label}>
+      {({ pressed }) => (
+        <>
+          <View
+            style={[
+              styles.key,
+              tall && styles.keyTall,
+              pressed && styles.keyPressed,
+              on && { borderColor: GAME.focus, backgroundColor: withAlpha(color, 0.28) },
+            ]}
+          >
+            <Ionicons name={icon as Glyph} size={tall ? 24 : 20} color={on ? '#FFFFFF' : COLORS.textSecondary} />
+            <Text style={styles.keyLabel} numberOfLines={1}>
+              {label.toUpperCase()}
+            </Text>
+          </View>
+        </>
+      )}
+    </Pressable>
   );
 }
 
@@ -604,12 +741,7 @@ function Field({
       <Text variant="label" color={focused ? COLORS.primary : COLORS.textSecondary} style={styles.fieldLabel}>
         {label}
       </Text>
-      <View
-        style={[
-          styles.inputWrap,
-          focused && { borderColor: withAlpha(COLORS.primary, 0.8) },
-        ]}
-      >
+      <View style={[styles.inputWrap, focused && { borderColor: withAlpha(COLORS.primary, 0.8) }]}>
         <Ionicons name={icon as Glyph} size={20} color={focused ? COLORS.primary : COLORS.textMuted} />
         <TextInput
           {...input}
@@ -628,7 +760,6 @@ function SelectRow({
   icon,
   selected,
   multi,
-  index,
   onPress,
 }: {
   label: string;
@@ -636,44 +767,37 @@ function SelectRow({
   icon?: string;
   selected: boolean;
   multi?: boolean;
-  index?: number;
   onPress: () => void;
 }) {
   return (
-    <Animated.View entering={index !== undefined ? ifAnimated(FadeInDown.delay(index * 45).duration(320)) : undefined}>
-      <PressableScale
-        onPress={onPress}
-        scaleTo={0.97}
-        style={[styles.selectRow, selected && styles.selectRowActive]}
-      >
-        {selected && (
-          <LinearGradient
-            colors={[withAlpha(COLORS.primary, 0.28), withAlpha(COLORS.secondary, 0.08)]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        {icon ? (
-          <View style={[styles.selectIcon, selected && styles.selectIconOn]}>
-            <Ionicons name={icon as Glyph} size={17} color={selected ? '#FFFFFF' : COLORS.textSecondary} />
-          </View>
-        ) : null}
-        <View style={styles.flex}>
-          <Text variant="subheading" color={selected ? COLORS.text : COLORS.text}>
-            {label}
+    <PressableScale onPress={onPress} scaleTo={0.97} style={[styles.selectRow, selected && styles.selectRowActive]}>
+      {selected && (
+        <LinearGradient
+          colors={[withAlpha(COLORS.primary, 0.28), withAlpha(COLORS.secondary, 0.08)]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      {icon ? (
+        <View style={[styles.selectIcon, selected && styles.selectIconOn]}>
+          <Ionicons name={icon as Glyph} size={17} color={selected ? '#FFFFFF' : COLORS.textSecondary} />
+        </View>
+      ) : null}
+      <View style={styles.flex}>
+        <Text variant="subheading" color={COLORS.text}>
+          {label}
+        </Text>
+        {desc ? (
+          <Text variant="caption" muted style={styles.selectDesc}>
+            {desc}
           </Text>
-          {desc ? (
-            <Text variant="caption" muted style={styles.selectDesc}>
-              {desc}
-            </Text>
-          ) : null}
-        </View>
-        <View style={[styles.check, multi && styles.checkSquare, selected && styles.checkOn]}>
-          {selected && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
-        </View>
-      </PressableScale>
-    </Animated.View>
+        ) : null}
+      </View>
+      <View style={[styles.check, multi && styles.checkSquare, selected && styles.checkOn]}>
+        {selected && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
+      </View>
+    </PressableScale>
   );
 }
 
@@ -681,37 +805,37 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.bg },
   safe: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
-  progressWrap: {
-    paddingHorizontal: SPACING.lg - 4,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.xs,
+  previewWrap: { paddingHorizontal: PAD },
+  preview: {
+    borderRadius: RADIUS.xl,
+    borderWidth: 2,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceSolid,
   },
-  progress: { flexDirection: 'row', gap: 6 },
-  dot: {
-    flex: 1,
-    height: 5,
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+  previewRound: { borderRadius: RADIUS.xl - 2 },
+  previewText: { position: 'absolute', left: SPACING.base, right: SPACING.base, bottom: SPACING.md },
+  previewName: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.families.display['800'],
+    fontSize: 36,
+    lineHeight: 40,
+    letterSpacing: 0.2,
   },
-  dotRound: { borderRadius: RADIUS.full },
-  stepCount: { marginTop: SPACING.sm, fontSize: 9.5 },
-  content: { paddingHorizontal: SPACING.lg - 4, paddingTop: SPACING.sm, paddingBottom: SPACING['3xl'] },
-  hero: { alignItems: 'center', marginTop: SPACING.sm, marginBottom: SPACING.lg },
-  logo: { marginTop: SPACING.sm },
-  tagline: { marginTop: SPACING.sm, maxWidth: 280 },
-  stepHead: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginTop: SPACING.sm },
-  stepTitle: { marginTop: 6, fontSize: 26, lineHeight: 33 },
-  sub: { marginTop: SPACING.sm },
-  fieldLabel: { marginTop: SPACING.lg, marginBottom: SPACING.sm },
+  tabs: { marginHorizontal: PAD, marginTop: SPACING.md },
+  content: { paddingHorizontal: PAD, paddingTop: SPACING.base, paddingBottom: SPACING['2xl'] },
+  nameNote: { marginTop: SPACING.lg, paddingHorizontal: SPACING.base },
+  genreNote: { marginTop: SPACING.base, paddingHorizontal: SPACING.sm },
+  firstRule: { marginTop: 0 },
+  fieldLabel: { marginTop: SPACING.md, marginBottom: SPACING.sm },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     paddingHorizontal: SPACING.base,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: 'transparent',
   },
   input: {
     flex: 1,
@@ -720,30 +844,35 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: FONTS.families.body['600'],
   },
-  options: { marginTop: SPACING.lg, gap: SPACING.sm + 2 },
   optionsTight: { gap: SPACING.sm },
-  random: { marginTop: SPACING.lg },
   perks: { marginTop: SPACING.sm },
-  regionCities: {
+  regionCities: { gap: SPACING.sm, marginTop: SPACING.sm, marginLeft: SPACING.base },
+  key: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: SPACING.sm,
-    marginTop: SPACING.sm,
-    marginLeft: SPACING.base,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
+  keyPressed: { backgroundColor: COLORS.surface2 },
+  keyTall: { flexDirection: 'column', paddingVertical: SPACING.base, gap: 6 },
+  keyLabel: { color: '#FFFFFF', fontFamily: FONTS.families.display['700'], fontSize: 17, lineHeight: 21, letterSpacing: 0.6 },
   selectRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.md,
     padding: SPACING.base,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderTopColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'transparent',
     overflow: 'hidden',
   },
-  selectRowActive: {
-    borderColor: withAlpha(COLORS.primary, 0.85),
-  },
+  selectRowActive: { borderColor: withAlpha(COLORS.primary, 0.85) },
   selectIcon: {
     width: 36,
     height: 36,
@@ -771,16 +900,8 @@ const styles = StyleSheet.create({
     padding: SPACING.base,
     borderWidth: 1,
     borderColor: withAlpha(COLORS.gold, 0.6),
-    marginTop: SPACING.lg,
     marginBottom: SPACING.md,
     overflow: 'hidden',
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.lg - 4,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.sm,
-  },
+  footer: { paddingHorizontal: PAD, paddingTop: SPACING.md, paddingBottom: SPACING.sm },
 });

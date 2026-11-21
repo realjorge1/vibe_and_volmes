@@ -19,6 +19,7 @@ import { EVENTS_PER_WEEK } from '../../constants/gameConfig';
 import { weightedPick, chance } from '../../utils/random';
 import { seedForTrigger } from '../identity/seedEngine';
 import { traitTag } from '../identity/traitTags';
+import type { StoryFacts } from './claims';
 
 export interface EventContext {
   stats: PlayerStats;
@@ -85,6 +86,10 @@ export interface EventContext {
   eraName?: string | null;
   genreName?: string | null;
   signedLabelName?: string | null;
+  /** What's true of this artist, so no event takes something for granted (claims.ts). */
+  facts?: StoryFacts;
+  /** The most streams any one of their songs has. */
+  topStreams?: number;
 }
 
 export function checkTrigger(trigger: EventTrigger, ctx: EventContext): boolean {
@@ -113,6 +118,8 @@ export function checkTrigger(trigger: EventTrigger, ctx: EventContext): boolean 
       return trigger.tag ? !ctx.tags.includes(trigger.tag) : false;
     case 'has_released_track':
       return ctx.hasReleasedTrack;
+    case 'top_streams_gte':
+      return (ctx.topStreams ?? 0) >= (trigger.value ?? 0);
     case 'has_contract':
       return ctx.hasContract;
     case 'lacks_contract':
@@ -255,13 +262,27 @@ export function getEligibleEvents(ctx: EventContext): GameEvent[] {
  */
 export function getAvailableChoices(
   event: GameEvent,
-  tags: string[]
+  tags: string[],
+  /** What the artist has. Leave it out to skip the money check. */
+  money?: number
 ): EventChoice[] {
-  return event.choices.filter(
+  const open = event.choices.filter(
     (c) =>
       (!c.requiresTags || c.requiresTags.every((t) => tags.includes(t))) &&
       (!c.requiresTrait || tags.includes(traitTag(c.requiresTrait)))
   );
+  if (money === undefined) return open;
+  const affordable = open.filter((c) => choiceCost(c) <= money);
+  if (affordable.length > 0) return affordable;
+  // Every way out costs more than they have (a lawsuit, a fire). They still have
+  // to get through it, so the cheapest stays open and takes what's left.
+  const cheapest = [...open].sort((a, b) => choiceCost(a) - choiceCost(b))[0];
+  return cheapest ? [cheapest] : [];
+}
+
+/** What a choice costs up front. */
+export function choiceCost(choice: EventChoice): number {
+  return Math.max(0, -(choice.consequences.moneyDelta ?? 0));
 }
 
 /** A trait-gated choice the artist can't see (not shown as locked). */

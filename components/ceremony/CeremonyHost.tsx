@@ -1,20 +1,25 @@
+import { playSfx } from '../../audio/sfx/sfx';
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSegments } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useCeremonyStore, type Ceremony } from '../../store/ceremonyStore';
 import { useMusicStore } from '../../store/musicStore';
 import { usePlayerStore } from '../../store/playerStore';
+import { useCalendarStore } from '../../store/calendarStore';
+import { useGameStore } from '../../store/gameStore';
 import { openShareCard } from '../../store/shareStore';
+import { saveProgress } from '../../systems/persistence';
 import { chartCard, plaqueCard, type ShareCardData } from '../../systems/share/shareCards';
 import { starGlyphs, type StarGlyph } from '../../systems/progression/fameStars';
-import { CEREMONY_MOTION, COLORS, SPACING, withAlpha } from '../../constants/theme';
+import { CEREMONY_MOTION, COLORS, FONTS, SPACING } from '../../constants/theme';
 import { Text } from '../ui/Typography';
 import { Button } from '../ui/Button';
 import { ParticleBurst } from '../fx/ParticleBurst';
 import { Plaque } from './Plaque';
+import { HeroShot, BigStamp, CountStamp } from './Moment';
 import { STAR_COLOR } from '../home/FameStars';
 import { ArtistPortrait } from '../look/ArtistPortrait';
 import { ceremonyEnter, ceremonySpring, ceremonyTiming, useAfter, useCountUp } from './motion';
@@ -50,6 +55,15 @@ function shareFor(c: Ceremony): ShareCardData | null {
   return null;
 }
 
+/** Chart day was this reveal: the chart needn't hide the positions any more. */
+function settleChartDay(): void {
+  const cal = useCalendarStore.getState();
+  if (cal.chartDay && !cal.chartDay.seen && cal.chartDay.week === useGameStore.getState().week) {
+    cal.markChartDaySeen();
+    saveProgress();
+  }
+}
+
 const EYEBROW: Record<Ceremony['kind'], string> = {
   fame: 'NEW FAME TIER',
   certification: 'CERTIFIED',
@@ -57,57 +71,72 @@ const EYEBROW: Record<Ceremony['kind'], string> = {
   'number-one': 'THE CHART',
   challenge: 'WEEKLY CHALLENGE',
   look: 'THE NEW LOOK',
+  level: 'LEVEL UP',
+  chart: 'CHART DAY',
 };
 
 function CeremonyView({ c, onDone }: { c: Ceremony; onDone: () => void }) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const scrim = useSharedValue(0);
-  const rise = useSharedValue(70);
-  const scale = useSharedValue(0.86);
+  const rise = useSharedValue(40);
   const ready = useAfter(900);
   const burst = c.kind === 'number-one' || (c.kind === 'fame' && (c.stars?.to ?? 0) >= 5);
   const card = shareFor(c);
+  const chartKind = c.kind === 'chart' || c.kind === 'number-one';
 
   useEffect(() => {
-    scrim.value = ceremonyTiming(1, 320);
-    rise.value = ceremonySpring(0, 120);
-    scale.value = ceremonySpring(1, 120);
-  }, [scrim, rise, scale]);
+    playSfx(c.kind === 'number-one' || c.kind === 'certification' ? 'award' : c.kind === 'stream-club' || c.kind === 'chart' ? 'chart' : 'level');
+  }, [c.kind]);
+
+  useEffect(() => {
+    scrim.value = ceremonyTiming(1, 280);
+    rise.value = ceremonySpring(0, 60, { damping: 30, stiffness: 220 });
+  }, [scrim, rise]);
+
+  const finish = () => {
+    if (chartKind) settleChartDay();
+    onDone();
+  };
+  const seeChart = () => {
+    finish();
+    router.push('/chart-modal');
+  };
 
   const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.value }));
   const bodyStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, scrim.value * 1.4),
-    transform: [{ translateY: rise.value }, { scale: scale.value }],
+    transform: [{ translateY: rise.value }],
   }));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={ready ? onDone : undefined} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={ready ? finish : undefined} />
       </Animated.View>
-      {burst && CEREMONY_MOTION ? <ParticleBurst ceremony playKey={c.id} x={width / 2} y={height * 0.36} spread={Math.min(240, width * 0.6)} /> : null}
+      {burst && CEREMONY_MOTION ? <ParticleBurst ceremony playKey={c.id} x={width / 2} y={height * 0.32} spread={Math.min(240, width * 0.6)} /> : null}
       <Animated.View
         pointerEvents="box-none"
-        style={[styles.body, { paddingTop: insets.top + SPACING.xl, paddingBottom: insets.bottom + SPACING.xl }, bodyStyle]}
+        style={[styles.body, { paddingTop: insets.top + SPACING.lg, paddingBottom: insets.bottom + SPACING.lg }, bodyStyle]}
       >
         <Text variant="label" color={c.color} center style={styles.eyebrow}>
           {EYEBROW[c.kind]}
         </Text>
         <Visual c={c} />
-        <Animated.View entering={ceremonyEnter(FadeIn.delay(380).duration(380))} style={styles.copy}>
+        <Animated.View entering={ceremonyEnter(FadeIn.delay(420).duration(360))} style={styles.copy}>
           {/* A plaque carries its own title, song and units. */}
           {c.kind !== 'certification' ? (
             <>
-              <Text variant="title" center color={c.color}>
-                {c.title}
+              <Text style={[styles.title, { color: c.color }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {c.title.toUpperCase()}
               </Text>
               {c.subtitle ? (
                 <Text variant="subheading" center color={COLORS.textSecondary} numberOfLines={2}>
                   {c.subtitle}
                 </Text>
               ) : null}
-              {c.count !== undefined ? <Count value={c.count} label={c.countLabel ?? ''} color={c.color} /> : null}
+              {c.count !== undefined && c.kind !== 'chart' && c.kind !== 'level' ? <Count value={c.count} label={c.countLabel ?? ''} color={c.color} /> : null}
             </>
           ) : null}
           <Text variant="body" muted center style={styles.line}>
@@ -116,7 +145,16 @@ function CeremonyView({ c, onDone }: { c: Ceremony; onDone: () => void }) {
         </Animated.View>
         <Animated.View entering={ceremonyEnter(FadeIn.delay(900).duration(300))} style={[styles.cta, styles.ctaRow]}>
           {card ? <Button label="Share" icon="share-social" variant="secondary" size="lg" onPress={() => openShareCard(card)} style={styles.flex} /> : null}
-          <Button label="Continue" icon="arrow-forward" variant="brand" size="lg" fullWidth={!card} onPress={onDone} style={card ? styles.flex : undefined} />
+          {c.kind === 'chart' ? <Button label="The chart" icon="stats-chart" variant="secondary" size="lg" onPress={seeChart} style={styles.flex} /> : null}
+          <Button
+            label="Continue"
+            icon="arrow-forward"
+            variant="brand"
+            size="lg"
+            fullWidth={!card && c.kind !== 'chart'}
+            onPress={finish}
+            style={card || c.kind === 'chart' ? styles.flex : undefined}
+          />
         </Animated.View>
       </Animated.View>
     </View>
@@ -126,7 +164,7 @@ function CeremonyView({ c, onDone }: { c: Ceremony; onDone: () => void }) {
 function Visual({ c }: { c: Ceremony }) {
   switch (c.kind) {
     case 'fame':
-      return <PoppingStars from={c.stars?.from ?? 0} to={c.stars?.to ?? 0} />;
+      return <HeroShot under={<PoppingStars from={c.stars?.from ?? 0} to={c.stars?.to ?? 0} />} />;
     case 'certification':
       return (
         <Plaque
@@ -137,13 +175,17 @@ function Visual({ c }: { c: Ceremony }) {
         />
       );
     case 'number-one':
-      return <Stamp text="#1" color={c.color} />;
+      return <HeroShot stamp={<BigStamp text="#1" color={c.color} />} />;
+    case 'chart':
+      return <HeroShot stamp={<CountStamp prefix="#" from={c.from ?? 51} to={c.count ?? 50} color={c.color} />} />;
+    case 'level':
+      return <HeroShot stamp={<BigStamp text={`LV ${c.count ?? ''}`} color={c.color} />} />;
     case 'stream-club':
-      return <Stamp text={clubText(c.count ?? 0)} color={c.color} />;
+      return <HeroShot stamp={<BigStamp text={clubText(c.count ?? 0)} color={c.color} />} />;
     case 'challenge':
-      return <Stamp text="DONE" color={c.color} />;
+      return <HeroShot stamp={<BigStamp text="DONE" color={c.color} />} />;
     case 'look':
-      return c.look ? <LookReveal from={c.look.from} to={c.look.to} faceKey={c.look.faceKey} /> : <Stamp text="NEW" color={c.color} />;
+      return c.look ? <LookReveal from={c.look.from} to={c.look.to} faceKey={c.look.faceKey} /> : <HeroShot stamp={<BigStamp text="NEW" color={c.color} />} />;
   }
 }
 
@@ -211,7 +253,7 @@ function PoppingStars({ from, to }: { from: number; to: number }) {
     <View style={styles.stars}>
       {after.map((g, i) => {
         const fresh = g !== before[i];
-        const delay = fresh ? 260 + order++ * 170 : 0;
+        const delay = fresh ? 520 + order++ * 170 : 0;
         return <OneStar key={i} glyph={g} was={before[i]} fresh={fresh} delay={delay} />;
       })}
     </View>
@@ -222,31 +264,13 @@ function OneStar({ glyph, was, fresh, delay }: { glyph: StarGlyph; was: StarGlyp
   const s = useSharedValue(fresh ? 0.3 : 1);
   const landed = useAfter(fresh ? delay : 0);
   useEffect(() => {
-    if (fresh) s.value = ceremonySpring(1, delay, { damping: 9, stiffness: 220 });
+    if (fresh) s.value = ceremonySpring(1, delay, { damping: 14, stiffness: 240 });
   }, [fresh, delay, s]);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   const shown = fresh && !landed ? was : glyph;
   return (
     <Animated.View style={st}>
-      <Ionicons name={GLYPH[shown]} size={44} color={shown === 'empty' ? 'rgba(255,255,255,0.22)' : STAR_COLOR} />
-    </Animated.View>
-  );
-}
-
-/** A big number slammed onto the screen. */
-function Stamp({ text, color }: { text: string; color: string }) {
-  const s = useSharedValue(2.1);
-  const o = useSharedValue(0);
-  useEffect(() => {
-    s.value = ceremonySpring(1, 200, { damping: 11, stiffness: 190 });
-    o.value = ceremonyTiming(1, 180, 200);
-  }, [s, o]);
-  const st = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ scale: s.value }] }));
-  return (
-    <Animated.View style={[styles.stamp, { borderColor: withAlpha(color, 0.5), backgroundColor: withAlpha(color, 0.1) }, st]}>
-      <Text variant="display" color={color} style={styles.stampText}>
-        {text}
-      </Text>
+      <Ionicons name={GLYPH[shown]} size={40} color={shown === 'empty' ? 'rgba(255,255,255,0.22)' : STAR_COLOR} />
     </Animated.View>
   );
 }
@@ -261,31 +285,29 @@ function Count({ value, label, color }: { value: number; label: string; color: s
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: 'rgba(6,5,16,0.9)' },
+  scrim: { backgroundColor: 'rgba(6,10,20,0.94)' },
   body: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: SPACING.lg,
     gap: SPACING.lg,
   },
   eyebrow: { letterSpacing: 2.4 },
-  copy: { alignItems: 'center', gap: SPACING.sm, maxWidth: 420 },
+  copy: { alignItems: 'center', gap: SPACING.xs + 2, maxWidth: 420, alignSelf: 'stretch' },
+  title: {
+    fontFamily: FONTS.families.display['800'],
+    fontSize: 38,
+    lineHeight: 42,
+    letterSpacing: 0.4,
+    textAlign: 'center',
+  },
   line: { marginTop: SPACING.xs, lineHeight: 21 },
   count: { marginTop: SPACING.xs },
   cta: { alignSelf: 'stretch', maxWidth: 420, width: '100%', alignItems: 'stretch' },
-  ctaRow: { flexDirection: 'row', gap: SPACING.sm },
+  ctaRow: { flexDirection: 'row', gap: SPACING.sm, alignSelf: 'center' },
   flex: { flex: 1 },
   stars: { flexDirection: 'row', gap: 6 },
-  stamp: {
-    minWidth: 150,
-    paddingHorizontal: 26,
-    paddingVertical: 12,
-    borderRadius: 28,
-    borderWidth: 1.5,
-    alignItems: 'center',
-  },
-  stampText: { fontSize: 72, lineHeight: 84 },
   lookCard: {
     borderRadius: 20,
     borderWidth: 1,

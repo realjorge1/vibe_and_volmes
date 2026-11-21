@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { usePlayerStore } from '../../store/playerStore';
 import { useAudioStore } from '../../store/audioStore';
 import { getCareerStage } from '../../systems/career/careerStage';
+import { draftBeatCost } from '../../data/beats/beatPrice';
 import {
   getAvailableFeatures,
   combineFeatures,
@@ -38,7 +39,7 @@ const ROLLOUTS: { id: ReleaseRollout; label: string; desc: string }[] = [
   {
     id: 'campaign',
     label: 'Marketing campaign',
-    desc: 'A full rollout — big first week and playlist push. Rewards a real budget.',
+    desc: 'A full rollout — big first month and playlist push. Rewards a real budget.',
   },
 ];
 
@@ -80,7 +81,7 @@ export default function ReleaseStep() {
   const fame = getFameLevelNumber(fans);
   const plan = { promo: draft.promo ?? [], video: draft.video ?? null };
   const promoSpend = planCost(plan, fans);
-  const totalSpend = collabCost + draft.marketingBudget + promoSpend;
+  const totalSpend = collabCost + draft.marketingBudget + promoSpend + draftBeatCost(draft);
   const overBudget = totalSpend > player.money;
   const combo = combineFeatures(selected);
 
@@ -256,7 +257,7 @@ export default function ReleaseStep() {
         <Text variant="caption" muted style={styles.note}>
           {plan.video
             ? VIDEO_TIERS.find((v) => v.id === plan.video)?.blurb
-            : 'Each push is good for something different: a big first week, a long run, a shot at catching fire. The live ones can go wrong in public.'}
+            : 'Each push is good for something different: a big first month, a long run, a shot at catching fire. The live ones can go wrong in public.'}
         </Text>
       </ScrollView>
 

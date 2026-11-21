@@ -48,8 +48,9 @@ export function lookFor(player: LookSubject, aesthetic: string | null): CurrentL
   return { photo: shown.photo, face: shown.face, real: false, faceKey, aesthetic, eraLook: shown.eraLook };
 }
 
+/** The look worn now: the era's, or the one picked at creation before the first era. */
 export function currentAesthetic(): string | null {
-  return useIdentityStore.getState().currentEra()?.aesthetic ?? null;
+  return useIdentityStore.getState().currentEra()?.aesthetic ?? usePlayerStore.getState().player?.startLook ?? null;
 }
 
 export function currentLook(): CurrentLook | null {

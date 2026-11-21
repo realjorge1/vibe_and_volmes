@@ -7,6 +7,7 @@ import { FIRST_NAMES } from '../../data/life/names';
 import { seedForEvent } from '../identity/seedEngine';
 import { agoPhrase } from '../calendar/calendar';
 import { formatMoney } from '../../utils/statHelpers';
+import { tellingHolds, type StoryFacts } from './claims';
 
 /**
  * Events that name the artist's life. Event text uses tokens that are
@@ -91,6 +92,8 @@ export interface StoryCast {
   genreName?: string | null;
   /** The label they are signed to, for `{label}` (not the one they own). */
   signedLabelName?: string | null;
+  /** What's true of this artist. A telling that assumes more isn't told (claims.ts). */
+  facts?: StoryFacts;
 }
 
 /**
@@ -277,8 +280,14 @@ function bindSeed(event: GameEvent, cast: StoryCast): Seed | null {
   return seedForEvent(event, cast.seeds ?? [], cast.week ?? 0, cast.npcStageOf ?? (() => undefined));
 }
 
+/** Every way of telling this event: the base text, then its variants. */
+function tellingsOf(event: GameEvent): { title?: string; description: string }[] {
+  return [{ title: event.title, description: event.description }, ...(event.variants ?? [])];
+}
+
 /** Can this event be told with this cast? */
 export function canCast(event: GameEvent, cast: StoryCast): boolean {
+  if (!tellingsOf(event).some((t) => tellingHolds(t, cast.facts))) return false;
   const needs = needsOf(event);
   const present = new Set(activePeople(cast.people).map((p) => p.role));
   for (const role of needs.roles) if (!present.has(role)) return false;
@@ -475,8 +484,11 @@ export function personalizeEvent(
   });
 
   // One telling of the moment: the base text or one of its variants.
-  const tellings = [{ title: event.title, description: event.description }, ...(event.variants ?? [])];
-  const telling = Math.floor(rng() * tellings.length);
+  // `telling` keeps its place in the full list, so the bot can count repeats.
+  const tellings = tellingsOf(event);
+  const honest = tellings.map((_, i) => i).filter((i) => tellingHolds(tellings[i], cast.facts));
+  const pool = honest.length > 0 ? honest : tellings.map((_, i) => i);
+  const telling = pool[Math.floor(rng() * pool.length)] ?? 0;
   const told = tellings[telling] ?? tellings[0];
 
   return {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { COLORS, SPACING, ifAnimated } from '../../constants/theme';
+import { COLORS, FONTS, SPACING, ifAnimated } from '../../constants/theme';
 import { Text } from './Typography';
 
 interface Props {
@@ -13,21 +13,20 @@ interface Props {
   right?: React.ReactNode;
 }
 
-/** The big section title: glowing eyebrow, display title, optional art. */
+/** The big screen title: an optional small label over the title in display caps, optional art on the right. */
 export function ScreenHeader({ title, eyebrow, subtitle, accent = COLORS.primary, right }: Props) {
   return (
     <Animated.View entering={ifAnimated(FadeInDown.duration(420).springify().damping(16))} style={styles.row}>
       <View style={styles.text}>
         {eyebrow ? (
           <View style={styles.eyebrowRow}>
-            <View style={[styles.dot, { backgroundColor: accent }]} />
             <Text variant="label" color={accent}>
               {eyebrow}
             </Text>
           </View>
         ) : null}
-        <Text variant="title" style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-          {title}
+        <Text variant="title" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          {title.toUpperCase()}
         </Text>
         {subtitle ? (
           <Text variant="caption" muted numberOfLines={2} style={styles.subtitle}>
@@ -45,13 +44,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
-    marginTop: SPACING.md,
-    marginBottom: SPACING.md,
+    marginTop: SPACING.lg,
+    marginBottom: SPACING.base,
   },
   text: { flex: 1 },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  title: { fontSize: 25, lineHeight: 32, letterSpacing: -0.8, fontWeight: '800' },
+  eyebrowRow: { marginBottom: 2 },
+  title: { fontFamily: FONTS.families.display['800'], fontSize: 34, lineHeight: 39, letterSpacing: 0.2 },
   subtitle: { marginTop: 4 },
   right: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -429,7 +429,7 @@ export const LEGAL_EVENTS: GameEvent[] = [
     description: 'You are out. Promoters are calling about a homecoming show: one night, one city, every camera in the country.',
     weight: 25,
     priority: true,
-    triggers: [{ type: 'has_tag', tag: 'just-released' }, { type: 'lacks_tag', tag: 'homecoming-done' }],
+    triggers: [{ type: 'has_tag', tag: 'just-released' }, { type: 'lacks_tag', tag: 'homecoming-done' }, { type: 'fans_gte', value: 50_000 }],
     choices: [
       {
         id: 'big',

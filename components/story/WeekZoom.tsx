@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/formatters';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -13,6 +14,9 @@ import { ListGroup } from '../ui/ListGroup';
 import { Text } from '../ui/Typography';
 import { Button } from '../ui/Button';
 import { LogLine } from '../home/LogLine';
+import { WeekRule } from '../home/WeekRule';
+import { ResolvedEventCard } from '../events/ResolvedEventCard';
+import { useCareerFeed, type FeedItem } from '../../hooks/useCareerFeed';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
 
@@ -26,18 +30,40 @@ const NIGHTS: { week: number; icon: string; label: string; color: string }[] = [
   { week: WEEKS_PER_YEAR + 1, icon: 'gift', label: 'Your Wrapped', color: COLORS.secondary },
 ];
 
+/** The column split in two: this month (as it happened), and the months before it. */
+function splitFeed(items: FeedItem[]): { now: FeedItem[]; earlier: { week: number; items: FeedItem[] }[] } {
+  const at = items.findIndex((i) => i.kind === 'week' && i.isCurrent);
+  const past = at < 0 ? [] : items.slice(0, at);
+  const now = (at < 0 ? items : items.slice(at + 1)).filter((i) => i.kind !== 'active' && i.kind !== 'week');
+  const earlier: { week: number; items: FeedItem[] }[] = [];
+  for (const item of past) {
+    if (item.kind === 'week') earlier.push({ week: item.week, items: [] });
+    else earlier[earlier.length - 1]?.items.push(item);
+  }
+  // Newest month first: a log you read back from today.
+  return { now, earlier: earlier.reverse() };
+}
+
+function FeedRow({ item }: { item: FeedItem }) {
+  if (item.kind === 'note') return <LogLine entry={item.entry} />;
+  if (item.kind === 'resolved') {
+    return <ResolvedEventCard event={item.event} choiceText={item.choiceText} flavorText={item.flavorText} effects={item.effects} />;
+  }
+  return null;
+}
+
 /**
- * Story · This week: what has happened so far this week, last week for
- * comparison, where the songs sit on the chart, and the next big night.
+ * Story · This month: everything that has happened this month (each
+ * decision with the move and what it did), where the songs sit on the
+ * chart, the next big night, then the career log, month by month, back
+ * from today. The Deck shows the month in front of you; this is the record.
  */
 export function WeekZoom() {
   const router = useRouter();
   const week = useGameStore((s) => s.week);
-  const thisWeek = useGameStore((s) => s.lastWeekSummary);
-  const history = useGameStore((s) => s.historyLog);
   const chartHistory = useMusicStore((s) => s.chartHistory);
-
-  const lastWeek = history.filter((e) => e.week === week - 1).reverse();
+  const { items, truncated } = useCareerFeed();
+  const { now, earlier } = splitFeed(items);
   const mine = chartHistory
     .filter((e) => e.week === week)
     .sort((a, b) => a.position - b.position)
@@ -49,23 +75,14 @@ export function WeekZoom() {
 
   return (
     <View>
-      <RuleLabel color={COLORS.primary}>{`WEEK ${week} SO FAR`}</RuleLabel>
-      {thisWeek.length === 0 ? (
+      <RuleLabel color={COLORS.primary}>{`${formatDate(week).toUpperCase()} SO FAR`}</RuleLabel>
+      {now.length === 0 ? (
         <Text variant="caption" muted center>
           Nothing yet. Decide, make something, live a little.
         </Text>
       ) : (
-        thisWeek.map((e, i) => <LogLine key={`${e.eventId}-${i}`} entry={e} />)
+        now.map((item) => <FeedRow key={item.key} item={item} />)
       )}
-
-      {lastWeek.length > 0 ? (
-        <>
-          <RuleLabel>LAST WEEK</RuleLabel>
-          {lastWeek.map((e, i) => (
-            <LogLine key={`${e.eventId}-${i}`} entry={e} />
-          ))}
-        </>
-      ) : null}
 
       <RuleLabel color={COLORS.accent}>ON THE CHART</RuleLabel>
       {mine.length === 0 ? (
@@ -108,9 +125,28 @@ export function WeekZoom() {
           {next.label}
         </Text>
         <Text variant="caption" muted>
-          {inWeeks === 1 ? 'next week' : `in ${inWeeks} weeks`}
+          {inWeeks === 1 ? 'next month' : `in ${inWeeks} months`}
         </Text>
       </View>
+
+      {earlier.length > 0 ? (
+        <>
+          <RuleLabel>EARLIER</RuleLabel>
+          {earlier.map((m) => (
+            <View key={`m-${m.week}`}>
+              <WeekRule week={m.week} />
+              {m.items.map((item) => (
+                <FeedRow key={item.key} item={item} />
+              ))}
+            </View>
+          ))}
+          {truncated ? (
+            <Text variant="caption" muted center style={styles.older}>
+              Older than this lives in Career.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -122,4 +158,5 @@ const styles = StyleSheet.create({
   pos: { width: 46, fontSize: 17 },
   right: { alignItems: 'flex-end', gap: 2 },
   next: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },
+  older: { marginTop: SPACING.md },
 });

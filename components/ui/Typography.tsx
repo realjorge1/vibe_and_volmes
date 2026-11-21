@@ -28,31 +28,31 @@ interface Props extends TextProps {
 const VARIANT_STYLE: Record<Variant, TextStyle> = {
   // Hero numbers.
   display: {
-    fontSize: FONTS.sizes['4xl'],
+    fontSize: 56,
     fontWeight: '800',
-    lineHeight: FONTS.sizes['4xl'] * 1.12,
-    letterSpacing: -1.5,
+    lineHeight: 56 * 1.05,
+    letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
   // Large data readout (metrics, money, fans).
   metric: {
-    fontSize: 19,
+    fontSize: 22,
     fontWeight: '700',
-    lineHeight: 19 * 1.28,
-    letterSpacing: -0.6,
+    lineHeight: 22 * 1.2,
+    letterSpacing: 0,
     fontVariant: ['tabular-nums'],
   },
   title: {
-    fontSize: 19,
+    fontSize: 23,
     fontWeight: '700',
-    lineHeight: 19 * 1.3,
-    letterSpacing: -0.4,
+    lineHeight: 23 * 1.18,
+    letterSpacing: 0.1,
   },
   heading: {
-    fontSize: FONTS.sizes.md,
+    fontSize: 19,
     fontWeight: '700',
-    lineHeight: FONTS.sizes.md * 1.28,
-    letterSpacing: -0.2,
+    lineHeight: 19 * 1.22,
+    letterSpacing: 0.1,
   },
   subheading: {
     fontSize: FONTS.sizes.base,
@@ -62,22 +62,22 @@ const VARIANT_STYLE: Record<Variant, TextStyle> = {
   body: {
     fontSize: FONTS.sizes.base,
     fontWeight: '400',
-    lineHeight: FONTS.sizes.base * 1.48,
+    lineHeight: FONTS.sizes.base * 1.5,
   },
   caption: {
     fontSize: FONTS.sizes.sm,
-    fontWeight: '400',
+    fontWeight: '500',
     lineHeight: FONTS.sizes.sm * 1.42,
   },
-  // Tiny all-caps eyebrow label.
+  // Small all-caps label.
   label: {
     fontSize: FONTS.sizes.xs,
     fontWeight: '700',
-    letterSpacing: FONTS.tracking.wider,
+    letterSpacing: 1.2,
   },
 };
 
-const DISPLAY_VARIANTS: ReadonlySet<Variant> = new Set(['display', 'metric', 'title']);
+const DISPLAY_VARIANTS: ReadonlySet<Variant> = new Set(['display', 'metric', 'title', 'heading']);
 
 type WeightKey = keyof typeof FONTS.families.body;
 
@@ -90,8 +90,8 @@ function weightKey(w: TextStyle['fontWeight']): WeightKey {
 }
 
 /**
- * The one text component. Display variants set in Unbounded, everything else
- * in Inter; the weight (from the variant, `weight`, or a style override) picks
+ * The one text component. Display variants (display, metric, title,
+ * heading) set in Barlow Condensed, everything else in Barlow; the weight (from the variant, `weight`, or a style override) picks
  * the matching font file, because Android cannot synthesize custom weights.
  */
 export function Text({

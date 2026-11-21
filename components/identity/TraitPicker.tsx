@@ -42,7 +42,7 @@ export function TraitPicker() {
       <RuleLabel color={'#A08BFF'}>WHO ARE YOU, REALLY?</RuleLabel>
       <Text variant="caption" muted center style={styles.lead}>
         {`Pick ${STARTER_TRAIT_COUNT}. They open choices only you would make, bend your luck and shape what you want. ${
-          left > 0 ? `Decide within ${left} week${left === 1 ? '' : 's'}, or people will decide for you.` : 'Decide now, or people will decide for you.'
+          left > 0 ? `Decide within ${left} month${left === 1 ? '' : 's'}, or people will decide for you.` : 'Decide now, or people will decide for you.'
         }`}
       </Text>
       <Grid columns={2} gap={SPACING.sm}>

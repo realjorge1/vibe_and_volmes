@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/formatters';
 import type {
   CareerDossier,
   IdentityLabel,
@@ -234,8 +235,8 @@ function momentFromHistory(h: HistoryRecord): LegendaryMoment {
     headline: h.summary.replace(/^you\s+/i, '').replace(/^\w/, (m) => m.toUpperCase()),
     detail:
       eraId !== null
-        ? `Week ${h.week} · ${getEra(eraId).label}`
-        : `Week ${h.week}`,
+        ? `${formatDate(h.week)} · ${getEra(eraId).label}`
+        : formatDate(h.week),
     weight: h.severity,
   };
 }
@@ -252,7 +253,7 @@ export function legendaryMoments(limit = 8): LegendaryMoment[] {
     eraId: useCultureStore.getState().eraHistory[0]?.eraId ?? null,
     kind: 'debut',
     headline: 'The beginning',
-    detail: 'Week 1 · an unknown with a dream',
+    detail: 'Year 1 · an unknown with a dream',
     weight: 30,
   });
   if (career.arc.peakFans > 0) {
@@ -269,7 +270,7 @@ export function legendaryMoments(limit = 8): LegendaryMoment[] {
           )?.eraId ?? null,
       kind: 'peak',
       headline: `Peak: ${career.arc.peakFans.toLocaleString('en-US')} fans`,
-      detail: `Week ${career.arc.peakWeek} · the top of the mountain`,
+      detail: `${formatDate(career.arc.peakWeek)} · the top of the mountain`,
       weight: 75,
     });
   }

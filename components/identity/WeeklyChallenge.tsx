@@ -142,7 +142,7 @@ export function WeeklyChallengeRow({ onPress }: { onPress: () => void }) {
   const doneSteps = w.steps.filter((s) => s.done).length;
   const next = w.steps.find((s) => !s.done);
   return (
-    <PressableScale onPress={onPress} scaleTo={0.98} style={[styles.row, { borderColor: withAlpha(w.def.color, 0.35) }]}>
+    <PressableScale onPress={onPress} scaleTo={0.98} style={styles.row}>
       <Tile3D icon={w.def.icon} color={w.def.color} size={34} />
       <View style={styles.flex}>
         <Text variant="label" color={w.def.color}>
@@ -190,9 +190,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
     padding: SPACING.md,
-    borderRadius: RADIUS.lg - 2,
-    borderWidth: 1,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
     marginBottom: SPACING.base,
   },
   rowRight: { alignItems: 'flex-end', gap: 2 },

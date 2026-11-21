@@ -189,7 +189,7 @@ const PLANTERS: GameEvent[] = [
         text: 'Pay him.',
         consequences: {
           moneyDelta: -2_000,
-          fansDelta: 3_000,
+          fansDelta: 3_000, songLift: { addStreams: 1_000_000 },
           statChanges: [{ stat: 'industryRespect', delta: 2 }],
           flavorText: 'The streams came in overnight. A playlist curator noticed. It worked. For now.',
           plantSeed: { kind: 'botted-streams', after: [12, 36], who: 'none', note: 'You paid for a million fake streams on one of your songs.' },
@@ -359,7 +359,7 @@ const PLANTERS: GameEvent[] = [
     category: 'social',
     title: 'A Letter from a Kid',
     description:
-      'A letter arrives through your label, in crayon and pencil. A kid named {new} says your song got them through a year of hospital stays. They want to be a singer. They spelled your name wrong, beautifully.',
+      'A letter finds its way to you, in crayon and pencil. A kid named {new} says your song got them through a year of hospital stays. They want to be a singer. They spelled your name wrong, beautifully.',
     weight: 3,
     triggers: [{ type: 'fans_gte', value: 10_000 }, { type: 'not_in_jail' }],
     choices: [

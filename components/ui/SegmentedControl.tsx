@@ -1,18 +1,6 @@
-import React, { useEffect } from 'react';
-import {
-  View,
-  Pressable,
-  StyleSheet,
-  type LayoutChangeEvent,
-  type ViewStyle,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
-import { COLORS, GRADIENTS, MOTION, RADIUS } from '../../constants/theme';
+import React from 'react';
+import { View, Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { COLORS, FONTS, SPACING } from '../../constants/theme';
 import { Text } from './Typography';
 
 export interface Segment<T extends string> {
@@ -27,52 +15,14 @@ interface Props<T extends string> {
   style?: ViewStyle;
 }
 
-const PAD = 4;
-
 /**
- * A frosted track with a glowing gradient pill that springs between
- * segments. Used to fold dense screens (Life, Empire, Social) into views.
+ * Text tabs, like a console's top menu: words evenly across the width, the
+ * selected one white and the rest dim. No track, no pill, nothing to read
+ * but the words. Folds dense screens (Life, Empire, modals) into views.
  */
-export function SegmentedControl<T extends string>({
-  segments,
-  value,
-  onChange,
-  style,
-}: Props<T>) {
-  const index = Math.max(0, segments.findIndex((s) => s.key === value));
-  const segW = useSharedValue(0);
-  const x = useSharedValue(0);
-
-  useEffect(() => {
-    x.value = withSpring(index, MOTION.spring);
-  }, [index, x]);
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    segW.value = (e.nativeEvent.layout.width - PAD * 2) / segments.length;
-  };
-
-  const pill = useAnimatedStyle(() => ({
-    width: segW.value,
-    opacity: segW.value > 0 ? 1 : 0,
-    transform: [{ translateX: x.value * segW.value }],
-  }));
-
+export function SegmentedControl<T extends string>({ segments, value, onChange, style }: Props<T>) {
   return (
-    <View style={[styles.track, style]} onLayout={onLayout}>
-      <Animated.View style={[styles.pill, pill]}>
-        <LinearGradient
-          colors={GRADIENTS.primary}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <LinearGradient
-          colors={GRADIENTS.sheen}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.sheen}
-        />
-      </Animated.View>
+    <View style={[styles.row, style]}>
       {segments.map((s) => {
         const active = s.key === value;
         return (
@@ -80,14 +30,17 @@ export function SegmentedControl<T extends string>({
             key={s.key}
             onPress={() => onChange(s.key)}
             style={styles.item}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={s.label}
           >
             <Text
-              variant="caption"
-              weight={active ? 'bold' : 'semibold'}
-              color={active ? COLORS.text : COLORS.textMuted}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.label, { color: active ? COLORS.text : COLORS.textMuted }]}
             >
-              {s.label}
+              {s.label.toUpperCase()}
             </Text>
           </Pressable>
         );
@@ -97,27 +50,7 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    padding: PAD,
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  pill: {
-    position: 'absolute',
-    top: PAD,
-    bottom: PAD,
-    left: PAD,
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
-  },
-  sheen: { position: 'absolute', top: 0, left: 0, right: 0, height: '55%' },
-  item: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-  },
+  row: { flexDirection: 'row' },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: SPACING.sm + 2, paddingHorizontal: 2 },
+  label: { fontFamily: FONTS.families.display['700'], fontSize: 17, lineHeight: 22, letterSpacing: 1 },
 });

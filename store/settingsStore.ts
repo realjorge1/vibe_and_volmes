@@ -31,6 +31,8 @@ interface SettingsState {
    * is 'granted' (systems/telemetry).
    */
   analyticsConsent: AnalyticsConsent;
+  /** Sound on the game's moments and the title music. */
+  gameSounds: boolean;
 }
 
 interface SettingsActions {
@@ -40,6 +42,7 @@ interface SettingsActions {
   setRealWorld: (v: boolean) => void;
   markNoticeSeen: () => void;
   setAnalyticsConsent: (v: AnalyticsConsent) => void;
+  setGameSounds: (v: boolean) => void;
   save: () => void;
   load: () => void;
   reset: () => void;
@@ -57,6 +60,7 @@ const DEFAULT: SettingsState = {
   noticeSeen: false,
   // Never 'granted' by default, and an unanswered question is not a yes.
   analyticsConsent: 'unknown',
+  gameSounds: true,
 };
 
 /**
@@ -127,8 +131,13 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     }
   },
 
+  setGameSounds(v) {
+    set({ gameSounds: v });
+    get().save();
+  },
+
   save() {
-    const { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen, analyticsConsent } = get();
+    const { aiCloudEnabled, phoneNotifications, notificationsAsked, realWorld, noticeSeen, analyticsConsent, gameSounds } = get();
     saveData('settings', {
       aiCloudEnabled,
       phoneNotifications,
@@ -136,6 +145,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
       realWorld,
       noticeSeen,
       analyticsConsent,
+      gameSounds,
     });
   },
 
@@ -150,6 +160,7 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         // the flag has the last word, so an older save cannot re-enable it.
         realWorld: (saved.realWorld ?? DEFAULT.realWorld) && isEnabled('realWorldLane'),
         noticeSeen: saved.noticeSeen ?? DEFAULT.noticeSeen,
+        gameSounds: saved.gameSounds ?? DEFAULT.gameSounds,
         // Only an explicit 'granted' counts; anything else, including a
         // corrupted value, reads as not-granted.
         analyticsConsent: saved.analyticsConsent === 'granted' ? 'granted' : saved.analyticsConsent === 'denied' ? 'denied' : 'unknown',

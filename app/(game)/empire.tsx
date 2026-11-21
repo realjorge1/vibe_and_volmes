@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Screen } from '../../components/ui/Screen';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
-import { Orb3D } from '../../components/fx/Orb3D';
+import { GameHero } from '../../components/game/GameHero';
+import { useGameStore } from '../../store/gameStore';
 import {
   SegmentedControl,
   type Segment,
@@ -15,7 +15,7 @@ import { BadgesSection } from '../../components/empire/BadgesSection';
 import { MogulSection } from '../../components/empire/MogulSection';
 import { useRevealed } from '../../hooks/useGuide';
 import { syncDisclosure } from '../../systems/guide/sync';
-import { COLORS, SPACING } from '../../constants/theme';
+import { SPACING } from '../../constants/theme';
 
 type Tab = 'overview' | 'business' | 'mogul';
 
@@ -40,6 +40,7 @@ export default function Empire() {
   const business = useRevealed('business');
   const mogul = useRevealed('mogul');
   const [tab, setTab] = useState<Tab>('overview');
+  const week = useGameStore((s) => s.week);
 
   // An alert can open a section directly (`at` makes a repeat tap count).
   useEffect(() => {
@@ -52,13 +53,12 @@ export default function Empire() {
   const shown: Tab = segments.some((s) => s.key === tab) ? tab : 'overview';
 
   return (
-    <Screen scroll>
-      <ScreenHeader
-        eyebrow="YOUR EMPIRE"
+    <Screen scroll fullBleedTop>
+      <GameHero
         title="Empire"
         subtitle={segments.length > 1 ? 'Stage, legacy, labels, tours and PR.' : 'Your stage, your level, your legacy.'}
-        accent={COLORS.gold}
-        right={<Orb3D size={52} color={COLORS.gold} icon="trophy" />}
+        art={['stage', 'crowd', 'stadium', 'money']}
+        seed={`empire:${week}`}
       />
       <Hint screen="empire" />
       {segments.length > 1 ? (

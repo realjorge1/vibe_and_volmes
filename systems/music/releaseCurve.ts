@@ -46,6 +46,20 @@ export function openingShare(fans: number): number {
   return 0.03 + 0.92 / (1 + Math.exp(-(r - 0.75) * 14));
 }
 
+/**
+ * How far a song travels on how good it is. A 55 is an average record; every 15
+ * points doubles or halves its audience. This is what makes a real Studio song
+ * worth more than a one-tap drop, however big the artist already is.
+ */
+export function qualityLift(quality: number): number {
+  return clamp(Math.pow(2, (quality - 55) / 15), 0.5, 4);
+}
+
+/** Playlists favour good songs: points of playlist support, up or down. */
+export function qualityPlaylist(quality: number): number {
+  return (quality - 50) * 0.8;
+}
+
 /** 0..1 word-of-mouth pull: good, replayable, original songs get passed on. */
 export function songPull(t: Pick<Track, 'quality' | 'replayValue' | 'originality'>): number {
   return clamp((t.quality * 0.45 + t.replayValue * 0.35 + t.originality * 0.2) / 100, 0, 1);
@@ -96,7 +110,7 @@ export function planRelease(inp: ReleasePlanInput): ReleasePlan {
   // less the bigger the artist already is. Tuned with the playtest bot so an
   // average song grows the fan base well under its weekly cap (see
   // systems/music/fanGrowth) and only real hits reach it.
-  const fansPerStream = inp.conversion * (0.45 - 0.2 * reach) * FAN_CONVERSION;
+  const fansPerStream = inp.conversion * (0.8 - 0.55 * reach) * FAN_CONVERSION;
 
   // Spread the breakout chance over the building weeks, one roll each.
   const p = clamp(inp.breakoutChance, 0, 0.95);
@@ -185,10 +199,10 @@ export function releaseOutlook(t: Track): string | null {
   const m = t.momentum;
   if (!m) return null;
   if (m.buildWeeks >= 3 && m.growth >= 1.3) {
-    return 'A slow burn. It should keep growing for weeks as people find it.';
+    return 'A slow burn. It should keep growing for months as people find it.';
   }
   if (m.growth >= 1.1) {
-    return 'Still building. Expect it to grow over the next couple of weeks.';
+    return 'Still building. Expect it to grow over the next couple of months.';
   }
   return 'Front-loaded. Your fans showed up on day one.';
 }
@@ -200,7 +214,7 @@ export function releasePulse(t: Track, week: number): string | null {
   if (!t.momentum) return null;
   if (t.status === 'classic') return 'Its run is over. It went down as a classic.';
   if (t.status === 'forgotten') return 'Its run is over.';
-  const streams = `${formatFanCount(t.weeklyStreams)} streams this week`;
+  const streams = `${formatFanCount(t.weeklyStreams)} streams this month`;
   return isBuilding(t, weeksOut + 1) ? `Still building: ${streams}.` : `Fading: ${streams}.`;
 }
 
@@ -221,8 +235,8 @@ export function releaseProgressNote(
 ): ReleaseNote | null {
   if (!next.momentum) return null;
   const title = `"${next.title}"`;
-  const fans = fansWon > 0 ? `, +${formatFanCount(fansWon)} fans` : '';
-  const streams = `${formatFanCount(next.weeklyStreams)} streams this week${fans}`;
+  const fans = fansWon > 0 ? `, +${formatFanCount(fansWon)} fan${fansWon === 1 ? '' : 's'}` : '';
+  const streams = `${formatFanCount(next.weeklyStreams)} streams this month${fans}`;
 
   if (!prev.wentViral && next.wentViral) {
     return { kind: 'breakout', text: `🔥 ${title} is breaking out. Clips of it are everywhere: ${streams}.` };

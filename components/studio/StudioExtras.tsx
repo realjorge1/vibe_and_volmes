@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useMusicStore } from '../../store/musicStore';
@@ -15,73 +15,51 @@ import { buyBackMasters, canRerecord, rerecord } from '../../systems/music/maste
 import { buybackPrice, heldMasters, trackRoyalty, weeklyRoyalties } from '../../systems/music/royalties';
 import { canStartEra } from '../../systems/identity/eraActions';
 import { REMIX_MIN_FAME, canDeluxe, canRemix, deluxe, deluxeEras, remix, remixPartner, remixable } from '../../systems/music/catalogMoves';
-import { getFameLevelNumber , formatStreams } from '../../utils/statHelpers';
+import { getFameLevelNumber, formatStreams } from '../../utils/statHelpers';
 import { saveProgress } from '../../systems/persistence';
-import { Grid } from '../ui/Grid';
-import { ListGroup } from '../ui/ListGroup';
-import { RuleLabel } from '../ui/RuleLabel';
 import { Text } from '../ui/Typography';
 import { Button } from '../ui/Button';
-import { PressableScale } from '../ui/PressableScale';
-import { Tile3D } from '../fx/Tile3D';
+import { ListGroup } from '../ui/ListGroup';
 import { formatMoney } from '../../utils/formatters';
-import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
+import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
 
-/** One key in the studio's "more" grid: an icon, a name, a status line. */
-function Key({
-  icon,
-  color,
-  label,
-  sub,
-  dim,
-  onPress,
-}: {
-  icon: string;
-  color: string;
-  label: string;
-  sub: string;
-  dim?: boolean;
-  onPress: () => void;
-}) {
+type Glyph = keyof typeof Ionicons.glyphMap;
+
+/** One move: a round key and its name. Why it's unavailable comes up when you tap it. */
+function MoveKey({ icon, color, label, dim, onPress }: { icon: string; color: string; label: string; dim?: boolean; onPress: () => void }) {
   return (
-    <PressableScale onPress={onPress} scaleTo={0.93} style={styles.key}>
-      <Tile3D icon={icon} color={color} size={46} dim={dim} />
-      <Text variant="caption" weight="semibold" center numberOfLines={1} color={dim ? COLORS.textMuted : COLORS.text}>
-        {label}
-      </Text>
-      <Text variant="label" muted center numberOfLines={2} style={styles.keySub}>
-        {sub}
-      </Text>
-    </PressableScale>
+    <Pressable onPress={onPress} style={styles.moveCell} accessibilityRole="button" accessibilityLabel={label}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.moveKey, pressed && styles.moveKeyPressed]}>
+            <Ionicons name={icon as Glyph} size={24} color={dim ? COLORS.textMuted : color} />
+          </View>
+          <Text numberOfLines={1} style={[styles.moveLabel, dim && styles.moveLabelDim]}>
+            {label}
+          </Text>
+        </>
+      )}
+    </Pressable>
   );
 }
 
-/**
- * Everything around the songs: live shows, the chart, eras, the comeback,
- * and the catalog — who owns what, what it pays, and taking it back.
- */
-export function StudioExtras({ inJail }: { inJail: boolean }) {
+/** Everything else you can do with your music, in one row: live, the chart, a new era, a comeback. */
+export function StudioMoves({ inJail }: { inJail: boolean }) {
   const router = useRouter();
-  const week = useGameStore((s) => s.week);
-  const discography = useMusicStore((s) => s.discography);
-  const gig = useShowStore((s) => s.gig);
-  const comeback = useIdentityStore((s) => s.comeback);
-  const contract = useLabelStore((s) => s.contract);
-  usePlayerStore((s) => s.player?.money);
-  const fans = usePlayerStore((s) => s.player?.stats.fans ?? 0);
+  useShowStore((s) => s.gig);
+  useGameStore((s) => s.week);
   useIdentityStore((s) => s.eras);
+  const comeback = useIdentityStore((s) => s.comeback);
+  usePlayerStore((s) => s.player?.money);
   const [message, setMessage] = useState<string | null>(null);
 
   const tonight = showsTonight();
   const gigCheck = canBookGig();
   const comebackCheck = canAnnounceComeback();
   const eraCheck = canStartEra();
-  const statement = weeklyRoyalties(discography);
-  const held = heldMasters(discography);
-  const price = buybackPrice(discography);
-  const signedToOwner = contract && contract.status === 'active' && held.some((t) => t.ownerLabelId === contract.labelId);
 
   const live = () => {
+    setMessage(null);
     if (tonight.length > 0) {
       router.push({ pathname: '/show-modal', params: { key: tonight[0].key } });
       return;
@@ -106,29 +84,79 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
     }
     if (announceComeback()) {
       saveProgress();
-      setMessage('Announced. Every week you wait, the hype builds.');
+      setMessage('Announced. Every month you wait, the hype builds.');
     }
   };
+
+  return (
+    <View style={styles.moves}>
+      <View style={styles.moveRow}>
+        <MoveKey
+          icon="mic"
+          color={COLORS.accent}
+          label={tonight.length > 0 ? 'Play tonight' : 'Book a gig'}
+          dim={tonight.length === 0 && !gigCheck.ok}
+          onPress={live}
+        />
+        <MoveKey icon="stats-chart" color={COLORS.primary} label="Charts" onPress={() => router.push('/chart-modal')} />
+        <MoveKey icon="color-palette" color={COLORS.secondary} label="New era" dim={!eraCheck.ok} onPress={() => router.push('/era-modal')} />
+        <MoveKey
+          icon="refresh-circle"
+          color={COLORS.positive}
+          label="Comeback"
+          dim={!comeback && !comebackCheck.ok}
+          onPress={comebackPress}
+        />
+      </View>
+      {message ? (
+        <Text variant="caption" color={COLORS.warning} center style={styles.message}>
+          {message}
+        </Text>
+      ) : null}
+      {inJail ? (
+        <Text variant="caption" color={COLORS.textMuted} center style={styles.message}>
+          Inside, the only studio is a prison phone (Life · Inside).
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The business of the songs, folded away behind one row that shows what they
+ * paid this week: remixes and deluxes, who owns what, and taking it back.
+ */
+export function CatalogPanel({ inJail }: { inJail: boolean }) {
+  const discography = useMusicStore((s) => s.discography);
+  const contract = useLabelStore((s) => s.contract);
+  const fans = usePlayerStore((s) => s.player?.stats.fans ?? 0);
+  usePlayerStore((s) => s.player?.money);
+  useIdentityStore((s) => s.eras);
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  if (discography.length === 0) return null;
+
+  const statement = weeklyRoyalties(discography);
+  const held = heldMasters(discography);
+  const price = buybackPrice(discography);
+  const signedToOwner = contract && contract.status === 'active' && held.some((t) => t.ownerLabelId === contract.labelId);
+  const remixOpen = getFameLevelNumber(fans) >= REMIX_MIN_FAME;
+  const songs = remixOpen ? remixable(3) : [];
+  const eras = deluxeEras();
 
   const doRerecord = (id: string) => {
     const r = rerecord(id);
     setMessage(r.ok ? `"${r.title}" is out, and it's yours.` : r.reason);
   };
-
   const doRemix = (id: string) => {
     const r = remix(id);
     setMessage(r.ok ? `"${r.title}" is out.` : r.reason);
   };
-
   const doDeluxe = (eraId: string) => {
     const r = deluxe(eraId);
     setMessage(r.ok ? `The deluxe is out, with "${r.title}" on it.` : r.reason);
   };
-
-  const remixOpen = getFameLevelNumber(fans) >= REMIX_MIN_FAME;
-  const songs = remixOpen ? remixable(3) : [];
-  const eras = deluxeEras();
-
   const doBuyBack = () => {
     if (buyBackMasters()) {
       saveProgress();
@@ -137,117 +165,74 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
   };
 
   return (
-    <View>
-      <RuleLabel>MORE</RuleLabel>
-      <Grid columns={4} gap={SPACING.sm}>
-        <Key
-          icon="mic"
-          color={COLORS.accent}
-          label={tonight.length > 0 ? 'Play tonight' : 'Book a gig'}
-          sub={tonight.length > 0 ? tonight[0].name : gig && gig.week === week ? 'Played this week' : gigCheck.ok ? 'A club show, tonight' : gigCheck.reason}
-          dim={tonight.length === 0 && !gigCheck.ok}
-          onPress={live}
-        />
-        <Key icon="stats-chart" color={COLORS.primary} label="Charts" sub="The Hot 50" onPress={() => router.push('/chart-modal')} />
-        <Key
-          icon="color-palette"
-          color={COLORS.secondary}
-          label="New era"
-          sub={eraCheck.ok ? 'Reinvent' : eraCheck.reason}
-          dim={!eraCheck.ok}
-          onPress={() => router.push('/era-modal')}
-        />
-        <Key
-          icon="refresh-circle"
-          color={COLORS.positive}
-          label="Comeback"
-          sub={comeback ? `Hype ${Math.round(comeback.hype)}%` : comebackCheck.ok ? 'Announce it' : 'Not yet'}
-          dim={!comeback && !comebackCheck.ok}
-          onPress={comebackPress}
-        />
-      </Grid>
-      {message ? (
-        <Text variant="caption" color={COLORS.warning} center style={styles.message}>
-          {message}
-        </Text>
-      ) : null}
-      {inJail ? (
-        <Text variant="caption" muted center style={styles.message}>
-          Inside, the only studio is a prison phone (Life · Inside).
-        </Text>
-      ) : null}
-
-      {songs.length > 0 || eras.length > 0 ? (
-        <>
-          <RuleLabel color={COLORS.accent}>CATALOG MOVES</RuleLabel>
-          <ListGroup>
-            {songs.map((t) => {
-              const check = canRemix(t);
-              const partner = remixPartner(t.id);
-              return (
-                <View key={t.id} style={styles.row}>
-                  <Ionicons name="repeat" size={15} color={COLORS.accent} />
-                  <View style={styles.flex}>
-                    <Text variant="body" weight="semibold" numberOfLines={1}>
-                      {t.title}
-                    </Text>
-                    <Text variant="caption" muted numberOfLines={1}>
-                      {check.ok
-                        ? `Remix${partner ? ` with ${partner.name}` : ''} · ${formatMoney(check.cost)}`
-                        : `${formatStreams(t.totalStreams)} streams · ${check.reason}`}
-                    </Text>
-                  </View>
-                  <Button label="Remix" variant="secondary" disabled={!check.ok || inJail} onPress={() => doRemix(t.id)} />
-                </View>
-              );
-            })}
-            {eras.map((e) => {
-              const check = canDeluxe(e);
-              return (
-                <View key={e.id} style={styles.row}>
-                  <Ionicons name="albums" size={15} color={e.color} />
-                  <View style={styles.flex}>
-                    <Text variant="body" weight="semibold" numberOfLines={1}>
-                      {`${e.name} (Deluxe)`}
-                    </Text>
-                    <Text variant="caption" muted numberOfLines={1}>
-                      {check.ok ? `${e.trackIds.length} songs back, one new · ${formatMoney(check.cost)}` : check.reason}
-                    </Text>
-                  </View>
-                  <Button label="Release" variant="secondary" disabled={!check.ok || inJail} onPress={() => doDeluxe(e.id)} />
-                </View>
-              );
-            })}
-          </ListGroup>
-          <Text variant="caption" muted center style={styles.message}>
-            A remix puts a song in front of someone else’s fans. A deluxe brings a whole era back.
-          </Text>
-        </>
-      ) : null}
-
-      {discography.length > 0 ? (
-        <>
-          <RuleLabel color={COLORS.gold}>CATALOG & MASTERS</RuleLabel>
-          <View style={styles.royalties}>
+    <View style={styles.catalog}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel="Catalog and masters">
+        {({ pressed }) => (
+          <View style={[styles.catalogHead, pressed && styles.catalogHeadPressed]}>
             <View style={styles.flex}>
-              <Text variant="label" muted>
-                THIS WEEK YOUR SONGS PAID YOU
-              </Text>
-              <Text variant="heading" color={COLORS.gold}>
-                {formatMoney(statement.total)}
+              <Text style={styles.catalogTitle}>CATALOG & MASTERS</Text>
+              <Text variant="caption" color={COLORS.textSecondary}>
+                {`Paid you ${formatMoney(statement.total)} this month · ${formatStreams(statement.streams)} streams`}
               </Text>
             </View>
-            <View style={styles.right}>
-              <Text variant="caption" muted>
-                {`${formatStreams(statement.streams)} streams`}
-              </Text>
-              {statement.withheld > 0 ? (
-                <Text variant="caption" color={COLORS.negative}>
-                  {`${formatMoney(statement.withheld)} went to owners`}
-                </Text>
-              ) : null}
-            </View>
+            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textMuted} />
           </View>
+        )}
+      </Pressable>
+
+      {open ? (
+        <View style={styles.catalogBody}>
+          {message ? (
+            <Text variant="caption" color={COLORS.warning} center style={styles.bodyNote}>
+              {message}
+            </Text>
+          ) : null}
+          {statement.withheld > 0 ? (
+            <Text variant="caption" color={COLORS.textSecondary} center style={styles.bodyNote}>
+              {`${formatMoney(statement.withheld)} went to the owners of your masters.`}
+            </Text>
+          ) : null}
+
+          {songs.length > 0 || eras.length > 0 ? (
+            <ListGroup>
+              {songs.map((t) => {
+                const check = canRemix(t);
+                const partner = remixPartner(t.id);
+                return (
+                  <View key={t.id} style={styles.row}>
+                    <View style={styles.flex}>
+                      <Text variant="subheading" numberOfLines={1}>
+                        {t.title}
+                      </Text>
+                      <Text variant="caption" color={COLORS.textSecondary} numberOfLines={1}>
+                        {check.ok
+                          ? `Remix${partner ? ` with ${partner.name}` : ''} · ${formatMoney(check.cost)}`
+                          : `${formatStreams(t.totalStreams)} streams · ${check.reason}`}
+                      </Text>
+                    </View>
+                    <Button label="Remix" variant="secondary" disabled={!check.ok || inJail} onPress={() => doRemix(t.id)} />
+                  </View>
+                );
+              })}
+              {eras.map((e) => {
+                const check = canDeluxe(e);
+                return (
+                  <View key={e.id} style={styles.row}>
+                    <View style={styles.flex}>
+                      <Text variant="subheading" numberOfLines={1}>
+                        {`${e.name} (Deluxe)`}
+                      </Text>
+                      <Text variant="caption" color={COLORS.textSecondary} numberOfLines={1}>
+                        {check.ok ? `${e.trackIds.length} songs back, one new · ${formatMoney(check.cost)}` : check.reason}
+                      </Text>
+                    </View>
+                    <Button label="Release" variant="secondary" disabled={!check.ok || inJail} onPress={() => doDeluxe(e.id)} />
+                  </View>
+                );
+              })}
+            </ListGroup>
+          ) : null}
+
           {held.length > 0 ? (
             <>
               <ListGroup>
@@ -256,26 +241,20 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
                   const owner = t.owner === 'vault' ? 'Vault Capital' : getLabel(t.ownerLabelId ?? '')?.name ?? 'Your old label';
                   return (
                     <View key={t.id} style={styles.row}>
-                      <Ionicons name="lock-closed" size={15} color={COLORS.negative} />
                       <View style={styles.flex}>
-                        <Text variant="body" weight="semibold" numberOfLines={1}>
+                        <Text variant="subheading" numberOfLines={1}>
                           {t.title}
                         </Text>
-                        <Text variant="caption" muted numberOfLines={1}>
+                        <Text variant="caption" color={COLORS.textSecondary} numberOfLines={1}>
                           {`Owned by ${owner} · you keep ${Math.round((t.royaltyShare ?? 0) * 100)}% · ${formatMoney(trackRoyalty(t))}/wk`}
                         </Text>
                       </View>
-                      <Button
-                        label="Re-record"
-                        variant="secondary"
-                        disabled={!check.ok || inJail}
-                        onPress={() => doRerecord(t.id)}
-                      />
+                      <Button label="Re-record" variant="secondary" disabled={!check.ok || inJail} onPress={() => doRerecord(t.id)} />
                     </View>
                   );
                 })}
               </ListGroup>
-              <Text variant="caption" muted center style={styles.message}>
+              <Text variant="caption" color={COLORS.textMuted} center style={styles.bodyNote}>
                 {signedToOwner
                   ? 'You can’t re-record songs while you’re still signed to the label that owns them.'
                   : `Re-record a song and fans move to "(Your Version)". Or buy them all back: ${formatMoney(price)}.`}
@@ -285,11 +264,11 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
               ) : null}
             </>
           ) : (
-            <Text variant="caption" muted center>
+            <Text variant="caption" color={COLORS.textMuted} center>
               You own every song you’ve released.
             </Text>
           )}
-        </>
+        </View>
       ) : null}
     </View>
   );
@@ -297,20 +276,40 @@ export function StudioExtras({ inJail }: { inJail: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  key: { alignItems: 'center', gap: 4 },
-  keySub: { fontSize: 8.5, lineHeight: 11 },
-  message: { marginTop: SPACING.sm, lineHeight: 18 },
-  royalties: {
+  moves: { marginBottom: SPACING.xl },
+  moveRow: { flexDirection: 'row' },
+  moveCell: { flex: 1, alignItems: 'center' },
+  moveKey: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surface2,
+  },
+  moveKeyPressed: { backgroundColor: COLORS.surface3 },
+  moveLabel: {
+    marginTop: SPACING.sm,
+    color: COLORS.text,
+    fontFamily: FONTS.families.display['600'],
+    fontSize: 15,
+    lineHeight: 19,
+    letterSpacing: 0.3,
+  },
+  moveLabelDim: { color: COLORS.textMuted },
+  message: { marginTop: SPACING.md },
+  catalog: { marginBottom: SPACING.xl },
+  catalogHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
-    padding: SPACING.md,
+    padding: SPACING.base,
     borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: withAlpha(COLORS.gold, 0.3),
-    backgroundColor: withAlpha(COLORS.gold, 0.06),
-    marginBottom: SPACING.sm,
+    backgroundColor: COLORS.surface,
   },
-  right: { alignItems: 'flex-end', gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingVertical: SPACING.sm },
+  catalogHeadPressed: { backgroundColor: COLORS.surface2 },
+  catalogTitle: { color: COLORS.text, fontFamily: FONTS.families.display['700'], fontSize: 19, lineHeight: 23, letterSpacing: 0.6 },
+  catalogBody: { marginTop: SPACING.md },
+  bodyNote: { marginBottom: SPACING.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md },
 });

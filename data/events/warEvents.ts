@@ -202,7 +202,7 @@ export const WAR_EVENTS: GameEvent[] = [
         text: 'Push it: remixes, a lyric video, every playlist pitch you have.',
         consequences: {
           moneyDelta: -2500,
-          fansDelta: 2500,
+          fansDelta: 2500, songLift: { mult: 1.4 },
           warSwing: 8,
           moment: { kind: 'beef', headline: '{playerName} Goes All In Before Chart Showdown With {rival}', topic: 'the chart showdown', heat: 50, valence: 15, hashtag: 'ChartWar', tags: ['charts'] },
           flavorText: 'You spent big on the push. Friday will tell. Your fans are streaming in shifts.',
@@ -213,10 +213,10 @@ export const WAR_EVENTS: GameEvent[] = [
         text: 'Call {rival} and put them on the remix instead.',
         consequences: {
           rivalryIntensityDelta: { delta: -40 },
-          fansDelta: 8000,
+          fansDelta: 8000, songLift: { mult: 1.4 },
           statChanges: [{ stat: 'industryRespect', delta: 5 }],
           moment: { kind: 'best', headline: '{playerName} and {rival} End Chart War With a Surprise Remix', topic: 'the {rival} remix', heat: 66, valence: 60, hashtag: 'TheRemix', tags: ['charts', 'peace'] },
-          flavorText: 'You put {rival} on the remix. It debuted at number one. Both fanbases are confused and streaming anyway.',
+          flavorText: 'You put {rival} on the remix. It debuted high. Both fanbases are confused and streaming anyway.',
         },
       },
       {

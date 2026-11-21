@@ -37,7 +37,7 @@ import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
 import { Orb3D } from '../components/fx/Orb3D';
 import { Tile3D } from '../components/fx/Tile3D';
-import { formatMoney } from '../utils/formatters';
+import { formatMoney, monthOfYear } from '../utils/formatters';
 import { CEREMONY_MOTION, COLORS, GRADIENTS, RADIUS, SPACING, withAlpha } from '../constants/theme';
 import { ParticleBurst } from '../components/fx/ParticleBurst';
 import { ceremonyEnter, ceremonySpring, ceremonyTiming, useAfter } from '../components/ceremony/motion';
@@ -47,6 +47,7 @@ import { usePeopleStore } from '../store/peopleStore';
 import { teamEffects } from '../systems/team/teamEngine';
 import { outfitById, pieceFor, styleScore, wearable } from '../systems/look/style';
 import { ArtistPortrait } from '../components/look/ArtistPortrait';
+import { MomentTakeover } from '../components/ceremony/Moment';
 
 const LOOKS: { id: CarpetLook; label: string; blurb: string; icon: string }[] = [
   { id: 'classic', label: 'Classic', blurb: 'Timeless. Safe.', icon: 'shirt' },
@@ -76,6 +77,8 @@ export default function AwardsModal() {
   const [step, setStep] = useState(0); // 0 carpet, 1..n categories, n+1 done
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [lines, setLines] = useState<Record<string, string>>({});
+  /** Wins whose full-screen moment the player has had. */
+  const [cheered, setCheered] = useState<Record<string, boolean>>({});
   const [carpetLine, setCarpetLine] = useState<string | null>(null);
   // Tonight's outfit: what they wear now (null lets the wardrobe pick for the era).
   const [fit, setFit] = useState<string | null>(() => useStatusStore.getState().wearing);
@@ -86,7 +89,7 @@ export default function AwardsModal() {
       <Screen scroll tint={COLORS.gold}>
         <ScreenHeader eyebrow="THE MERIDIANS" title="Award season" accent={COLORS.gold} right={<Orb3D size={52} color={COLORS.gold} icon="trophy" />} />
         <Text variant="body" muted center>
-          {`Nominations are announced in week ${CALENDAR.nominations} of every year. ${weeksUntil(week, CALENDAR.nominations)} weeks to go.`}
+          {`Nominations are announced every ${monthOfYear(CALENDAR.nominations)}. ${weeksUntil(week, CALENDAR.nominations)} months to go.`}
         </Text>
       </Screen>
     );
@@ -104,7 +107,7 @@ export default function AwardsModal() {
         <ScreenHeader
           eyebrow={awards.show.toUpperCase()}
           title={`${mine.length} nomination${mine.length === 1 ? '' : 's'}`}
-          subtitle={`Award night is in ${weeksUntil(week, CALENDAR.awards)} week${weeksUntil(week, CALENDAR.awards) === 1 ? '' : 's'}.`}
+          subtitle={`Award night is in ${weeksUntil(week, CALENDAR.awards)} month${weeksUntil(week, CALENDAR.awards) === 1 ? '' : 's'}.`}
           accent={COLORS.gold}
           right={<Orb3D size={52} color={COLORS.gold} icon="ribbon" />}
         />
@@ -242,8 +245,11 @@ export default function AwardsModal() {
   const isOpen = !!opened[nom.category];
   const playerIn = nom.nominees.some((x) => x.isPlayer);
   const next = () => setStep(step + 1);
+  // A win takes the whole screen first: the artist, the trophy, the category.
+  const winMoment = isOpen && !!result?.playerWon && !cheered[nom.category];
 
   return (
+    <View style={styles.flex}>
     <Screen scroll tint={COLORS.gold}>
       <ScreenHeader eyebrow={`${awards.show.toUpperCase()} · ${step} OF ${order.length}`} title={nom.label} accent={COLORS.gold} right={<Orb3D size={52} color={COLORS.gold} icon="trophy" />} />
       <Text variant="label" muted center>
@@ -322,6 +328,19 @@ export default function AwardsModal() {
         </>
       ) : null}
     </Screen>
+    {winMoment ? (
+      <MomentTakeover
+        eyebrow={awards.show.toUpperCase()}
+        stamp="WINNER"
+        title={nom.label}
+        subtitle={result?.winner.work ? `“${result.winner.work}”` : undefined}
+        line="They called your name. The room is on its feet."
+        color={COLORS.gold}
+        cta="Take the stage"
+        onDone={() => setCheered({ ...cheered, [nom.category]: true })}
+      />
+    ) : null}
+    </View>
   );
 }
 

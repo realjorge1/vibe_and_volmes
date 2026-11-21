@@ -80,7 +80,7 @@ export const TRAIT_EVENTS: GameEvent[] = [
     id: 'trait-is-it-done',
     category: 'career',
     title: 'Is It Done?',
-    description: 'The new song is mixed and mastered. Your team loves it. Something in the second chorus is bothering you and you can’t name it.',
+    description: 'The new song is mixed and mastered. Everyone who has heard it loves it. Something in the second chorus is bothering you and you can’t name it.',
     weight: 6,
     triggers: [{ type: 'has_released_track' }, { type: 'not_in_jail' }],
     choices: [
@@ -102,7 +102,7 @@ export const TRAIT_EVENTS: GameEvent[] = [
       {
         id: 'ask',
         text: 'Ask the engineer what they hear.',
-        consequences: { statChanges: [{ stat: 'industryRespect', delta: 1 }], flavorText: 'Your engineer heard it too: a flat note on the second chorus. Fixed in four minutes.' },
+        consequences: { statChanges: [{ stat: 'industryRespect', delta: 1 }], flavorText: 'Your engineer heard it too: a snare a hair late in the second chorus. Fixed in four minutes.' },
       },
     ],
     tags: TRAIT,

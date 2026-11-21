@@ -82,7 +82,7 @@ export const CULTURE_EVENTS: GameEvent[] = [
         text: 'Flood the market. Drop everything you have.',
         consequences: {
           statChanges: [{ stat: 'discipline', delta: -4 }],
-          fansDelta: 9000,
+          fansDelta: 9000, songLift: { mult: 1.5 },
           socialReaction: 'viral',
           flavorText:
             'You ride it for everything it is worth. Huge numbers — and a faint smell of overexposure.',
@@ -102,7 +102,7 @@ export const CULTURE_EVENTS: GameEvent[] = [
             { stat: 'authenticity', delta: 5 },
             { stat: 'industryRespect', delta: 5 },
           ],
-          fansDelta: 4000,
+          fansDelta: 4000, songLift: { mult: 1.5 },
           socialReaction: 'positive',
           flavorText:
             'You take the moment with discipline. Smaller spike, longer shadow.',

@@ -838,7 +838,7 @@ const styles = StyleSheet.create({
   recents: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 12 },
   roundIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: G.button, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   roundIconOn: { backgroundColor: G.blue },
-  pickedVeil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.35)' },
+  pickedVeil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.35)' },
   modes: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 22, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(30,30,30,0.92)' },
 
   captionRow: { flexDirection: 'row', gap: 12, padding: 16 },

@@ -130,7 +130,7 @@ export function interactionAvailability(
   if (interaction.minAge !== undefined && ctx.age < interaction.minAge) {
     return no(`Age ${interaction.minAge}+`);
   }
-  if (person.lastInteractionWeek === ctx.week) return no('Already saw them this week');
+  if (person.lastInteractionWeek === ctx.week) return no('Already saw them this month');
   if (ctx.expecting && interaction.outcomes.some((o) => o.effect === 'conceive')) {
     return no('A baby is already on the way');
   }

@@ -708,11 +708,11 @@ export const LIFE_EVENTS: GameEvent[] = [
       },
       {
         id: 'ignore',
-        text: 'Get a second opinion. From your manager.',
+        text: 'Get a second opinion. From a friend.',
         consequences: {
           statChanges: [{ stat: 'mentalHealth', delta: -3 }],
           addTags: ['health-risk'],
-          flavorText: 'Your manager says you look great. Your manager is not a doctor.',
+          flavorText: 'Your friend says you look great. Your friend is not a doctor.',
         },
       },
       {

@@ -113,7 +113,7 @@ function Notice({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: st
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(6,5,16,0.72)' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(6,5,16,0.72)' },
   sheet: {
     position: 'absolute',
     left: 0,

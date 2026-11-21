@@ -1,3 +1,4 @@
+import { careerYear } from '../systems/calendar/calendar';
 import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -180,7 +181,7 @@ export default function Ending() {
 
       <Animated.View entering={ifAnimated(FadeInDown.delay(300).duration(500))}>
         <Text variant="label" muted center style={styles.subtitle}>
-          {`${def.label.toUpperCase()} · AGE ${ending.age} · WEEK ${ending.week}`}
+          {`${def.label.toUpperCase()} · AGE ${ending.age} · YEAR ${careerYear(ending.week)}`}
         </Text>
         <Text
           variant="title"

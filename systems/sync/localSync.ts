@@ -1,3 +1,4 @@
+import { WEEKS_PER_YEAR } from '../../constants/gameConfig';
 import type {
   SyncAdapter,
   CommunityLegend,
@@ -41,7 +42,7 @@ function ownRetiredAsLegends(): CommunityLegend[] {
     legacyTier: c.legacyTier,
     legacyTotal: c.legacyTotal,
     era: 'Your timeline',
-    signatureMoment: `${c.peakFans.toLocaleString('en-US')} fans at the peak · ${c.weeksActive} weeks`,
+    signatureMoment: `${c.peakFans.toLocaleString('en-US')} fans at the peak · ${Math.max(1, Math.round(c.weeksActive / WEEKS_PER_YEAR))} years`,
     seeded: false,
   }));
 }

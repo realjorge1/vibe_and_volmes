@@ -9,21 +9,21 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 import {
-  Unbounded_400Regular,
-  Unbounded_500Medium,
-  Unbounded_600SemiBold,
-  Unbounded_700Bold,
-  Unbounded_800ExtraBold,
-  Unbounded_900Black,
-} from '@expo-google-fonts/unbounded';
+  BarlowCondensed_400Regular,
+  BarlowCondensed_500Medium,
+  BarlowCondensed_600SemiBold,
+  BarlowCondensed_700Bold,
+  BarlowCondensed_800ExtraBold,
+  BarlowCondensed_900Black,
+} from '@expo-google-fonts/barlow-condensed';
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-  Inter_900Black,
-} from '@expo-google-fonts/inter';
+  Barlow_400Regular,
+  Barlow_500Medium,
+  Barlow_600SemiBold,
+  Barlow_700Bold,
+  Barlow_800ExtraBold,
+  Barlow_900Black,
+} from '@expo-google-fonts/barlow';
 import { GrandHotel_400Regular } from '@expo-google-fonts/grand-hotel';
 import { getDb } from '../database/db';
 import { endSession, screenForPath, startSession } from '../systems/telemetry';
@@ -56,18 +56,18 @@ export default function RootLayout() {
   screen.current = pathname;
 
   const [fontsLoaded, fontError] = useFonts({
-    Unbounded_400Regular,
-    Unbounded_500Medium,
-    Unbounded_600SemiBold,
-    Unbounded_700Bold,
-    Unbounded_800ExtraBold,
-    Unbounded_900Black,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_800ExtraBold,
-    Inter_900Black,
+    BarlowCondensed_400Regular,
+    BarlowCondensed_500Medium,
+    BarlowCondensed_600SemiBold,
+    BarlowCondensed_700Bold,
+    BarlowCondensed_800ExtraBold,
+    BarlowCondensed_900Black,
+    Barlow_400Regular,
+    Barlow_500Medium,
+    Barlow_600SemiBold,
+    Barlow_700Bold,
+    Barlow_800ExtraBold,
+    Barlow_900Black,
     // VibeGram's script wordmark.
     GrandHotel_400Regular,
   });
@@ -133,11 +133,14 @@ export default function RootLayout() {
                 <Stack.Screen name="you-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="era-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="chart-modal" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="song-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="lineup-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="awards-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="show-modal" options={{ presentation: 'modal', gestureEnabled: false }} />
                 <Stack.Screen name="escape-modal" options={{ presentation: 'modal', gestureEnabled: false }} />
                 <Stack.Screen name="wrapped-modal" options={{ presentation: 'fullScreenModal' }} />
+                {/* Behind the soundLab flag: only reachable from the Studio when it's on. */}
+                <Stack.Screen name="sound-lab" options={{ presentation: 'modal', gestureEnabled: false }} />
                 {/* The end of a career: no swiping back into a life that is over. */}
                 <Stack.Screen name="ending" options={{ gestureEnabled: false }} />
               </Stack>

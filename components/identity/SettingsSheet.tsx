@@ -92,6 +92,8 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
   const setPhoneNotifications = useSettingsStore((s) => s.setPhoneNotifications);
   const realWorld = useSettingsStore((s) => s.realWorld);
   const setRealWorld = useSettingsStore((s) => s.setRealWorld);
+  const gameSounds = useSettingsStore((s) => s.gameSounds);
+  const setGameSounds = useSettingsStore((s) => s.setGameSounds);
   const analyticsConsent = useSettingsStore((s) => s.analyticsConsent);
   const setAnalyticsConsent = useSettingsStore((s) => s.setAnalyticsConsent);
   // Android-only, and only in a build that includes the module.
@@ -133,6 +135,12 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
           SETTINGS
         </Text>
         <ListGroup>
+          <Toggle
+            title="Game sounds"
+            body="The sound of your choices, a new month, a release, and the title music."
+            value={gameSounds}
+            onChange={setGameSounds}
+          />
           <Toggle
             title="AI immersion"
             body={

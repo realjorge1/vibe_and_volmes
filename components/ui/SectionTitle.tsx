@@ -1,21 +1,21 @@
 import React from 'react';
 import { View, StyleSheet, type ViewStyle } from 'react-native';
-import { COLORS, SPACING } from '../../constants/theme';
+import { SPACING } from '../../constants/theme';
 import { Text } from './Typography';
 
 interface Props {
   children: string;
   /** Small count or note on the right. */
   meta?: string;
+  /** Kept for callers; section titles are plain white now. */
   accent?: string;
   style?: ViewStyle;
 }
 
-/** A section heading with a lead dot and an optional right-hand note. */
-export function SectionTitle({ children, meta, accent = COLORS.primary, style }: Props) {
+/** A section heading with an optional right-hand note. */
+export function SectionTitle({ children, meta, style }: Props) {
   return (
     <View style={[styles.row, style]}>
-      <View style={[styles.dot, { backgroundColor: accent }]} />
       <Text variant="heading" style={styles.title}>
         {children}
       </Text>
@@ -33,9 +33,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.sm + 2,
+    marginTop: SPACING.xl - 4,
+    marginBottom: SPACING.md,
   },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  title: { flex: 1, fontSize: 16 },
+  title: { flex: 1 },
 });

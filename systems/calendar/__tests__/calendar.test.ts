@@ -20,8 +20,8 @@ test('the year is 12 weeks with fixed tentpoles', () => {
   assert.equal(careerYear(13), 2);
   assert.equal(isNewYearWeek(1), false);
   assert.equal(isNewYearWeek(13), true);
-  assert.equal(isHolidaySeason(10), true);
-  assert.equal(isHolidaySeason(9), false);
+  assert.equal(isHolidaySeason(11), true);
+  assert.equal(isHolidaySeason(10), false);
   assert.equal(weeksUntil(5, CALENDAR.awards), 4);
   assert.equal(weeksUntil(10, CALENDAR.lineup), 5);
   assert.ok(CALENDAR.lineup < CALENDAR.festival && CALENDAR.nominations < CALENDAR.awards);

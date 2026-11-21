@@ -83,7 +83,7 @@ export function runAssetWeek(week: number): void {
     if (paid < upkeep) {
       if (!game.hasTag(BEHIND_TAG)) {
         game.addWeekSummaryNotes(
-          [`You could not cover $${(upkeep - paid).toLocaleString('en-US')} in upkeep this week. The repo man has your address.`],
+          [`You could not cover $${(upkeep - paid).toLocaleString('en-US')} in upkeep this month. The repo man has your address.`],
           'drama'
         );
       }

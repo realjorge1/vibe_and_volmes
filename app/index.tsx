@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
 import { ensurePortrait, syncArtistLook } from '../systems/look/portrait';
@@ -46,9 +46,13 @@ import { bootstrapWorld } from '../systems/weekEngine';
 import { loadBudget } from '../ai/budget/ledger';
 import { COLORS } from '../constants/theme';
 import { Equalizer } from '../components/fx/Equalizer';
+import { TitleScreen } from '../components/title/TitleScreen';
+import { preloadSfx } from '../audio/sfx/sfx';
 
 export default function Index() {
+  const router = useRouter();
   const [ready, setReady] = useState(false);
+  const pendingOpen = useNotificationStore((s) => s.pendingOpen);
   const player = usePlayerStore((s) => s.player);
   const ended = useGameStore((s) => s.ending !== null);
 
@@ -73,6 +77,7 @@ export default function Index() {
     useCareerStore.getState().load();
     useRivalryStore.getState().load();
     useSettingsStore.getState().load();
+    preloadSfx();
     useCultureStore.getState().load();
     useMetaStore.getState().load();
     useProgressionStore.getState().load();
@@ -128,7 +133,17 @@ export default function Index() {
     );
   }
 
-  return <Redirect href={!player ? '/onboarding' : ended ? '/ending' : '/(game)'} />;
+  // A tapped notification goes straight to what it's about; every other
+  // launch opens on the title screen, like a game.
+  if (pendingOpen && player) return <Redirect href={ended ? '/ending' : '/(game)'} />;
+
+  return (
+    <TitleScreen
+      ended={ended}
+      onContinue={() => router.replace(ended ? '/ending' : '/(game)')}
+      onNewCareer={() => router.replace('/onboarding')}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

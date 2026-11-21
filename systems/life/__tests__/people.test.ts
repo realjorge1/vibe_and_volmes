@@ -105,7 +105,7 @@ test('availability: roles, bonds, careers, affinity, once a week, one baby at a 
   const seen = person({ lastInteractionWeek: CTX.week });
   assert.deepEqual(interactionAvailability(talk, seen, CTX), {
     ok: false,
-    reason: 'Already saw them this week',
+    reason: 'Already saw them this month',
   });
 
   const baby = getInteraction('try-for-baby')!;

@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SPACING } from '../../constants/theme';
+import { COLORS, SPACING } from '../../constants/theme';
 import { ScreenBackdrop } from '../fx/Backdrop';
 
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   tint?: string;
   style?: ViewStyle;
   contentStyle?: ViewStyle;
+  /** Let the first child (a GameHero) paint under the status bar. */
+  fullBleedTop?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function Screen({
   tint,
   style,
   contentStyle,
+  fullBleedTop,
 }: Props) {
   const inner = (
     <View style={[padded && styles.padded, !scroll && styles.flex, contentStyle]}>
@@ -40,11 +43,11 @@ export function Screen({
   return (
     <View style={styles.flex}>
       <ScreenBackdrop tint={tint} />
-      <SafeAreaView style={[styles.safe, style]} edges={['top']}>
+      <SafeAreaView style={[styles.safe, style]} edges={fullBleedTop ? [] : ['top']}>
         {scroll ? (
           <ScrollView
             style={styles.flex}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[styles.scrollContent, fullBleedTop && styles.solidPage]}
             showsVerticalScrollIndicator={false}
           >
             {inner}
@@ -62,4 +65,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: SPACING.lg - 4 },
   scrollContent: { paddingBottom: SPACING['3xl'] },
+  // Key art fades into COLORS.bg. The canvas behind it is lighter near the top, so
+  // without this the fade's end shows as a hard line, worse the further you scroll.
+  solidPage: { flexGrow: 1, backgroundColor: COLORS.bg },
 });

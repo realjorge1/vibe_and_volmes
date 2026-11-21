@@ -1,3 +1,4 @@
+import { formatDate, monthOfYear } from '../../utils/formatters';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -51,7 +52,7 @@ export function YearZoom() {
 
   return (
     <View>
-      <RuleLabel color={'#FF8A3D'}>{`YEAR ${year} · WEEK ${yw} OF ${WEEKS_PER_YEAR}`}</RuleLabel>
+      <RuleLabel color={'#FF8A3D'}>{`YEAR ${year} · ${monthOfYear(yw).toUpperCase()}`}</RuleLabel>
       <Grid columns={6} gap={6}>
         {Array.from({ length: WEEKS_PER_YEAR }, (_, k) => k + 1).map((w) => {
           const mark = MARKS[w] ?? (w > CALENDAR.holidayStart ? { icon: 'snow', label: '', color: COLORS.accent } : null);
@@ -86,7 +87,7 @@ export function YearZoom() {
           </Text>
           <Text variant="caption" muted>
             {!festival || festival.year !== year
-              ? `Lineup in week ${CALENDAR.lineup}`
+              ? `Lineup in ${monthOfYear(CALENDAR.lineup)}`
               : !festival.slot
                 ? 'Not on the poster'
                 : festival.played
@@ -94,7 +95,7 @@ export function YearZoom() {
                   : festival.accepted === null
                     ? `${slotLabel(festival.slot)} · answer`
                     : festival.accepted
-                      ? `${slotLabel(festival.slot)} · week ${festival.week}`
+                      ? `${slotLabel(festival.slot)} · ${formatDate(festival.week)}`
                       : 'Passed'}
           </Text>
         </PressableScale>
@@ -105,7 +106,7 @@ export function YearZoom() {
           </Text>
           <Text variant="caption" muted>
             {!awards || awards.year !== year
-              ? `Nominations in week ${CALENDAR.nominations}`
+              ? `Nominations in ${monthOfYear(CALENDAR.nominations)}`
               : awards.resolved
                 ? `${(awards.results ?? []).filter((r) => r.playerWon).length} won`
                 : myNoms.length > 0

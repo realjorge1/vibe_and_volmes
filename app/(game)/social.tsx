@@ -17,11 +17,10 @@ import { clearShade } from '../../systems/notifications/deliver';
 import { NOTIFY_APPS } from '../../systems/notifications/compose';
 import { photoByKey } from '../../systems/visuals/photoIndex';
 import { Screen } from '../../components/ui/Screen';
-import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { GameHero } from '../../components/game/GameHero';
 import { Text } from '../../components/ui/Typography';
 import { Card } from '../../components/ui/Card';
 import { Grid } from '../../components/ui/Grid';
-import { Orb3D } from '../../components/fx/Orb3D';
 import { AppFace, AppIcon } from '../../components/phone/AppIcon';
 import { Avatar } from '../../components/phone/Avatar';
 import { T } from '../../components/phone/T';
@@ -91,10 +90,12 @@ export default function Social() {
   const now = Date.now();
 
   return (
-    <Screen scroll>
-      <ScreenHeader
-        eyebrow="SOCIAL"
+    <Screen scroll fullBleedTop>
+      <GameHero
         title={player ? `@${playerHandle(player)}` : 'Your phone'}
+        keepCase
+        art={['phone', 'nightlife', 'city', 'night']}
+        seed="social"
         subtitle={
           aiEnhancing
             ? '✦ the internet is reacting to you…'
@@ -102,8 +103,6 @@ export default function Social() {
               ? `${unread} new notification${unread === 1 ? '' : 's'}`
               : 'You’re all caught up.'
         }
-        accent={COLORS.accent}
-        right={<Orb3D size={48} color={COLORS.accent} icon="phone-portrait" />}
       />
 
       <Grid columns={2} gap={SPACING.sm + 2} style={styles.widgets}>

@@ -5,6 +5,17 @@ import { uid } from '../../utils/id';
 import { pick, chance } from '../../utils/random';
 
 /**
+ * History lines come in two shapes: "was arrested after a fight" about you, and
+ * a headline ("Nova Reign charged with assault"). Both have to read after a colon.
+ */
+function resurfaced(summary: string): string {
+  const s = summary.trim();
+  if (/^was\b/i.test(s)) return `you were${s.slice(3)}`;
+  if (/^[a-z]/.test(s)) return `you ${s}`;
+  return s;
+}
+
+/**
  * Commit the history records other engines queued on the bundle. Centralized
  * so every system records the past the same way and ids stay unique.
  */
@@ -63,7 +74,7 @@ export function maybeResurface(bundle: InfluenceBundle, week: number): void {
   beat(bundle, 'history-resurface');
   note(
     bundle,
-    `An old story resurfaced: you ${chosen.summary}. The internet never forgets.`
+    `An old story resurfaced: ${resurfaced(chosen.summary)}. The internet never forgets.`
   );
 
   bundle.addTags.push('past-resurfaced');

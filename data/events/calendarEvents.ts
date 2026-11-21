@@ -31,7 +31,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
     ],
     weight: 14,
     priority: true,
-    triggers: [{ type: 'year_week', value: 10 }, { type: 'has_released_track' }, { type: 'not_in_jail' }],
+    triggers: [{ type: 'year_week', value: 11 }, { type: 'has_released_track' }, { type: 'not_in_jail' }],
     choices: [
       {
         id: 'record',

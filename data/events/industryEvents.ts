@@ -298,7 +298,7 @@ export const INDUSTRY_EVENTS: GameEvent[] = [
           moneyDelta: 15_000,
           fansDelta: 3_000,
           statChanges: [{ stat: 'industryRespect', delta: 2 }],
-          flavorText: 'They paid triple and used a shorter cut. Your manager framed the invoice.',
+          flavorText: 'They paid triple and used a shorter cut. You framed the invoice.',
         },
       },
       {
@@ -327,7 +327,7 @@ export const INDUSTRY_EVENTS: GameEvent[] = [
         text: 'Buy them. Numbers bring real numbers.',
         consequences: {
           moneyDelta: -3_000,
-          fansDelta: 2_000,
+          fansDelta: 2_000, songLift: { addStreams: 500_000 },
           statChanges: [{ stat: 'authenticity', delta: -4 }],
           addTags: ['bought-streams'],
           flavorText: 'The numbers jumped overnight. The comments didn’t. A song with half a million plays and nine comments looks exactly like what it is.',
@@ -482,6 +482,7 @@ export const INDUSTRY_EVENTS: GameEvent[] = [
         consequences: {
           fansDelta: 8_000,
           moneyDelta: 2_000,
+          addTags: ['played-live'],
           statChanges: [{ stat: 'energy', delta: -20 }, { stat: 'charisma', delta: 3 }],
           flavorText: 'Twelve cities, eleven half-empty rooms by your set, one night where the whole place sang back. That one night was worth the van.',
         },

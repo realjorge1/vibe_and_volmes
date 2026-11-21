@@ -90,7 +90,7 @@ function settle(judged: Judged[], week: number): void {
         game.addStoryLine(`✦ Want fulfilled: ${lower(want.text)}.`, 'opportunity', 'identity:want');
         break;
       case 'missed':
-        game.addStoryLine(`It slipped away: you never got to ${lower(want.text)}.`, 'personal', 'identity:want');
+        // Quietly gone: it stays in the record on You, not as a line of failure on the Deck.
         break;
       case 'came-true':
         applyReward(def?.payoff, want.text);
@@ -98,7 +98,6 @@ function settle(judged: Judged[], week: number): void {
         break;
       case 'faced':
         applyReward(def?.relief, want.text);
-        game.addStoryLine(`You stared down a fear and it never came: ${lower(want.text)}.`, 'personal', 'identity:fear');
         break;
     }
   }

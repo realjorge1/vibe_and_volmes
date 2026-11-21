@@ -59,7 +59,7 @@ export const CAREER_EVENTS: GameEvent[] = [
     category: 'career',
     title: 'The Label Offer Is On the Table',
     description:
-      'Meridian Records put together a full deal: 3-album contract, 70/30 split in your favor, $50,000 advance. Your manager (if you have one) says it\'s decent but not great. Signing away creative control is the real question.',
+      'Meridian Records put together a full deal: 3-album contract, 70/30 split in your favor, $50,000 advance. It\'s decent but not great. Signing away creative control is the real question.',
     weight: 6,
     triggers: [
       { type: 'has_tag', tag: 'label-interest' },
@@ -187,6 +187,7 @@ export const CAREER_EVENTS: GameEvent[] = [
     id: 'open-mic-win',
     category: 'career',
     title: 'You Won the Open Mic',
+    unique: true,
     description:
       'You entered a local open mic competition — 30 artists, one winner. When they called your name, the room lost it. A small moment, but it feels like something starting.',
     weight: 12,
@@ -204,9 +205,10 @@ export const CAREER_EVENTS: GameEvent[] = [
             { stat: 'reputation', delta: 3 },
           ],
           fansDelta: 200,
+          addTags: ['played-live'],
           socialReaction: 'positive',
           flavorText:
-            'The post gets traction. A few hundred new people click follow.',
+            'The post gets traction. New people click follow.',
         },
       },
       {
@@ -220,6 +222,7 @@ export const CAREER_EVENTS: GameEvent[] = [
           fansDelta: 80,
           flavorText:
             'The other artists spread the word. Your name is now known in the local scene.',
+          addTags: ['played-live'],
         },
       },
     ],
@@ -247,7 +250,7 @@ export const CAREER_EVENTS: GameEvent[] = [
             { stat: 'charisma', delta: 8 },
             { stat: 'authenticity', delta: -5 },
           ],
-          fansDelta: 50000,
+          fansDelta: 50000, songLift: { mult: 3 },
           socialReaction: 'viral',
           flavorText:
             'You flood the algorithm. The fan count climbs daily. Some purists complain but they\'re outnumbered.',
@@ -261,7 +264,7 @@ export const CAREER_EVENTS: GameEvent[] = [
             { stat: 'authenticity', delta: 8 },
             { stat: 'fanLoyalty', delta: 10 },
           ],
-          fansDelta: 25000,
+          fansDelta: 25000, songLift: { mult: 3 },
           socialReaction: 'positive',
           flavorText:
             'Slower growth, but every new fan actually cares. The fanbase feels different now.',
@@ -358,7 +361,7 @@ export const CAREER_EVENTS: GameEvent[] = [
       },
       {
         id: 'interview-controlled',
-        text: 'Do it, but have your publicist set conditions.',
+        text: 'Do it, but set your conditions first.',
         consequences: {
           statChanges: [
             { stat: 'industryRespect', delta: 5 },
@@ -471,10 +474,10 @@ export const CAREER_EVENTS: GameEvent[] = [
         text: 'Aggressively promote the placement across all platforms.',
         consequences: {
           statChanges: [{ stat: 'charisma', delta: 5 }],
-          fansDelta: 30000,
+          fansDelta: 30000, songLift: { mult: 2.5 },
           socialReaction: 'positive',
           flavorText:
-            'The push works. Numbers jump. 30,000 new people discovered you this week.',
+            'The push works. Numbers jump. New people are finding you by the hour.',
         },
       },
       {
@@ -485,7 +488,7 @@ export const CAREER_EVENTS: GameEvent[] = [
             { stat: 'authenticity', delta: 5 },
             { stat: 'fanLoyalty', delta: 5 },
           ],
-          fansDelta: 18000,
+          fansDelta: 18000, songLift: { mult: 2.5 },
           flavorText:
             'The growth is slower but the fans who find you organically tend to stick.',
         },
@@ -655,7 +658,7 @@ export const CAREER_EVENTS: GameEvent[] = [
             { stat: 'charisma', delta: 7 },
             { stat: 'industryRespect', delta: 5 },
           ],
-          fansDelta: 8000,
+          fansDelta: 8000, songLift: { mult: 1.8 },
           socialReaction: 'positive',
           flavorText:
             'You call in live. The DJs love you. Their listeners do too.',
@@ -666,7 +669,7 @@ export const CAREER_EVENTS: GameEvent[] = [
         text: 'Let it play. You don\'t need to celebrate radio.',
         consequences: {
           statChanges: [{ stat: 'authenticity', delta: 5 }],
-          fansDelta: 4000,
+          fansDelta: 4000, songLift: { mult: 1.8 },
           flavorText:
             'The radio plays on. New listeners find you at their own pace.',
         },
@@ -700,7 +703,7 @@ export const CAREER_EVENTS: GameEvent[] = [
           addTags: ['reality-tv', 'controversy-magnet'],
           socialReaction: 'mixed',
           flavorText:
-            'The cameras are always on. You gain 100,000 followers. Half of your old fans feel betrayed.',
+            'The cameras are always on. The followers pour in. Half of your old fans feel betrayed.',
         },
       },
       {
@@ -740,7 +743,7 @@ export const CAREER_EVENTS: GameEvent[] = [
     weight: 8,
     triggers: [
       { type: 'has_released_track' },
-      { type: 'fans_gte', value: 5000 },
+      { type: 'top_streams_gte', value: 1_000_000 },
     ],
     choices: [
       {
@@ -978,7 +981,7 @@ export const CAREER_EVENTS: GameEvent[] = [
         id: 'feature',
         text: 'Bring them on stage at your next show.',
         consequences: {
-          fansDelta: 3_000,
+          fansDelta: 3_000, songLift: { mult: 1.3 },
           statChanges: [{ stat: 'fanLoyalty', delta: 5 }],
           socialReaction: 'viral',
           moment: { kind: 'best', headline: '{playerName} Brought a Fan Who Covered Their Song On Stage', topic: 'the cover singer', heat: 50, valence: 85, tags: ['fans'] },

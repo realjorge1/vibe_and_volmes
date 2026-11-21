@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { usePlayerStore } from '../../store/playerStore';
 import { useStatusStore } from '../../store/statusStore';
 import { useCareerStore } from '../../store/careerStore';
@@ -15,32 +15,29 @@ import {
 import { BEHIND_TAG } from '../../systems/life/assetTick';
 import { lifestyleBurn } from '../../systems/simulation/lifestyle';
 import { playerMoveHome } from '../../systems/simulation/playerActions';
+import { homePhoto } from '../../systems/visuals/activityArt';
 import { formatMoney } from '../../utils/formatters';
-import { Card } from '../ui/Card';
-import { Metric } from '../ui/Metric';
 import { Text } from '../ui/Typography';
+import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { SectionTitle } from '../ui/SectionTitle';
-import { PressableScale } from '../ui/PressableScale';
-import { ListGroup } from '../ui/ListGroup';
-import { Orb3D } from '../fx/Orb3D';
-import { Tile3D } from '../fx/Tile3D';
+import { Photo } from '../visuals/Photo';
+import { Rail, PhotoCard } from '../game/Rail';
+import type { GameToast } from '../game/ResultPanel';
 import { LifestyleSection } from './LifestyleSection';
-import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
-
-const HOME_LADDER_COLORS = [COLORS.neutral, COLORS.accent, COLORS.primary, '#FF7EBD', COLORS.gold];
+import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
 
 /**
- * Life · Assets — "My Place": where the artist lives, what it all costs each
- * week, and what they own; then the home ladder and the luxury catalog.
+ * Life · Assets: where the artist lives, big, with what it costs a week and
+ * what they own; then a row of places to move to, and the shop. Moving takes
+ * two taps: pick the place, then confirm under the row.
  */
-export function AssetsSection() {
+export function AssetsSection({ onToast }: { onToast: (t: GameToast | null) => void }) {
   const player = usePlayerStore((s) => s.player);
   const owned = useStatusStore((s) => s.owned);
   const homeId = useStatusStore((s) => s.homeId) ?? 'shared-apartment';
   const economy = useCareerStore((s) => s.economy);
   const behind = useGameStore((s) => s.playerTags.includes(BEHIND_TAG));
-  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
 
   if (!player) return null;
   const home = getHome(homeId);
@@ -48,143 +45,117 @@ export function AssetsSection() {
   const upkeep = weeklyUpkeep(owned);
   const items = ownedItems(owned);
   const ownedIds = new Set(owned.map((o) => o.itemId));
-  const accent = behind ? COLORS.negative : COLORS.accent;
 
-  const move = (id: typeof homeId) => {
-    const res = playerMoveHome(id);
-    setError(res.ok ? null : res.reason);
+  const pickedHome = HOMES.find((h) => h.id === picked && h.id !== homeId) ?? null;
+  const pickedAv = pickedHome ? homeAvailability(pickedHome, homeId, ownedIds, player.money, economy.weeklyBurn) : null;
+
+  const move = () => {
+    if (!pickedHome) return;
+    const res = playerMoveHome(pickedHome.id);
+    if (res.ok) {
+      setPicked(null);
+      onToast({ label: 'Moved', line: pickedHome.moveInLine });
+    } else onToast({ line: res.reason, warn: true });
   };
 
   return (
     <View>
-      <Card accent={accent}>
-        <View style={styles.placeRow}>
-          <View style={styles.flex}>
-            <Text variant="label" muted>
-              MY PLACE
-            </Text>
-            <Text variant="title" style={styles.homeName}>
-              {home.label}
-            </Text>
-            <Text variant="caption" muted>
-              {home.blurb} {homeEffectLabel(home)}.
-            </Text>
-          </View>
-          <Orb3D size={54} color={accent} icon="home" />
-        </View>
-        <View style={styles.metrics}>
-          <Metric label="Living" value={`${formatMoney(burn)}/wk`} />
-          <Metric label="Upkeep" value={`${formatMoney(upkeep)}/wk`} align="center" />
-          <Metric
-            label="Total"
-            value={`${formatMoney(burn + upkeep)}/wk`}
-            align="right"
-            color={COLORS.gold}
-          />
-        </View>
-        {behind && (
-          <View style={styles.behind}>
-            <Ionicons name="warning" size={14} color={COLORS.negative} />
-            <Text variant="caption" color={COLORS.negative} style={styles.flex}>
-              You are behind on upkeep. The repo man knows where you live.
-            </Text>
-          </View>
-        )}
-        <Text variant="label" muted style={styles.ownedLabel}>
-          WHAT YOU OWN
+      <View style={styles.place}>
+        <Photo photo={homePhoto(homeId)} style={StyleSheet.absoluteFill} />
+        <LinearGradient
+          colors={['rgba(6,10,20,0)', 'rgba(6,10,20,0.9)']}
+          locations={[0.35, 1]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <Text style={styles.placeName}>{home.label.toUpperCase()}</Text>
+        <Text variant="caption" color={COLORS.textSecondary}>
+          {`${formatMoney(burn + upkeep)} a month · ${homeEffectLabel(home)}`}
         </Text>
-        {items.length === 0 ? (
-          <Text variant="caption" muted>
-            Nothing yet. Everything you buy shows up here.
-          </Text>
-        ) : (
-          <View style={styles.chips}>
-            {items.map((i) => (
-              <Badge key={i.id} label={i.name} color={COLORS.gold} />
-            ))}
-          </View>
-        )}
-      </Card>
-
-      <SectionTitle accent={COLORS.accent}>Where you live</SectionTitle>
-      {error && (
-        <View style={styles.error}>
-          <Ionicons name="alert-circle" size={15} color={COLORS.warning} />
-          <Text variant="caption" color={COLORS.warning} style={styles.flex}>
-            {error}
-          </Text>
+      </View>
+      {behind ? (
+        <Text variant="caption" color={COLORS.negative} center style={styles.behind}>
+          You are behind on upkeep. The repo man knows where you live.
+        </Text>
+      ) : null}
+      {items.length > 0 ? (
+        <View style={styles.owned}>
+          {items.map((i) => (
+            <Badge key={i.id} label={i.name} color={COLORS.neutral} />
+          ))}
         </View>
-      )}
-      <ListGroup>
-        {HOMES.map((h, idx) => {
-          const av = homeAvailability(h, homeId, ownedIds, player.money, economy.weeklyBurn);
-          const here = h.id === homeId;
-          const tint = HOME_LADDER_COLORS[Math.min(idx, HOME_LADDER_COLORS.length - 1)];
-          return (
-            <PressableScale
-              key={h.id}
-              onPress={() => (av.ok ? move(h.id) : setError(here ? null : av.reason))}
-              style={[styles.home, here && { backgroundColor: withAlpha(tint, 0.1) }]}
-            >
-              <Tile3D icon={here ? 'home' : 'business'} color={tint} size={38} dim={!here && !av.ok} />
-              <View style={styles.flex}>
-                <Text variant="subheading" color={here ? tint : COLORS.text}>
-                  {h.label}
-                </Text>
-                <Text variant="caption" muted>
-                  {formatMoney(lifestyleBurn(economy.weeklyBurn, h.lifestyleTier))}/wk ·{' '}
-                  {homeEffectLabel(h)}
-                </Text>
-              </View>
-              {here ? (
-                <Badge label="Home" color={tint} filled />
+      ) : null}
+
+      <Rail
+        title="Where you could live"
+        footer={
+          pickedHome && pickedAv ? (
+            <View style={styles.panel}>
+              <Text variant="heading">{pickedHome.label}</Text>
+              <Text variant="caption" color={COLORS.textSecondary} style={styles.panelSub}>
+                {`${pickedHome.blurb} ${formatMoney(lifestyleBurn(economy.weeklyBurn, pickedHome.lifestyleTier))} a month. ${homeEffectLabel(pickedHome)}.`}
+              </Text>
+              {pickedAv.ok ? (
+                <Button
+                  label={pickedAv.cost > 0 ? `Move · ${formatMoney(pickedAv.cost)}` : 'Move'}
+                  variant="primary"
+                  fullWidth
+                  onPress={move}
+                  style={styles.panelBtn}
+                />
               ) : (
-                <Text
-                  variant="caption"
-                  weight={av.ok ? 'bold' : 'regular'}
-                  color={av.ok ? COLORS.accent : COLORS.textMuted}
-                  style={styles.homeAction}
-                >
-                  {av.ok ? (av.cost > 0 ? `Move · ${formatMoney(av.cost)}` : 'Move') : av.reason}
+                <Text variant="caption" color={COLORS.warning} style={styles.panelSub}>
+                  {pickedAv.reason}
                 </Text>
               )}
-            </PressableScale>
+            </View>
+          ) : null
+        }
+      >
+        {HOMES.map((h) => {
+          const here = h.id === homeId;
+          const av = homeAvailability(h, homeId, ownedIds, player.money, economy.weeklyBurn);
+          return (
+            <PhotoCard
+              key={h.id}
+              photo={homePhoto(h.id)}
+              title={h.label}
+              sub={here ? 'You live here' : `${formatMoney(lifestyleBurn(economy.weeklyBurn, h.lifestyleTier))}/wk`}
+              selected={here || picked === h.id}
+              dim={!here && !av.ok}
+              width={168}
+              height={128}
+              onPress={() => setPicked(here || picked === h.id ? null : h.id)}
+            />
           );
         })}
+      </Rail>
 
-      </ListGroup>
-
-      <SectionTitle accent={COLORS.gold}>Lifestyle</SectionTitle>
-      <LifestyleSection />
+      <LifestyleSection onToast={onToast} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  placeRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  homeName: { marginTop: SPACING.xs, marginBottom: SPACING.xs },
-  metrics: { flexDirection: 'row', justifyContent: 'space-between', marginTop: SPACING.base },
-  behind: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.md },
-  ownedLabel: { marginTop: SPACING.base, marginBottom: SPACING.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs + 2 },
-  error: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: withAlpha(COLORS.warning, 0.1),
-    borderWidth: 1,
-    borderColor: withAlpha(COLORS.warning, 0.3),
+  place: {
+    height: 190,
+    justifyContent: 'flex-end',
+    padding: SPACING.base,
+    borderRadius: RADIUS.lg,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceSolid,
   },
-  home: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
+  placeName: {
+    color: '#FFFFFF',
+    fontFamily: FONTS.families.display['800'],
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: 0.2,
   },
-  homeAction: { maxWidth: 120, textAlign: 'right' },
+  behind: { marginTop: SPACING.md },
+  owned: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs + 2, marginTop: SPACING.md, justifyContent: 'center' },
+  panel: { marginTop: SPACING.base, padding: SPACING.base, borderRadius: RADIUS.md, backgroundColor: COLORS.surface },
+  panelSub: { marginTop: 2 },
+  panelBtn: { marginTop: SPACING.md },
 });

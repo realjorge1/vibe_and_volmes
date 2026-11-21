@@ -160,7 +160,7 @@ export const ARC_EVENTS: GameEvent[] = [
           removeTags: ['comeback-teased'],
           statChanges: [{ stat: 'discipline', delta: 4 }],
           moment: { kind: 'best', headline: '{playerName} says their next record is the comeback. The internet has thoughts', topic: 'the comeback announcement', heat: 60, valence: 20, hashtag: '{playerName}Returns' },
-          flavorText: 'You announced it: the next record is the comeback. Now everyone is waiting. Hype builds every week until you drop it.',
+          flavorText: 'You announced it: the next record is the comeback. Now everyone is waiting. Hype builds every month until you drop it.',
         },
       },
       {

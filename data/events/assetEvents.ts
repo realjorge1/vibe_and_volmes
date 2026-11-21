@@ -103,7 +103,7 @@ export const ASSET_EVENTS: GameEvent[] = [
         consequences: {
           moneyDelta: 500,
           statChanges: [{ stat: 'mentalHealth', delta: 2 }],
-          flavorText: 'Burglar apprehended. The city paid a $500 reward. Your team is insufferable about it.',
+          flavorText: 'Burglar apprehended. The city paid a $500 reward. Security is insufferable about it.',
         },
       },
       {

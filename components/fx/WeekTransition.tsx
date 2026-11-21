@@ -100,10 +100,10 @@ export function WeekTransition({ week, subtitle, onDone }: Props) {
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: 'rgba(4,3,10,0.72)' },
+  scrim: { backgroundColor: 'rgba(3,6,13,0.72)' },
   streak: { position: 'absolute', left: 0, height: 3, borderRadius: 3 },
   center: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingBottom: 40,

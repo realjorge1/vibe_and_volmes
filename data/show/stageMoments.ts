@@ -285,7 +285,7 @@ export const STAGE_MOMENTS: StageMoment[] = [
         good: 15,
         bad: -6,
         goodLine: 'Just you and a single light. You could hear a pin drop between lines.',
-        badLine: 'Without the beat, every wobble in your voice was naked.',
+        badLine: 'Without the beat, the room started talking over you.',
       },
       {
         id: 'story',

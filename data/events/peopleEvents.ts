@@ -32,7 +32,7 @@ export const PEOPLE_EVENTS: GameEvent[] = [
       },
       {
         id: 'damage-control',
-        text: 'Have your team send {parent} the official statement.',
+        text: 'Send {parent} the official statement.',
         consequences: {
           statChanges: [{ stat: 'mentalHealth', delta: -4 }],
           personChanges: [{ role: 'parent', delta: -15 }],
@@ -161,7 +161,7 @@ export const PEOPLE_EVENTS: GameEvent[] = [
       },
       {
         id: 'job',
-        text: 'Offer {sibling} a job on your team instead.',
+        text: 'Offer {sibling} a job with you instead.',
         consequences: {
           moneyDelta: -300,
           statChanges: [{ stat: 'discipline', delta: 2 }],

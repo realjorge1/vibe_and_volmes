@@ -41,6 +41,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       createdAt: Date.now(),
       startAge: Math.max(MIN_START_AGE, Math.round(data.startAge)),
       ...(data.portraitId ? { portraitId: data.portraitId } : {}),
+      ...(data.startLook ? { startLook: data.startLook } : {}),
     };
     set({ player });
     saveData('player', player);

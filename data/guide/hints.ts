@@ -12,14 +12,14 @@ export const HINTS: HintDef[] = [
     id: 'deck-decide',
     screen: 'deck',
     icon: 'hand-left',
-    text: 'Every card is a decision. Pick an option and the result lands right here.',
+    text: 'The industry sends you items. Tap the card, pick a move, and see what it does.',
     when: (f) => f.week <= 2 && f.pendingCount > 0,
   },
   {
     id: 'deck-advance',
     screen: 'deck',
     icon: 'play-forward',
-    text: 'Week handled. Tap Advance to move to the next week.',
+    text: 'Month handled. Tap Advance to move on to the next one.',
     when: (f) => f.week <= 3 && f.pendingCount === 0,
   },
   {
@@ -28,6 +28,13 @@ export const HINTS: HintDef[] = [
     icon: 'mic',
     text: 'Your first song is waiting in the Studio tab.',
     when: (f) => f.week >= 2 && f.week <= 8 && f.releases === 0,
+  },
+  {
+    id: 'deck-energy',
+    screen: 'deck',
+    icon: 'flash',
+    text: 'After your first year, each month costs 10 energy. It refills on its own, so when you run out, come back later.',
+    when: (f) => f.week >= 10 && f.week <= 16,
   },
   {
     id: 'deck-you',
@@ -40,7 +47,7 @@ export const HINTS: HintDef[] = [
     id: 'deck-story',
     screen: 'deck',
     icon: 'book',
-    text: 'The book up top is your story: this week, this year, the whole career.',
+    text: 'The book up top is your story: this month, this year, the whole career.',
     when: (f) => f.week >= 5,
   },
 
@@ -49,7 +56,7 @@ export const HINTS: HintDef[] = [
     id: 'studio-first',
     screen: 'studio',
     icon: 'disc',
-    text: 'Start a song makes a real track, step by step. Short on time? Quick drop one.',
+    text: 'Record a song and it is really yours. It will always beat a quick drop.',
     when: (f) => f.releases === 0,
   },
   {
@@ -65,7 +72,7 @@ export const HINTS: HintDef[] = [
     id: 'life-first',
     screen: 'life',
     icon: 'heart',
-    text: 'Activities spend energy and fill your week. Three a week, so choose.',
+    text: 'Activities spend energy and fill your month. You only get a few, so choose.',
     when: (f) => f.week <= 12,
   },
   {
@@ -104,7 +111,7 @@ export const HINTS: HintDef[] = [
     id: 'story-zoom',
     screen: 'story',
     icon: 'book',
-    text: 'Zoom out: this week, this year, your career, and every life before it.',
+    text: 'Zoom out: this month, this year, your career, and every life before it.',
     when: () => true,
   },
 

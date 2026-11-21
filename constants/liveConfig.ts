@@ -43,3 +43,33 @@ export const LIVE_CONFIG = {
   /** Hard cap on the visible toast stack. */
   NOTIFICATION_MAX: 6,
 } as const;
+
+/**
+ * ENERGY: what paces a life, Duolingo style. Every month and every big move
+ * spends from one bar, the bar refills on the real clock, and at zero the
+ * calendar waits for you. Reading, answering your inbox, the phone and your
+ * story never cost anything, so running out ends a session rather than
+ * locking you out of your own game.
+ *
+ * At these numbers a full bar is ten months of just tapping, or about three
+ * to four months played properly (a song, a couple of activities). The bar
+ * refills in five hours, so the fastest a 60-year life can possibly go is a
+ * few weeks, and a normal one takes a few months.
+ */
+export const ENERGY_COST = {
+  /** Moving to the next month. */
+  advance: 10,
+  /** The first in-game year costs nothing to move through, so a first sitting has room to hook. */
+  freeMonths: 12,
+  /** A one-tap song. Dearer than a real one on purpose. */
+  quickDrop: 30,
+  /** A song you actually recorded: you did the work already. */
+  song: 10,
+  /** A song finished without a vocal take. */
+  songNoTake: 25,
+} as const;
+
+/** What moving on from `week` costs. */
+export function advanceEnergyCost(week: number): number {
+  return week <= ENERGY_COST.freeMonths ? 0 : ENERGY_COST.advance;
+}

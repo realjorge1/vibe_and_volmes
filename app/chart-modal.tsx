@@ -1,3 +1,4 @@
+import { formatDate } from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -86,7 +87,7 @@ export default function ChartModal() {
   return (
     <Screen scroll tint={COLORS.accent}>
       <ScreenHeader
-        eyebrow={`THE CHART · WEEK ${week}`}
+        eyebrow={`THE CHART · ${formatDate(week).toUpperCase()}`}
         title={pendingReveal && !revealed ? 'Chart day' : 'The Hot 50'}
         subtitle="Your songs against everyone else’s."
         accent={COLORS.accent}
@@ -95,7 +96,7 @@ export default function ChartModal() {
 
       {mine.length > 0 ? (
         <>
-          <RuleLabel color={COLORS.primary}>YOUR SONGS THIS WEEK</RuleLabel>
+          <RuleLabel color={COLORS.primary}>YOUR SONGS THIS MONTH</RuleLabel>
           {mine.map((e, i) => {
             const last = lastPos(e.trackId);
             const m = movement({ pos: e.position, lastPos: last });
@@ -119,7 +120,7 @@ export default function ChartModal() {
                       </Text>
                     ) : (
                       <Text variant="caption" muted style={styles.small}>
-                        {last !== null ? `Last week: #${last}` : 'First week on the chart'}
+                        {last !== null ? `Last month: #${last}` : 'First month on the chart'}
                       </Text>
                     )}
                   </View>

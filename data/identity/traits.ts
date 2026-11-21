@@ -63,7 +63,7 @@ const PERSONALITY: TraitDef[] = [
     color: '#8B6CFF',
     starter: true,
     effects: { extraActivities: 1, activityTilt: { music: 10 }, weeklyMental: { burnout: 2 } },
-    perks: ['One extra activity a week', 'Burnout builds'],
+    perks: ['One extra activity a month', 'Burnout builds'],
   },
   {
     id: 'loyal',
@@ -190,7 +190,7 @@ const PERSONALITY: TraitDef[] = [
     color: '#FFCE5C',
     starter: false,
     effects: { streamsMult: 1.1 },
-    perks: ['+10% first-week streams'],
+    perks: ['+10% first-month streams'],
   },
   {
     id: 'comeback-kid',
@@ -281,7 +281,7 @@ const PERSONALITY: TraitDef[] = [
     color: '#FFD700',
     starter: false,
     effects: { streamsMult: 1.06, awardsBonus: 3 },
-    perks: ['+6% first-week streams', 'Voters remember'],
+    perks: ['+6% first-month streams', 'Voters remember'],
   },
   {
     id: 'battle-tested',

@@ -139,7 +139,7 @@ export function hireLawyer(tier: LawyerTier): LawyerResult {
       ? `You couldn't cover ${LAWYERS[tier].label.toLowerCase()}. The public defender has your file now.`
       : tier === 'plea'
         ? 'You took the plea. Guilty, on the record, for less time.'
-        : `${LAWYERS[chosen].label}: hired. Court is next week.`;
+        : `${LAWYERS[chosen].label}: hired. Court is next month.`;
   return { ok: true, line: text };
 }
 
@@ -316,7 +316,7 @@ export function runLegalWeek(week: number, rng: () => number = Math.random): voi
       line('The manhunt went cold. Nobody is looking for you anymore. Nobody official.');
       history('escaped and was never caught', 85, ['escape']);
     } else {
-      line('Another week running. Every siren is for you.');
+      line('Another month running. Every siren is for you.');
       useCareerStore.getState().adjustMental({ paranoia: 8, anxiety: 6 });
     }
     legal.save();

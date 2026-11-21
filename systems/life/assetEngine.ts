@@ -67,5 +67,5 @@ export function homeEffectLabel(home: HomeDef): string {
   if (mentalHealth) parts.push(`Mental ${mentalHealth > 0 ? '+' : '−'}${Math.abs(mentalHealth)}`);
   if (energy) parts.push(`Energy ${energy > 0 ? '+' : '−'}${Math.abs(energy)}`);
   if (home.weekly.isolation) parts.push('Lonely');
-  return parts.length > 0 ? `${parts.join(' · ')} / week` : 'No effect';
+  return parts.length > 0 ? `${parts.join(' · ')} / month` : 'No effect';
 }

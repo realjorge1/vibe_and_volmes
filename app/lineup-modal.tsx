@@ -11,7 +11,7 @@ import { saveProgress } from '../systems/persistence';
 import { Screen } from '../components/ui/Screen';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
-import { formatMoney } from '../utils/formatters';
+import { formatMoney, formatDate, monthOfYear } from '../utils/formatters';
 import { COLORS, RADIUS, SPACING, withAlpha } from '../constants/theme';
 
 /** Font size by billing: the poster is the status meter everybody understands. */
@@ -38,7 +38,7 @@ export default function LineupModal() {
           Festival season
         </Text>
         <Text variant="body" muted center>
-          {`The lineup drops in week ${CALENDAR.lineup} of the year. ${weeksUntil(week, CALENDAR.lineup)} weeks to go.`}
+          {`The lineup drops every ${monthOfYear(CALENDAR.lineup)}. ${weeksUntil(week, CALENDAR.lineup)} months to go.`}
         </Text>
       </Screen>
     );
@@ -94,7 +94,7 @@ export default function LineupModal() {
             {`You're on the poster: ${slotLabel(festival.slot)}`}
           </Text>
           <Text variant="body" muted center style={styles.small}>
-            {`${formatMoney(festival.fee)} to play festival weekend (week ${festival.week}). You'll build your set and play it live.`}
+            {`${formatMoney(festival.fee)} to play festival weekend (${formatDate(festival.week)}). You'll build your set and play it live.`}
           </Text>
           {festival.accepted === null ? (
             <View style={styles.buttons}>

@@ -68,18 +68,26 @@ export default function LyricsStep() {
 
   const regenerate = () => setLyrics(generateLyrics(theme, ctx));
 
-  const goRecord = () => {
-    if (mode === 'write' && written.trim().length > 0) {
-      setLyrics(makeWrittenLyrics(theme, written));
+  // Coming from the booth, the words go back there. It's where you sing them.
+  const onward = () => {
+    if (draft.voiceFirst) {
+      router.back();
+      return;
     }
     setStep('record');
     router.push('/(create)/record');
   };
 
+  const goRecord = () => {
+    if (mode === 'write' && written.trim().length > 0) {
+      setLyrics(makeWrittenLyrics(theme, written));
+    }
+    onward();
+  };
+
   const skip = () => {
     setLyrics(null);
-    setStep('record');
-    router.push('/(create)/record');
+    onward();
   };
 
   const lyrics = draft.lyrics;
@@ -196,7 +204,7 @@ export default function LyricsStep() {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button label="Continue to recording" onPress={goRecord} fullWidth />
+        <Button label={draft.voiceFirst ? 'Take these to the booth' : 'Continue to recording'} onPress={goRecord} fullWidth />
         <Button
           label="Skip — freestyle it"
           onPress={skip}

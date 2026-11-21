@@ -77,7 +77,8 @@ export function runDramaWeek(week: number): string[] {
   if (res.lastRomanceWeek !== d.lastRomanceWeek) d.setLastRomanceWeek(res.lastRomanceWeek);
   const arrivals: DmThread[] = [...res.started, ...res.escalated];
   arrivals.forEach((t, i) => notifyDm(t, 6000 + i * 11000));
-  if (res.started.length > 0) notes.push(dmNote(res.started));
+  const dmLine = dmNote(res.started);
+  if (dmLine) notes.push(dmLine);
   if (res.escalated.some((t) => t.kind === 'obsessed')) notes.push('📩 That fan messaged again. They know where you were today.');
 
   // 4. A secret fling doesn't stay secret forever.
@@ -106,17 +107,13 @@ export function runDramaWeek(week: number): string[] {
   return notes;
 }
 
-function dmNote(started: readonly DmThread[]): string {
-  const n = started.length;
+/** A line in the Deck only for a DM worth stopping for. The rest wait in the phone. */
+function dmNote(started: readonly DmThread[]): string | null {
   const kinds = new Set(started.map((t) => t.kind));
-  const extra =
-    kinds.has('celeb-crush') ? ' Someone famous is in there. 👀'
-    : kinds.has('admirer') ? ' One of them is flirting.'
-    : kinds.has('rival') ? ' One is from your rival.'
-    : kinds.has('obsessed') ? ' One of them is... a lot.'
-    : kinds.has('wannabe') ? ' Someone wants you to hear their mixtape.'
-    : '';
-  return `📩 ${n} new DM${n > 1 ? 's' : ''}.${extra}`;
+  if (kinds.has('celeb-crush')) return '📩 Someone famous is in your DMs. 👀';
+  if (kinds.has('rival')) return '📩 Your rival just messaged you.';
+  if (kinds.has('obsessed')) return '📩 A new DM. It is... a lot.';
+  return null;
 }
 
 /** The DM engine's view of the artist right now. `withCeleb` looks for a famous sender. */

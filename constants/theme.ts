@@ -1,23 +1,23 @@
 /**
- * "Neon Stage" design tokens — the single source of truth for the look.
+ * "Console" design tokens: the single source of truth for the look.
  *
- * A console-grade dark UI: a deep indigo canvas under soft stage light,
- * glass surfaces, a violet → pink → cyan brand gradient, clay-3D icons, and
- * springy motion. Depth comes from real shadows, not colored glows.
+ * A calm deep-navy canvas (a console home screen, not a nightclub), neutral
+ * glass surfaces that let one accent per screen carry the color, and the
+ * brand accents (violet, pink, cyan, gold) used sparingly. Depth comes from
+ * shadows and key art, never from glows.
  */
-
 export const COLORS = {
-  // Canvas — deep indigo-black; the ambient stage light is painted over it.
-  bg: '#07060E',
-  bgDeep: '#030208',
-  // Glass surfaces are translucent so the stage light bleeds through.
-  surface: 'rgba(28,24,54,0.62)',
-  surface2: 'rgba(44,38,82,0.66)',
-  surface3: 'rgba(70,62,122,0.45)',
+  // Canvas: deep navy, lit softly from the top by AmbientBackground.
+  bg: '#060A14',
+  bgDeep: '#03060D',
+  // Surfaces are neutral glass, so the screen's accent does the talking.
+  surface: 'rgba(255,255,255,0.045)',
+  surface2: 'rgba(255,255,255,0.075)',
+  surface3: 'rgba(255,255,255,0.11)',
   // Opaque surface for anything that floats over content (toasts, sheets).
-  surfaceSolid: '#14112A',
-  border: 'rgba(255,255,255,0.09)',
-  borderLight: 'rgba(255,255,255,0.18)',
+  surfaceSolid: '#0E1527',
+  border: 'rgba(255,255,255,0.07)',
+  borderLight: 'rgba(255,255,255,0.14)',
 
   // Brand.
   primary: '#8B6CFF',
@@ -30,13 +30,13 @@ export const COLORS = {
   // Sentiment.
   positive: '#3BE8A6',
   negative: '#FF5470',
-  neutral: '#8A87A8',
+  neutral: '#8792AD',
 
-  // Text ramp — white → lavender gray → faint.
+  // Text ramp: white, cool gray, faint.
   text: '#FFFFFF',
-  textSecondary: '#B9B5D6',
-  textMuted: '#77739A',
-  textDisabled: '#3B3858',
+  textSecondary: '#A9B3C9',
+  textMuted: '#6A7591',
+  textDisabled: '#2F374B',
 
   // Platform colors.
   chirper: '#4DA8FF',
@@ -45,13 +45,13 @@ export const COLORS = {
   vibestream: '#A08BFF',
 
   // Overlays / scrims for modals.
-  overlay: 'rgba(4,3,10,0.88)',
-  scrim: 'rgba(4,3,10,0.66)',
+  overlay: 'rgba(3,6,13,0.9)',
+  scrim: 'rgba(3,6,13,0.66)',
 
   // Additive tints (hairlines / pressed states / glass highlights).
   glass: 'rgba(255,255,255,0.05)',
   glassStrong: 'rgba(255,255,255,0.09)',
-  hairline: 'rgba(255,255,255,0.08)',
+  hairline: 'rgba(255,255,255,0.07)',
 } as const;
 
 type Stops = readonly [string, string, ...string[]];
@@ -67,11 +67,41 @@ export const GRADIENTS = {
   fire: ['#FFB347', '#FF5470'],
   mint: ['#7CF5C8', '#1FC98A'],
   danger: ['#FF7A8C', '#E3355A'],
-  dark: ['#1B1636', '#0C0A1C'],
-  card: ['rgba(46,40,88,0.72)', 'rgba(20,17,42,0.72)'],
-  cardSolid: ['#221C44', '#110E24'],
+  dark: ['#121A2E', '#080D1A'],
+  card: ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.03)'],
+  cardSolid: ['#141D33', '#0C1324'],
   sheen: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)'],
 } as const satisfies Record<string, Stops>;
+
+/**
+ * The game layer: what makes a control feel like a console/mobile game
+ * control instead of an app control. Chunky keys sit on a darker "lip"
+ * (their extruded bottom edge) and sink into it when pressed; HUD capsules
+ * are recessed into the frame; focus is a hard white frame (a PS5 tile
+ * taking focus), never a glow.
+ */
+export const GAME = {
+  /** Height of a chunky key's extruded bottom edge. */
+  lip: 3,
+  /** Focus / selection frame. */
+  focus: '#FFFFFF',
+  /** Recessed wells (HUD capsules, segmented tracks). */
+  well: 'rgba(0,0,0,0.38)',
+  wellEdge: 'rgba(255,255,255,0.08)',
+  /** Solid slabs (the dock, scene panels). */
+  slab: ['#141C33', '#0A1020'],
+  /** Hard drop shadow for text over photos: a cast shadow, not a glow. */
+  textShadow: {
+    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 0,
+  },
+} as const;
+
+/** The darker edge a chunky key of `color` sits on. */
+export function lipOf(color: string): string {
+  return shade(color, -0.5);
+}
 
 /**
  * Elevation. `boxShadow` (new architecture) is drawn only outside the view,
@@ -113,6 +143,20 @@ export const ANIMATIONS_ENABLED = false;
  */
 export const CEREMONY_MOTION = true;
 
+/**
+ * Game motion: the small moves that answer something the player just did,
+ * on even while ANIMATIONS_ENABLED is off. A new month's card dealt onto the
+ * table, a number counting to its new value, the portrait reacting to an
+ * outcome, the portrait's light shifting when the artist's condition changes.
+ *
+ * The rules that keep it smooth (components/motion/gameMotion):
+ * everything runs on the UI thread, only opacity and transforms move, the
+ * curves decelerate without bouncing, nothing loops or idles, and nothing
+ * plays unless the player caused it. The phone's own Reduce Motion setting
+ * turns it off too. Flip to false to still all of it.
+ */
+export const GAME_MOTION = true;
+
 /** An `entering` animation that only plays when ANIMATIONS_ENABLED is on. */
 export function ifAnimated<T>(animation: T): T | undefined {
   return ANIMATIONS_ENABLED ? animation : undefined;
@@ -144,23 +188,27 @@ export const FONTS = {
     wide: 0.6,
     wider: 1.6,
   },
-  /** Loaded in app/_layout.tsx; resolved per weight by the Text component. */
+  /**
+   * Loaded in app/_layout.tsx; resolved per weight by the Text component.
+   * Display (titles, numbers, buttons): Barlow Condensed, a tight sporty
+   * face that reads like a console UI. Body (stories, labels): Barlow.
+   */
   families: {
     display: {
-      '400': 'Unbounded_400Regular',
-      '500': 'Unbounded_500Medium',
-      '600': 'Unbounded_600SemiBold',
-      '700': 'Unbounded_700Bold',
-      '800': 'Unbounded_800ExtraBold',
-      '900': 'Unbounded_900Black',
+      '400': 'BarlowCondensed_400Regular',
+      '500': 'BarlowCondensed_500Medium',
+      '600': 'BarlowCondensed_600SemiBold',
+      '700': 'BarlowCondensed_700Bold',
+      '800': 'BarlowCondensed_800ExtraBold',
+      '900': 'BarlowCondensed_900Black',
     },
     body: {
-      '400': 'Inter_400Regular',
-      '500': 'Inter_500Medium',
-      '600': 'Inter_600SemiBold',
-      '700': 'Inter_700Bold',
-      '800': 'Inter_800ExtraBold',
-      '900': 'Inter_900Black',
+      '400': 'Barlow_400Regular',
+      '500': 'Barlow_500Medium',
+      '600': 'Barlow_600SemiBold',
+      '700': 'Barlow_700Bold',
+      '800': 'Barlow_800ExtraBold',
+      '900': 'Barlow_900Black',
     },
   },
 } as const;

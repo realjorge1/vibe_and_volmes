@@ -75,7 +75,7 @@ test('the weekly cap holds, and the next week resets it', () => {
     assert.equal(playerDoActivity('practice').ok, true, `activity ${i + 1}`);
   }
   const blocked = playerDoActivity('practice');
-  assert.deepEqual(blocked, { ok: false, reason: 'No time left this week' });
+  assert.deepEqual(blocked, { ok: false, reason: 'No time left this month' });
 
   runWeekTransition([], []);
   useLiveStore.getState().setEnergyUpdatedAt(Date.now());

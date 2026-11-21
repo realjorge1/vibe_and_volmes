@@ -108,7 +108,7 @@ export const CROSSOVER_EVENTS: GameEvent[] = [
       },
       {
         id: 'quiet',
-        text: 'Have your team quietly get it deleted.',
+        text: 'Get it quietly deleted.',
         consequences: {
           statChanges: [{ stat: 'reputation', delta: 1 }],
           socialReaction: 'neutral',

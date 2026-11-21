@@ -84,7 +84,7 @@ export function Wordmark({ size = 31 }: { size?: number }) {
       size={Math.round(size * 0.74)}
       color={G.text}
       lh={size * 1.1}
-      style={{ fontFamily: 'Unbounded_700Bold', fontWeight: 'normal', letterSpacing: -0.6 }}
+      style={{ fontFamily: 'Barlow_700Bold', fontWeight: 'normal', letterSpacing: -0.4 }}
     >
       VibeGram
     </T>

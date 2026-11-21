@@ -1,3 +1,4 @@
+import { shortDate } from '../../utils/formatters';
 import React from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useIdentityStore } from '../../store/identityStore';
@@ -15,12 +16,12 @@ export function LooksStrip() {
   const eras = useIdentityStore((s) => s.eras);
   const week = useGameStore((s) => s.week);
   const cards = [
-    { id: 'start', aesthetic: null as string | null, title: 'Before the eras', sub: `Week 1`, color: COLORS.textSecondary },
+    { id: 'start', aesthetic: null as string | null, title: 'Before the eras', sub: 'Year 1', color: COLORS.textSecondary },
     ...eras.map((e) => ({
       id: e.id,
       aesthetic: e.aesthetic,
       title: `${e.name} era`,
-      sub: `${getAesthetic(e.aesthetic)?.label ?? e.aesthetic} · W${e.startedWeek}–${e.endedWeek ?? week}`,
+      sub: `${getAesthetic(e.aesthetic)?.label ?? e.aesthetic} · ${shortDate(e.startedWeek)}–${shortDate(e.endedWeek ?? week)}`,
       color: e.color,
     })),
   ];

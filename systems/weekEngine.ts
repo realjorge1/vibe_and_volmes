@@ -32,6 +32,10 @@ import { weeklyStatDecay } from '../utils/statHelpers';
 import { ageAtWeek, birthdayBeat, birthdayLines, lifeStageForAge } from './life/age';
 import { useActivityStore } from '../store/activityStore';
 import { usePeopleStore } from '../store/peopleStore';
+import { useShowStore } from '../store/showStore';
+import { activePeople } from './life/peopleEngine';
+import { PLAYED_LIVE_TAG } from './show/showTags';
+import type { PersonRole } from '../types/people';
 import { ensureFamily, runPeopleWeek } from './life/peopleTick';
 import { currentRival, newcomerCandidates, ownedAssetViews } from './life/lifeContext';
 import { useStatusStore } from '../store/statusStore';
@@ -46,7 +50,7 @@ import { useIdentityStore } from '../store/identityStore';
 import { useLegalStore } from '../store/legalStore';
 import { useMogulStore } from '../store/mogulStore';
 import { getCharge } from '../data/legal/charges';
-import { CITIES } from '../data/cities';
+import { CITIES, REGION_GROUPS } from '../data/cities';
 import { getEra } from '../data/culture/eras';
 import { getLabel } from '../data/industry/labels';
 import { careerYear, isHolidaySeason, yearWeek } from './calendar/calendar';
@@ -55,10 +59,14 @@ import { runIdentityWeek, startIdentity } from './identity/identityTick';
 import { runLegalWeek } from './legal/legalTick';
 import { buybackPrice, heldMasters } from './music/royalties';
 import { WEEKS_PER_YEAR } from '../constants/gameConfig';
+import { advanceEnergyCost } from '../constants/liveConfig';
 import { injectLegends, legendViews } from './meta/legends';
 import { checkMilestones } from './stardom/milestoneTick';
 import { runTeamWeek } from './team/teamActions';
 import { runCrossoverWeek } from './crossover/crossoverTick';
+
+/** Who counts as the team an event can mention. */
+const TEAM_ROLES: ReadonlySet<PersonRole> = new Set<PersonRole>(['manager', 'publicist', 'agent', 'stylist']);
 
 /** Their biggest song so far, for `{hit}` in event text. */
 function biggestSongTitle(discography: readonly Track[]): string | null {
@@ -83,7 +91,19 @@ export function buildEventContext(): EventContext {
   const legalCase = useLegalStore.getState().activeCase;
   const mogul = useMogulStore.getState();
   const world = useWorldStore.getState().world;
+  const peopleNow = usePeopleStore.getState().people;
+  const hasContract = useLabelStore.getState().hasContract();
   return {
+    facts: {
+      hasSong: music.hasReleasedTrack(),
+      playedLive:
+        game.playerTags.includes(PLAYED_LIVE_TAG) ||
+        useShowStore.getState().history.length > 0 ||
+        useTourStore.getState().isOnTour(),
+      hasLabel: hasContract || mogul.label !== null || game.playerTags.includes('label-deal'),
+      hasTeam: hasContract || activePeople(peopleNow).some((p) => TEAM_ROLES.has(p.role)),
+    },
+    topStreams: music.discography.reduce((most, t) => Math.max(most, t.totalStreams), 0),
     seeds: identity.seeds,
     npcStageOf: (id: string) => world?.npcs[id]?.stage,
     yearWeek: yearWeek(game.week),
@@ -107,7 +127,7 @@ export function buildEventContext(): EventContext {
     // Colour an event can name without being gated on it (personalize.ts).
     songTitle: music.getLatestTrack()?.title ?? null,
     hitTitle: biggestSongTitle(music.discography),
-    cityName: CITIES.find((c) => c.id === player.city)?.name ?? null,
+    cityName: [...CITIES, ...REGION_GROUPS.flatMap((r) => r.cities)].find((c) => c.id === player.city)?.name ?? null,
     eraName: getEra(culture.eraId).label,
     genreName: getGenre(player.genre).label,
     signedLabelName: signedLabelName(),
@@ -126,7 +146,7 @@ export function buildEventContext(): EventContext {
     hasReleasedTrack: music.hasReleasedTrack(),
     eventHistory: game.eventHistory,
     eventCooldowns: game.eventCooldowns,
-    hasContract: useLabelStore.getState().hasContract(),
+    hasContract,
     onTour: useTourStore.getState().isOnTour(),
     controversyActive:
       usePressStore.getState().activeControversies().length > 0,
@@ -275,8 +295,9 @@ export function runWeekTransition(
   // Snapshot fans before the world rolls so XP can reward true growth.
   const fansBefore = current.stats.fans;
 
-  // 1. Weekly stat decay (energy drains, low mental health worsens).
-  const decay = weeklyStatDecay(current.stats);
+  // 1. The month costs energy (the Deck won't get here without it), and low
+  //    mental health worsens.
+  const decay = weeklyStatDecay(current.stats, advanceEnergyCost(game.week));
   player.updateStats(
     (Object.entries(decay) as Array<[keyof typeof current.stats, number]>).map(
       ([stat, value]) => ({
@@ -375,12 +396,14 @@ export function runWeekTransition(
   const phase3 = runPhase3Week(newWeek);
   useGameStore.getState().addWeekSummaryNotes(phase3.notes);
 
-  // 5b. The living world advances one week of its own life independently of the
-  //     player. Surface its biggest story so on-going play also reveals that
-  //     rivals, romances and careers out there kept moving without you.
+  // 5b. The living world advances one step of its own life independently of the
+  //     player. Its news lives on the phone; the Deck is the artist's own story,
+  //     so it only hears about the world when it's about their rival.
   const worldEvents = useWorldStore.getState().advanceWeek();
-  if (worldEvents.length > 0) {
-    useGameStore.getState().addWeekSummaryNotes([`🌍 ${worldEvents[0].headline}`]);
+  const rivalNow = currentRival();
+  const aboutRival = rivalNow ? worldEvents.find((e) => e.headline.includes(rivalNow.name)) : undefined;
+  if (aboutRival) {
+    useGameStore.getState().addWeekSummaryNotes([aboutRival.headline], 'rivalry');
   }
 
   // 5b'. The chart board turns over: the artist's songs among the world's

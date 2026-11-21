@@ -100,13 +100,13 @@ export function CoverArtPicker({
 const styles = StyleSheet.create({
   groove: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   sheen: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
-  rim: { ...StyleSheet.absoluteFillObject, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  rim: { ...StyleSheet.absoluteFill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   initials: {
     textShadowColor: 'rgba(0,0,0,0.35)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 6,
   },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.md },
   cell: {
     borderRadius: RADIUS.md + 4,

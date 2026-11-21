@@ -1,4 +1,6 @@
-import { LIVE_CONFIG } from '../../constants/liveConfig';
+import { advanceEnergyCost, LIVE_CONFIG } from '../../constants/liveConfig';
+import { isEnabled } from '../../constants/featureFlags';
+import { useGameStore } from '../../store/gameStore';
 import { usePlayerStore } from '../../store/playerStore';
 import { useLiveStore } from '../../store/liveStore';
 import { pushEnergyFull } from './notify';
@@ -82,4 +84,32 @@ export function spendEnergy(cost: number): boolean {
     .getState()
     .setStatDirect('energy', player.stats.energy - cost);
   return true;
+}
+
+/** Ms until the bar reaches `target` (0 if it's already there). */
+export function msUntilEnergy(target: number, now = Date.now()): number {
+  const player = usePlayerStore.getState().player;
+  if (!player) return 0;
+  const deficit = Math.ceil(target - player.stats.energy);
+  if (deficit <= 0) return 0;
+  return Math.round((deficit - 1) * MS_PER_POINT + msToNextPoint(now));
+}
+
+export interface AdvanceGate {
+  /** What moving to the next month costs right now. */
+  cost: number;
+  /** Not enough energy: the calendar waits. */
+  locked: boolean;
+  /** How long until it can move, when locked. */
+  msLeft: number;
+}
+
+/** Can the calendar move? The one answer the Deck and the week engine share. */
+export function advanceGate(now = Date.now()): AdvanceGate {
+  const player = usePlayerStore.getState().player;
+  const cost = advanceEnergyCost(useGameStore.getState().week);
+  if (!player || !isEnabled('energyGate') || player.stats.energy >= cost) {
+    return { cost, locked: false, msLeft: 0 };
+  }
+  return { cost, locked: true, msLeft: msUntilEnergy(cost, now) };
 }

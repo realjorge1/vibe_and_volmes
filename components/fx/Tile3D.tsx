@@ -27,7 +27,7 @@ export function Tile3D({ icon, color = COLORS.primary, size = 44, dim, style }: 
   const depth = Math.max(2, Math.round(size * 0.075));
   const face = size - depth;
   const radius = Math.round(face * 0.3);
-  const base = dim ? '#3B3858' : color;
+  const base = dim ? '#3B4258' : color;
   const glyphSize = Math.round(face * 0.5);
   const glyphDepth = Math.max(1, Math.round(size * 0.035));
   const edge = shade(base, -0.62);

@@ -64,7 +64,7 @@ export function weeklyMental(bundle: InfluenceBundle, week: number): void {
     beat(bundle, 'mental-crisis');
     note(
       bundle,
-      'It got bad this week. You hit a wall and the work — and people — paid for it.'
+      'It got bad this month. You hit a wall and the work — and people — paid for it.'
     );
     bundle.historyRecords.push({
       kind: 'statement',

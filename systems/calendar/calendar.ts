@@ -17,7 +17,7 @@ export const CALENDAR = {
   /** Award night. */
   awards: 9,
   /** Holiday season: the holiday songs come back. */
-  holidayStart: 10,
+  holidayStart: 11,
   holidayEnd: WEEKS_PER_YEAR,
 } as const;
 

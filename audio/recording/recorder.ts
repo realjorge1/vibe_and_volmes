@@ -63,8 +63,8 @@ function recordingsDir(): Directory {
 }
 
 /**
- * Copy a freshly-stopped take from its temp uri into our sandbox. Returns the
- * stable uri + id, or null if the file is unusable / too short.
+ * Copy a freshly-stopped take from its temp uri into our sandbox, keeping its
+ * format. Returns the stable uri + id, or null if the file is unusable.
  */
 export function persistRecording(
   tempUri: string,
@@ -74,7 +74,8 @@ export function persistRecording(
     const src = new File(tempUri);
     if (!src.exists) return null;
     const dir = recordingsDir();
-    const dest = new File(dir, `${id}.m4a`);
+    const extension = /\.(m4a|wav)$/i.exec(tempUri)?.[0] ?? '.m4a';
+    const dest = new File(dir, `${id}${extension}`);
     if (dest.exists) dest.delete();
     src.copy(dest);
     return { id, uri: dest.uri };

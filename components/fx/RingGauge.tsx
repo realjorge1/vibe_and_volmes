@@ -49,9 +49,9 @@ export function RingGauge({
 
   // A full circle starting at 12 o'clock; `end` trims it to the value.
   const arc = useMemo(() => {
-    const path = Skia.Path.Make();
-    path.addArc({ x: c - r, y: c - r, width: r * 2, height: r * 2 }, -90, 359.9);
-    return path;
+    return Skia.PathBuilder.Make()
+      .addArc({ x: c - r, y: c - r, width: r * 2, height: r * 2 }, -90, 359.9)
+      .build();
   }, [c, r]);
 
   const hi = colorEnd ?? shade(color, 0.45);
@@ -76,5 +76,5 @@ export function RingGauge({
 }
 
 const styles = StyleSheet.create({
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

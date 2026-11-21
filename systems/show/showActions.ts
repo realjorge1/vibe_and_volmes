@@ -22,6 +22,7 @@ import { XP_REWARDS } from '../../constants/progression';
 import { checkIdentityNow } from '../identity/identityTick';
 import { saveProgress } from '../persistence';
 import { pick } from '../../utils/random';
+import { PLAYED_LIVE_TAG } from './showTags';
 
 /**
  * Live shows, applied: which shows are tonight, the songs the artist can put
@@ -157,7 +158,7 @@ export function canBookGig(): GigCheck {
   if (useLegalStore.getState().activeCase?.stage === 'jailed') return { ok: false, reason: 'Not from in here' };
   if (useMusicStore.getState().discography.length === 0) return { ok: false, reason: 'Release a song first' };
   const gig = useShowStore.getState().gig;
-  if (gig && gig.week === week) return { ok: false, reason: gig.played ? 'One gig a week' : 'Already booked tonight' };
+  if (gig && gig.week === week) return { ok: false, reason: gig.played ? 'One gig a month' : 'Already booked tonight' };
   if (useTourStore.getState().isOnTour()) return { ok: false, reason: 'You are on tour' };
   return { ok: true };
 }
@@ -194,6 +195,7 @@ export interface ShowOutcome {
 export function completeShow(venue: ShowVenue, outcome: ShowOutcome): ShowRecord | null {
   const player = usePlayerStore.getState().player;
   if (!player) return null;
+  useGameStore.getState().addTag(PLAYED_LIVE_TAG);
   const week = useGameStore.getState().week;
   const score = Math.max(5, Math.min(100, Math.round(outcome.score)));
   const stars = starsFor(score);

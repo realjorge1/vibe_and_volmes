@@ -26,7 +26,7 @@ export const EVENT_VARIANTS: Record<string, EventVariant[]> = {
     { description: 'Midnight, confetti in your hair, someone’s phone playing the countdown a second late. Last year is in the Wrapped now. What do you want this one to be?' },
     { description: 'The first morning of the year is quiet in a way no other morning is. You make coffee and look at an empty calendar. One resolution. Make it count.' },
     { description: 'Your group chat is full of resolutions nobody will keep. You only get to pick one. Which one actually matters this year?' },
-    { title: 'Twelve New Weeks', description: 'A whole new year of music, and the industry hasn’t woken up from the holidays yet. This is the week you decide what kind of year it’s going to be.' },
+    { title: 'Twelve New Months', description: 'A whole new year of music, and the industry hasn’t woken up from the holidays yet. This is the week you decide what kind of year it’s going to be.' },
     { description: 'You spent New Year’s Eve somewhere loud and woke up somewhere quiet. Good. Before the year gets its hands on you: what’s the plan?' },
   ],
   'cal-holiday-single': [

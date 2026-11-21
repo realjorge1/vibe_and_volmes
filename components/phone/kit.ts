@@ -35,11 +35,11 @@ export function avatarColors(id: string): readonly [string, string] {
   return AVATAR_PAIRS[hashOf(id) % AVATAR_PAIRS.length];
 }
 
-/** "3h", "2w" — in-game weeks, with a stable fake hour for this week's posts. */
+/** "3h", "2mo": in-game months, with a stable fake hour for this month's posts. */
 export function postAge(post: SocialPost, week: number): string {
   const diff = week - post.week;
   if (diff <= 0) return `${(hashOf(post.id) % 22) + 1}h`;
-  return `${diff}w`;
+  return `${diff}mo`;
 }
 
 /** The long form some apps print under a post ("3 HOURS AGO"). */
@@ -49,7 +49,7 @@ export function postAgeLong(post: SocialPost, week: number): string {
     const h = (hashOf(post.id) % 22) + 1;
     return `${h} hour${h === 1 ? '' : 's'} ago`;
   }
-  return `${diff} week${diff === 1 ? '' : 's'} ago`;
+  return `${diff} month${diff === 1 ? '' : 's'} ago`;
 }
 
 /** Media descriptions carry a leading emoji and, for clips, a runtime. */

@@ -23,6 +23,8 @@ export type TriggerType =
   | 'has_tag'
   | 'lacks_tag'
   | 'has_released_track'
+  /** A song of theirs has really passed this many streams. */
+  | 'top_streams_gte'
   | 'random'
   | 'always'
   // ─── Phase 3 triggers ───
@@ -138,7 +140,12 @@ export interface MentalChange {
 export interface EventConsequence {
   statChanges?: StatChange[];
   moneyDelta?: number;
+  /** How big a moment this is in fans. What it pays depends on who it happens to (storyFans). */
   fansDelta?: number;
+  /** Set once its fans and money are the real amounts for this artist. */
+  sized?: boolean;
+  /** The story moves a real song: its streams change along with the words. */
+  songLift?: { mult?: number; addStreams?: number };
   addTags?: string[];
   removeTags?: string[];
   triggerEventId?: string;
@@ -270,6 +277,8 @@ export interface EventHistoryEntry {
   week: number;
   flavorText: string;
   category: EventCategory;
+  /** What the move actually did, for the card it stays on. */
+  effects?: string[];
 }
 
 export interface ActiveEvent {

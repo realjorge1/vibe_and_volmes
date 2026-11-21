@@ -1,6 +1,33 @@
-/** Pad a number to always show e.g. "Week 04" */
-export function formatWeek(week: number): string {
-  return `Week ${String(week).padStart(2, '0')}`;
+import { careerYear, yearWeek } from '../systems/calendar/calendar';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+
+/**
+ * Time, as the player reads it. One tap of Advance is one month (the code still
+ * calls it a `week`: renaming it would touch every save and system for no gain).
+ * Month 1 of the calendar is January, so the holidays land where they belong.
+ */
+export function monthOfYear(n: number): string {
+  return MONTHS[Math.max(0, Math.min(11, n - 1))];
+}
+
+/** "March, Year 2" */
+export function formatDate(week: number): string {
+  return `${monthOfYear(yearWeek(week))}, Year ${careerYear(week)}`;
+}
+
+/** "Mar Y2", where space is tight. */
+export function shortDate(week: number): string {
+  return `${monthOfYear(yearWeek(week)).slice(0, 3)} Y${careerYear(week)}`;
+}
+
+/** How long a wait is, to the minute: "24m", "1h 5m". */
+export function formatWait(ms: number): string {
+  const mins = Math.max(1, Math.ceil(ms / 60_000));
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
 /** Ordinal suffix: 1st, 2nd, 3rd, 4th... */
@@ -22,23 +49,22 @@ export function shortNumber(n: number): string {
   return String(n);
 }
 
-/** Relative in-game time: "3 weeks ago", "just now" */
+/** Relative in-game time: "3 months ago", "just now" */
 export function relativeWeek(current: number, past: number): string {
   const diff = current - past;
   if (diff === 0) return 'just now';
-  if (diff === 1) return '1 week ago';
-  if (diff < 4) return `${diff} weeks ago`;
-  if (diff < 12) return `${diff} weeks ago`;
-  if (diff < 52) return `${Math.floor(diff / 4)} months ago`;
-  return `${Math.floor(diff / 52)} year${diff >= 104 ? 's' : ''} ago`;
+  if (diff === 1) return '1 month ago';
+  if (diff < 12) return `${diff} months ago`;
+  const years = Math.floor(diff / 12);
+  return `${years} year${years > 1 ? 's' : ''} ago`;
 }
 
 /** Format money concisely */
 export function formatMoney(n: number): string {
   if (n < 0) return `-${formatMoney(-n)}`;
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
-  return `$${n}`;
+  if (n >= 10_000) return `$${(n / 1_000).toFixed(0)}K`;
+  return `$${Math.round(n).toLocaleString('en-US')}`;
 }
 
 /** Title case a string */

@@ -1,11 +1,12 @@
 import type { SocialReactionType } from '../../types/events';
-import type { AchievementSnapshot } from '../../types/progression';
+import type { AchievementSnapshot, LevelUpResult } from '../../types/progression';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useMusicStore } from '../../store/musicStore';
 import { useProgressionStore } from '../../store/progressionStore';
 import { usePressStore } from '../../store/pressStore';
 import { useRivalryStore } from '../../store/rivalryStore';
+import { useCeremonyStore } from '../../store/ceremonyStore';
 import { XP_REWARDS } from '../../constants/progression';
 import { pushLevelUps, pushAchievements, pushNotification } from '../live/notify';
 
@@ -61,7 +62,33 @@ export function awardXp(
   label: string
 ): void {
   const ups = useProgressionStore.getState().grantXp(source, amount, label);
-  if (ups.length > 0) pushLevelUps(ups);
+  if (ups.length > 0) {
+    pushLevelUps(ups);
+    celebrateLevel(ups);
+  }
+}
+
+/** The first levels share one grey; their moment wears the brand violet instead. */
+const EARLY_LEVEL_COLOR = '#8B6CFF';
+
+/**
+ * A new career level gets its full-screen moment (the highest one, when a
+ * big month crosses several at once): the artist, the level number landing
+ * on the portrait, the new rank.
+ */
+function celebrateLevel(ups: LevelUpResult[]): void {
+  const top = ups[ups.length - 1];
+  if (!top) return;
+  useCeremonyStore.getState().enqueue({
+    id: `level-${top.to}`,
+    kind: 'level',
+    week: useGameStore.getState().week,
+    title: top.level.title,
+    subtitle: top.level.milestone,
+    line: top.level.blurb,
+    color: top.to < 4 ? EARLY_LEVEL_COLOR : top.level.color,
+    count: top.to,
+  });
 }
 
 /**
@@ -94,7 +121,7 @@ export function awardWeeklyXp(
       awardXp('engagement', XP_REWARDS.engagement, 'Fans rallied behind you');
     else if (r === 'cancel' || r === 'negative')
       awardXp('controversy', XP_REWARDS.controversy, 'You survived the backlash');
-    else awardXp('event', XP_REWARDS.event, 'Another week in the spotlight');
+    else awardXp('event', XP_REWARDS.event, 'Another month in the spotlight');
   }
 
   // Chart performance — best active peak this week.
@@ -114,7 +141,7 @@ export function awardWeeklyXp(
   }
 
   // Survived a week at all — small steady drip keeps the bar always moving.
-  awardXp('event', 10, 'Week survived');
+  awardXp('event', 10, 'Month survived');
 
   checkAchievements();
 

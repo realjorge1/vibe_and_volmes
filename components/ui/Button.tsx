@@ -1,29 +1,19 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
   View,
-  type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { COLORS, GRADIENTS, MOTION, RADIUS, SPACING, ANIMATIONS_ENABLED } from '../../constants/theme';
+import { COLORS, FONTS, GAME, GRADIENTS, RADIUS, SPACING } from '../../constants/theme';
 import { Text } from './Typography';
 
 type Variant = 'primary' | 'brand' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'gold';
 type Glyph = keyof typeof Ionicons.glyphMap;
+type Stops = readonly [string, string, ...string[]];
 
 interface Props {
   label: string;
@@ -38,11 +28,24 @@ interface Props {
   style?: ViewStyle;
 }
 
-const FILL: Partial<Record<Variant, readonly [string, string, ...string[]]>> = {
-  primary: GRADIENTS.primary,
-  brand: GRADIENTS.brand,
+/** The lit face of each key, top to bottom. */
+const FACE: Record<Exclude<Variant, 'ghost' | 'outline'>, Stops> = {
+  primary: ['#9B7FFF', '#6F4CF2'],
+  brand: ['#F25AA8', '#8F5BF5'],
+  secondary: ['#2A3553', '#1F2842'],
   danger: GRADIENTS.danger,
   gold: GRADIENTS.gold,
+};
+
+/** The extruded edge each key sits on. */
+const LIP: Record<Variant, string> = {
+  primary: '#3F26A8',
+  brand: '#57259C',
+  secondary: '#111830',
+  outline: 'transparent',
+  danger: '#8A1631',
+  gold: '#A85E0A',
+  ghost: 'transparent',
 };
 
 const FG: Record<Variant, string> = {
@@ -52,12 +55,14 @@ const FG: Record<Variant, string> = {
   outline: COLORS.text,
   ghost: COLORS.textSecondary,
   danger: '#FFFFFF',
-  gold: '#2A1A00',
+  gold: '#3A2200',
 };
 
 /**
- * Buttons: lit gradient pills with a light sweep for the loud ones, frosted glass for secondary, a gradient rim for outline. Every
- * press squishes.
+ * The game's buttons: a clean key on a darker lip that sinks into it while
+ * pressed, so a tap feels physical (no animation needed: the pressed frame
+ * is just drawn lower). Labels in the display face, in caps. Outline and
+ * ghost stay flat, so only what matters on a screen stands up.
  */
 export function Button({
   label,
@@ -71,147 +76,95 @@ export function Button({
   style,
 }: Props) {
   const inactive = disabled || loading;
-  const fill = FILL[variant];
-
-  const scale = useSharedValue(1);
-  const width = useSharedValue(240);
-  const sweep = useSharedValue(0);
-
-  useEffect(() => {
-    if (!fill || inactive || !ANIMATIONS_ENABLED) return;
-    sweep.value = 0;
-    sweep.value = withRepeat(
-      withSequence(
-        withDelay(1800, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })),
-        withTiming(0, { duration: 0 })
-      ),
-      -1,
-      false
-    );
-  }, [fill, inactive, sweep]);
-
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const sweepStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -90 + sweep.value * (width.value + 180) }, { rotate: '18deg' }],
-  }));
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    width.value = e.nativeEvent.layout.width;
-  };
-
   const fg = FG[variant];
+  const ghost = variant === 'ghost';
+  const flat = ghost || variant === 'outline';
+  const lip = flat ? 0 : GAME.lip;
+  const faceH = size === 'lg' ? 52 : 42;
+  const radius = size === 'lg' ? RADIUS.lg - 2 : RADIUS.md + 2;
 
   return (
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      onPressIn={() => {
-        scale.value = withTiming(MOTION.pressScale, { duration: MOTION.fast });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, MOTION.spring);
-      }}
-      style={fullWidth ? styles.fullWidth : undefined}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!inactive }}
+      style={[fullWidth && styles.fullWidth, inactive && styles.disabled, style]}
     >
-      <Animated.View
-        onLayout={onLayout}
-        style={[
-          styles.base,
-          size === 'lg' && styles.lg,
-          variant === 'secondary' && styles.secondary,
-          variant === 'ghost' && styles.ghost,
-          fullWidth && styles.fullWidth,
-          inactive && styles.disabled,
-          pressStyle,
-          style,
-        ]}
-      >
-        {fill ? (
-          <>
-            <LinearGradient
-              colors={fill}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <LinearGradient
-              colors={GRADIENTS.sheen}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={styles.sheen}
-            />
-            {!inactive && ANIMATIONS_ENABLED && (
-              <Animated.View style={[styles.sweep, sweepStyle]}>
+      {({ pressed }) => {
+        const down = pressed && !inactive ? lip : 0;
+        return (
+          <View
+            style={[
+              styles.shell,
+              { borderRadius: radius, paddingBottom: lip - down, paddingTop: down },
+              !flat && { backgroundColor: LIP[variant] },
+            ]}
+          >
+            <View
+              style={[
+                styles.face,
+                { minHeight: faceH, borderRadius: radius },
+                variant === 'outline' && styles.outlineFace,
+                ghost && styles.ghostFace,
+              ]}
+            >
+              {!flat ? (
                 <LinearGradient
-                  colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.35)', 'rgba(255,255,255,0)']}
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 1, y: 0.5 }}
+                  colors={FACE[variant as keyof typeof FACE]}
+                  start={{ x: 0.5, y: 0 }}
+                  end={{ x: 0.5, y: 1 }}
                   style={StyleSheet.absoluteFill}
                 />
-              </Animated.View>
-            )}
-          </>
-        ) : null}
-        {variant === 'outline' ? (
-          <>
-            <LinearGradient
-              colors={GRADIENTS.brand}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={styles.outlineInner} />
-          </>
-        ) : null}
+              ) : null}
 
-        {loading ? (
-          <ActivityIndicator color={fg} />
-        ) : (
-          <View style={styles.content}>
-            {icon ? <Ionicons name={icon as Glyph} size={size === 'lg' ? 20 : 17} color={fg} /> : null}
-            <Text
-              variant="subheading"
-              weight="bold"
-              color={fg}
-              center
-              style={size === 'lg' ? styles.lgLabel : undefined}
-            >
-              {label}
-            </Text>
+              {loading ? (
+                <ActivityIndicator color={fg} />
+              ) : (
+                <View style={styles.content}>
+                  {icon ? <Ionicons name={icon as Glyph} size={size === 'lg' ? 19 : 16} color={fg} /> : null}
+                  <Text
+                    variant="subheading"
+                    color={fg}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={[styles.label, size === 'lg' && styles.lgLabel, ghost && styles.ghostLabel]}
+                  >
+                    {ghost ? label : label.toUpperCase()}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
-        )}
-      </Animated.View>
+        );
+      }}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    minHeight: 46,
-    paddingVertical: SPACING.sm + 2,
+  fullWidth: { width: '100%' },
+  disabled: { opacity: 0.42 },
+  shell: { overflow: 'hidden' },
+  face: {
     paddingHorizontal: SPACING.lg,
-    borderRadius: RADIUS.md + 4,
+    paddingVertical: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  lg: { minHeight: 52, borderRadius: RADIUS.lg - 2 },
-  lgLabel: { fontSize: 16, letterSpacing: 0.2 },
-  content: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  secondary: {
-    backgroundColor: COLORS.surface2,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
+  outlineFace: { borderWidth: 1, borderColor: COLORS.borderLight },
+  ghostFace: { backgroundColor: 'transparent' },
+  content: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, maxWidth: '100%' },
+  label: {
+    fontFamily: FONTS.families.display['700'],
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: 0.9,
+    flexShrink: 1,
   },
-  ghost: { backgroundColor: 'transparent' },
-  outlineInner: {
-    ...StyleSheet.absoluteFillObject,
-    margin: 1.5,
-    borderRadius: RADIUS.md + 2.5,
-    backgroundColor: COLORS.surfaceSolid,
-  },
-  sheen: { position: 'absolute', top: 0, left: 0, right: 0, height: '55%' },
-  sweep: { position: 'absolute', top: -20, bottom: -20, left: 0, width: 60 },
-  fullWidth: { width: '100%' },
-  disabled: { opacity: 0.4 },
+  lgLabel: { fontSize: 19, lineHeight: 24, letterSpacing: 1.1 },
+  ghostLabel: { fontFamily: FONTS.families.body['600'], fontSize: 14, lineHeight: 19, letterSpacing: 0.1 },
 });

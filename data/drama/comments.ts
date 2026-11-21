@@ -60,7 +60,7 @@ export const HATER: readonly string[] = [
   'ratio',
   'my ears are bleeding but go off',
   "this ain't it chief",
-  'auto-tune is doing the heavy lifting here',
+  'the marketing budget is doing the heavy lifting here',
   "y'all really clapping for this?",
   'unfollowed',
 ];

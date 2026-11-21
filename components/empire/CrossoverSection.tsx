@@ -33,10 +33,10 @@ function title(o: CrossoverOffer): string {
 
 function detail(o: CrossoverOffer, week: number): string {
   const left = o.expiresWeek - week;
-  const answer = left <= 0 ? 'answer this week' : `answer within ${left + 1} weeks`;
-  if (o.kind === 'brand') return `${formatMoney(o.fee)} a week for ${o.weeks} weeks · ${answer}`;
-  if (o.kind === 'role') return `${formatMoney(o.fee)} · ${o.weeks} week${o.weeks === 1 ? '' : 's'} filming · ${answer}`;
-  return `${HALFTIME.name}, next week · ${answer}`;
+  const answer = left <= 0 ? 'answer this month' : `answer within ${left + 1} months`;
+  if (o.kind === 'brand') return `${formatMoney(o.fee)} a month for ${o.weeks} months · ${answer}`;
+  if (o.kind === 'role') return `${formatMoney(o.fee)} · ${o.weeks} month${o.weeks === 1 ? '' : 's'} filming · ${answer}`;
+  return `${HALFTIME.name}, next month · ${answer}`;
 }
 
 /**
@@ -115,7 +115,7 @@ export function CrossoverSection() {
                 <Ionicons name="pricetag" size={15} color={COLORS.gold} />
                 <View style={styles.flex}>
                   <Text variant="body" weight="semibold">{`The face of ${b?.name ?? 'a brand'}`}</Text>
-                  <Text variant="caption" muted>{`${d.endWeek - week} week${d.endWeek - week === 1 ? '' : 's'} left · ${formatMoney(d.weeklyFee)}/wk`}</Text>
+                  <Text variant="caption" muted>{`${d.endWeek - week} month${d.endWeek - week === 1 ? '' : 's'} left · ${formatMoney(d.weeklyFee)}/mo`}</Text>
                 </View>
               </View>
             );
@@ -126,7 +126,7 @@ export function CrossoverSection() {
               <View style={styles.flex}>
                 <Text variant="body" weight="semibold" numberOfLines={1}>{`Filming ${filming.project}`}</Text>
                 <Text variant="caption" muted>
-                  {filming.wrapWeek - week <= 0 ? 'Wraps this week. Reviews follow.' : `Wraps in ${filming.wrapWeek - week} weeks · it costs energy every week`}
+                  {filming.wrapWeek - week <= 0 ? 'Wraps this month. Reviews follow.' : `Wraps in ${filming.wrapWeek - week} months · it costs energy every month`}
                 </Text>
               </View>
             </View>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Canvas, Group, Path, usePathValue, type SkPath } from '@shopify/react-native-skia';
+import { Canvas, Group, Path, usePathValue, type SkPathBuilder } from '@shopify/react-native-skia';
 import { Easing, ReduceMotion, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { COLORS } from '../../constants/theme';
 
@@ -25,7 +25,7 @@ interface Part {
 }
 
 function drawGroup(
-  path: SkPath,
+  path: SkPathBuilder,
   p: number,
   parts: Part[],
   group: number,

@@ -53,7 +53,7 @@ export function announceComeback(fromEvent = false): boolean {
     useGameStore
       .getState()
       .addStoryLine(
-        'You announced the comeback. The next song you release is the one. Every week you wait, the hype builds — and so does the pressure.',
+        'You announced the comeback. The next song you release is the one. Every month you wait, the hype builds — and so does the pressure.',
         'career',
         'comeback'
       );

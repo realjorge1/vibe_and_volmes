@@ -16,6 +16,7 @@ export type FeedItem =
       event: GameEvent;
       choiceText: string;
       flavorText: string;
+      effects: string[];
     }
   | { kind: 'active'; key: string; event: GameEvent };
 
@@ -103,6 +104,7 @@ export function buildCareerFeed({
       event,
       choiceText: choice?.text ?? '',
       flavorText: entry.flavorText,
+      effects: entry.effects ?? [],
     });
   });
 

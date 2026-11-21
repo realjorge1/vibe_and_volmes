@@ -29,7 +29,7 @@ export function DoorRow({
 }) {
   return (
     <PressableScale onPress={onPress} scaleTo={0.98} style={[styles.row, style]} accessibilityLabel={title}>
-      <Tile3D icon={icon} color={color} size={36} />
+      <Tile3D icon={icon} color={color} size={34} />
       <View style={styles.flex}>
         <Text variant="subheading">{title}</Text>
         <Text variant="caption" muted numberOfLines={1}>
@@ -54,10 +54,8 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm + 2,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.lg - 2,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
-    marginBottom: SPACING.sm + 2,
+    marginBottom: SPACING.md,
   },
   flex: { flex: 1 },
 });

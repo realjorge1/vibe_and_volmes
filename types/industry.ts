@@ -271,6 +271,7 @@ export type IncomeKind =
 export type ExpenseKind =
   | 'lifestyle'
   | 'taxes'
+  | 'side-job'
   | 'production'
   | 'pr'
   | 'legal'

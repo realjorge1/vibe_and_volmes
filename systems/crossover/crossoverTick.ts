@@ -96,8 +96,8 @@ export function runCrossoverWeek(week: number, rng: () => number = Math.random):
     !pending.some((o) => o.kind === 'halftime')
   ) {
     store.addOffer({ id: `halftime-${week}`, kind: 'halftime', week, expiresWeek: week, fee: 0, weeks: 1 });
-    pushNotification({ kind: 'achievement', title: 'The halftime show is calling', body: 'The biggest stage there is wants you. Answer this week.', color: '#FFCE5C' });
-    line(`The call came: ${HALFTIME.name} wants you. Answer this week.`, 'opportunity');
+    pushNotification({ kind: 'achievement', title: 'The halftime show is calling', body: 'The biggest stage there is wants you. Answer this month.', color: '#FFCE5C' });
+    line(`The call came: ${HALFTIME.name} wants you. Answer this month.`, 'opportunity');
   }
 
   // New offers.
@@ -127,7 +127,7 @@ export function runCrossoverWeek(week: number, rng: () => number = Math.random):
 }
 
 function offerLine(o: CrossoverOffer): string {
-  if (o.kind === 'brand') return `${brandName(o.brandId)} wants you as the face of their ${BRANDS.find((b) => b.id === o.brandId)?.product ?? 'brand'}. $${o.fee.toLocaleString('en-US')} a week. (Empire · Business)`;
+  if (o.kind === 'brand') return `${brandName(o.brandId)} wants you as the face of their ${BRANDS.find((b) => b.id === o.brandId)?.product ?? 'brand'}. $${o.fee.toLocaleString('en-US')} a month. (Empire · Business)`;
   if (o.kind === 'role') {
     const t = ROLE_TIERS.find((x) => x.tier === o.tier);
     return `A ${t?.label.toLowerCase() ?? 'role'} offer: ${o.project}. $${o.fee.toLocaleString('en-US')}. (Empire · Business)`;
@@ -229,7 +229,7 @@ export function acceptOffer(id: string): CrossoverResult {
     line(
       brand?.sellout
         ? `You signed with ${brand.name}. The money is great. The comments under the ad are not.`
-        : `You’re the new face of ${brand?.name ?? 'the brand'} for ${offer.weeks} weeks. $${offer.fee.toLocaleString('en-US')} a week.`
+        : `You’re the new face of ${brand?.name ?? 'the brand'} for ${offer.weeks} months. $${offer.fee.toLocaleString('en-US')} a month.`
     );
   } else if (offer.kind === 'role') {
     if (store.filming) return { ok: false, reason: 'You’re already filming something' };
@@ -238,11 +238,11 @@ export function acceptOffer(id: string): CrossoverResult {
     useCareerStore.getState().recordLedger({ week, amount: paid, kind: 'acting', note: offer.project ?? 'A role' });
     store.setFilming({ id: uid('role'), tier: offer.tier ?? 'cameo', project: offer.project ?? 'a project', startWeek: week, wrapWeek: week + offer.weeks, fee: offer.fee });
     game.addTag(FILMING_TAG);
-    line(`You took the role: ${offer.project}. Filming takes ${offer.weeks} week${offer.weeks === 1 ? '' : 's'} and a lot of early mornings.`);
+    line(`You took the role: ${offer.project}. Filming takes ${offer.weeks} month${offer.weeks === 1 ? '' : 's'} and a lot of early mornings.`);
   } else {
     store.setHalftime({ week: week + 1, played: false });
     game.addTag(HALFTIME_BOOKED_TAG);
-    line(`You said yes. Next week you play ${HALFTIME.name}. A hundred million people. No pressure.`, 'opportunity');
+    line(`You said yes. Next month you play ${HALFTIME.name}. A hundred million people. No pressure.`, 'opportunity');
   }
   store.removeOffer(id);
   store.save();

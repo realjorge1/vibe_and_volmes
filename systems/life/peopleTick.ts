@@ -159,9 +159,12 @@ function worldNews(worldEvents: WorldEvent[], lines: string[]): void {
   const byNpc = new Map(people.filter((p) => p.npcId).map((p) => [p.npcId!, p]));
   let told = 0;
   for (const e of worldEvents) {
-    if (told >= 2) break;
+    if (told >= 1) break;
     const person = byNpc.get(e.primaryId) ?? (e.secondaryId ? byNpc.get(e.secondaryId) : undefined);
-    if (!person) continue;
+    // A producer you worked with once isn't news. Your people are.
+    if (!person || person.role === 'producer') continue;
+    const cheating = person.role === 'partner' && e.type === 'romance-started';
+    if (!cheating && e.magnitude < 60 && Math.random() > 0.15) continue;
     if (person.role === 'partner' && e.type === 'romance-started') {
       useGameStore.getState().addTag('partner-cheating-rumor');
       lines.push(`Photos of ${person.name} with someone else are all over the blogs.`);

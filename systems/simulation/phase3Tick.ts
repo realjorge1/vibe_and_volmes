@@ -1,6 +1,8 @@
 import type { InfluenceBundle } from '../../types/industry';
-import { lifestyleBurn } from './lifestyle';
+import { QUIT_SIDE_JOB_TAG } from './lifestyleTags';
+import { sideJobPay, lifestyleBurn } from './lifestyle';
 import { usePlayerStore } from '../../store/playerStore';
+import { useGameStore } from '../../store/gameStore';
 import { useCareerStore } from '../../store/careerStore';
 import { usePressStore } from '../../store/pressStore';
 import { useRivalryStore } from '../../store/rivalryStore';
@@ -35,7 +37,7 @@ function applyRoyalties(bundle: InfluenceBundle, week: number): void {
   if (statement.withheld > statement.total * 2 && statement.withheld > 5_000) {
     note(
       bundle,
-      `Your songs earned $${(statement.total + statement.withheld).toLocaleString('en-US')} this week. You saw $${statement.total.toLocaleString('en-US')} of it.`
+      `Your songs earned $${(statement.total + statement.withheld).toLocaleString('en-US')} this month. You saw $${statement.total.toLocaleString('en-US')} of it.`
     );
   }
 }
@@ -68,6 +70,16 @@ function applyEconomy(bundle: InfluenceBundle, week: number): void {
 
   const burn = lifestyleBurn(eco.weeklyBurn, eco.lifestyleTier);
   bundle.moneyDelta -= burn;
+
+  // The side job keeps the lights on until the music can.
+  const side = sideJobPay(player.stats.fans);
+  if (side > 0) {
+    bundle.moneyDelta += side;
+    careerStore.recordLedger({ week, amount: side, kind: 'side-job', note: 'Side job' });
+  } else if (!useGameStore.getState().playerTags.includes(QUIT_SIDE_JOB_TAG)) {
+    useGameStore.getState().addTag(QUIT_SIDE_JOB_TAG);
+    bundle.notes.push('✦ You handed in your notice. The music pays the rent now.');
+  }
 
   // Tax the net positive cash the player took in this week.
   if (bundle.moneyDelta > 0) {

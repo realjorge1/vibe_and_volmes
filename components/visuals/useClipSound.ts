@@ -34,7 +34,8 @@ function songSound(song: ProducedSong | null, title: string, artist: string, see
   const beat = song ? getBeat(song.beatId) : null;
   return {
     beat: (beat?.asset as number | null | undefined) ?? beatFor(seed).asset,
-    vocal: song?.recordingUri ?? null,
+    // Your voice plays under Released Songs and nowhere else. Clips get the beat.
+    vocal: null,
     label: `${title} - ${artist}`,
     offset: 0,
     rate,

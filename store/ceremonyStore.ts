@@ -3,13 +3,14 @@ import { saveData, loadData } from '../database/gameRepository';
 
 /**
  * The big reveals waiting to be shown, in order: a new fame tier, a
- * certified record, a streaming club, a number one, a new era's look. The ceremony host
+ * certified record, a streaming club, a number one, a big chart day, a new
+ * career level, a new era's look. The ceremony host
  * (components/ceremony/CeremonyHost) shows the head of the queue over
  * whatever the player is looking at, one at a time. Persisted, so a reveal
  * earned right before the app closed still happens.
  */
 
-export type CeremonyKind = 'fame' | 'certification' | 'stream-club' | 'number-one' | 'challenge' | 'look';
+export type CeremonyKind = 'fame' | 'certification' | 'stream-club' | 'number-one' | 'challenge' | 'look' | 'level' | 'chart';
 
 export interface Ceremony {
   id: string;
@@ -28,6 +29,8 @@ export interface Ceremony {
   count?: number;
   /** How to read `count`, e.g. "units" or "streams". */
   countLabel?: string;
+  /** Where the number started: a chart day's position last month (it counts from here to `count`). */
+  from?: number;
   /** A new era's look: the face, and the era looks before and after (aesthetic ids). */
   look?: { faceKey: string; from: string | null; to: string };
 }

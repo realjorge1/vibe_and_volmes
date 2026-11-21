@@ -219,7 +219,7 @@ export function MogulSection() {
               <View style={styles.flex}>
                 <Text variant="subheading">{def.label}</Text>
                 <Text variant="caption" color={v.lastNet >= 0 ? COLORS.positive : COLORS.negative} style={styles.small}>
-                  {`${v.lastNet >= 0 ? '+' : '−'}${formatMoney(Math.abs(v.lastNet))} last week · lifetime ${formatMoney(v.lifetimeNet)}`}
+                  {`${v.lastNet >= 0 ? '+' : '−'}${formatMoney(Math.abs(v.lastNet))} last month · lifetime ${formatMoney(v.lifetimeNet)}`}
                 </Text>
               </View>
               <Button label={`Sell · ${formatMoney(ventureSaleValue(v))}`} variant="ghost" onPress={() => say(sellVenture(v.id))} />

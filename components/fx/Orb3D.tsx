@@ -84,9 +84,9 @@ export function Orb3D({
 
   // A thin crescent hugging the lower rim: light refracted through the glass.
   const caustic = useMemo(() => {
-    const p = Skia.Path.Make();
-    p.addArc({ x: cx - r * 0.82, y: cy - r * 0.82, width: r * 1.64, height: r * 1.64 }, 35, 110);
-    return p;
+    return Skia.PathBuilder.Make()
+      .addArc({ x: cx - r * 0.82, y: cy - r * 0.82, width: r * 1.64, height: r * 1.64 }, 35, 110)
+      .build();
   }, [cx, cy, r]);
 
   const glyphSize = Math.round(size * 0.44);

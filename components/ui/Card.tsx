@@ -14,7 +14,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { COLORS, GRADIENTS, MOTION, RADIUS, SPACING, ANIMATIONS_ENABLED, withAlpha } from '../../constants/theme';
+import { GRADIENTS, MOTION, RADIUS, SPACING, ANIMATIONS_ENABLED, withAlpha } from '../../constants/theme';
 
 interface Props {
   children: React.ReactNode;
@@ -61,18 +61,12 @@ export function Card({ children, onPress, accent, solid, style }: Props) {
       />
       {accent ? (
         <LinearGradient
-          colors={[withAlpha(accent, 0.13), withAlpha(accent, 0)]}
+          colors={[withAlpha(accent, 0.08), withAlpha(accent, 0)]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 0.7 }}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <LinearGradient
-        colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.22)', 'rgba(255,255,255,0)']}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={styles.topEdge}
-      />
       {children}
     </View>
   );
@@ -112,13 +106,8 @@ export function Card({ children, onPress, accent, solid, style }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS.lg - 2,
-    paddingVertical: SPACING.md + 2,
-    paddingHorizontal: SPACING.base - 2,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderTopColor: 'rgba(255,255,255,0.14)',
-    marginBottom: SPACING.sm + 2,
+    padding: SPACING.base,
+    marginBottom: SPACING.md,
     overflow: 'hidden',
   },
-  topEdge: { position: 'absolute', top: 0, left: 12, right: 12, height: 1 },
 });

@@ -46,7 +46,10 @@ export type FeatureFlagId =
   | 'studioFx'
   | 'mogulEmpire'
   | 'ceremonies'
-  | 'passivePlan';
+  | 'passivePlan'
+  | 'soundLab'
+  | 'voiceFirst'
+  | 'energyGate';
 
 export interface FeatureFlag {
   /** What this build does when nothing overrides it. */
@@ -188,6 +191,35 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'only wants to measure the in-session week loop.',
     wired: false,
     env: process.env.EXPO_PUBLIC_FF_PASSIVE_PLAN,
+  },
+  soundLab: {
+    default: false,
+    why:
+      'OFF FOR EVERY PLAYER. The go/no-go test screen for voice-first recording: ' +
+      'it shows raw timings and exists to be read by the developer. Turn it on ' +
+      'for a local build with EXPO_PUBLIC_FF_SOUND_LAB=1 in .env.local.',
+    wired: true,
+    env: process.env.EXPO_PUBLIC_FF_SOUND_LAB,
+  },
+  voiceFirst: {
+    default: true,
+    why:
+      'Record first, then try the take on any beat. Off puts the Studio back on ' +
+      'the old beat-first flow, which stays in the build as the way back if the ' +
+      'new audio fails on a device. A build with no native audio engine uses the ' +
+      'old flow anyway.',
+    wired: true,
+    env: process.env.EXPO_PUBLIC_FF_VOICE_FIRST,
+  },
+  energyGate: {
+    default: true,
+    why:
+      'Advancing costs energy and stops at zero, so a life takes months rather ' +
+      'than a weekend. Turn it off for a local test build that needs to move ' +
+      'fast with EXPO_PUBLIC_FF_ENERGY_GATE=0: the month still costs energy, the ' +
+      'calendar just stops waiting for it.',
+    wired: true,
+    env: process.env.EXPO_PUBLIC_FF_ENERGY_GATE,
   },
 };
 

@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "vibeandvolumes",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#07060E",
+    "backgroundColor": "#060A14",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
@@ -40,9 +40,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#07060E",
+          "backgroundColor": "#060A14",
           "dark": {
-            "backgroundColor": "#07060E"
+            "backgroundColor": "#060A14"
           }
         }
       ],
@@ -60,9 +60,15 @@
           "photosPermission": "Allow $(PRODUCT_NAME) to show your photos so you can post them in the game. They stay on your phone.",
           "savePhotosPermission": false,
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo"]
+          "granularPermissions": [
+            "photo"
+          ]
         }
-      ]
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

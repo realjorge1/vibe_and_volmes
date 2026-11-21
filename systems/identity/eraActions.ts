@@ -76,7 +76,7 @@ export function startEra(draft: EraDraft): { ok: true; line: string } | { ok: fa
   spawnMoment({
     kind: check.tooSoon ? 'meme' : 'best',
     headline: check.tooSoon
-      ? `Another new era? {playerName} announces the "${name}" era weeks after the last one`
+      ? `Another new era? {playerName} announces the "${name}" era months after the last one`
       : `{playerName} enters their "${name}" era`,
     topic: `the ${name} era`,
     heat: check.tooSoon ? 45 : 60,

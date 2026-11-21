@@ -115,13 +115,13 @@ test('gates lock with a reason; resources block without locking', () => {
 test('the weekly cap and per-activity cooldowns block', () => {
   const gym = getLifeActivity('gym')!;
   const full = activityAvailability(gym, ctx({ doneThisWeek: ACTIVITIES_PER_WEEK }));
-  assert.deepEqual(full, { ok: false, locked: false, reason: 'No time left this week' });
+  assert.deepEqual(full, { ok: false, locked: false, reason: 'No time left this month' });
 
   const invest = getLifeActivity('invest')!; // cooldown 4
   assert.deepEqual(activityAvailability(invest, ctx({ lastDone: { invest: 9 } })), {
     ok: false,
     locked: false,
-    reason: 'Again in 3 weeks',
+    reason: 'Again in 3 months',
   });
   assert.equal(activityAvailability(invest, ctx({ lastDone: { invest: 6 } })).ok, true);
 });

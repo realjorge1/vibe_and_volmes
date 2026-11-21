@@ -84,11 +84,11 @@ export function activityAvailability(
   if (g.single && ctx.hasPartner) return locked('You are seeing someone');
 
   const busy = (reason: string): Availability => ({ ok: false, locked: false, reason });
-  if (ctx.doneThisWeek >= activitiesPerWeek(ctx)) return busy('No time left this week');
+  if (ctx.doneThisWeek >= activitiesPerWeek(ctx)) return busy('No time left this month');
   const last = ctx.lastDone[activity.id];
   if (activity.cooldownWeeks && last !== undefined) {
     const wait = last + activity.cooldownWeeks - ctx.week;
-    if (wait > 0) return busy(`Again in ${wait} week${wait > 1 ? 's' : ''}`);
+    if (wait > 0) return busy(`Again in ${wait} month${wait > 1 ? 's' : ''}`);
   }
   if (ctx.stats.energy < activity.energyCost) return busy('Too tired');
   if ((activity.moneyCost ?? 0) > ctx.money) {

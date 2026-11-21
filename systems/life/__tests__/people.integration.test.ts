@@ -71,7 +71,7 @@ function rested(): void {
   useLiveStore.getState().setEnergyUpdatedAt(Date.now());
   usePlayerStore.getState().setStatDirect('energy', 100);
   const p = usePlayerStore.getState().player!;
-  usePlayerStore.setState({ player: { ...p, money: 50_000 - 1 } });
+  usePlayerStore.setState({ player: { ...p, money: 40_000 } });
 }
 
 function nextWeek(): void {

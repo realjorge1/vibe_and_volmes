@@ -17,11 +17,7 @@ export function Badge({ label, color = COLORS.primary, filled }: Props) {
         styles.badge,
         filled
           ? { backgroundColor: color }
-          : {
-              backgroundColor: withAlpha(color, 0.14),
-              borderWidth: 1,
-              borderColor: withAlpha(color, 0.38),
-            },
+          : { backgroundColor: withAlpha(color, 0.14) },
       ]}
     >
       <Text variant="label" color={filled ? COLORS.bg : color} style={styles.text}>
@@ -36,7 +32,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: SPACING.sm + 2,
     paddingVertical: 4,
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.sm,
   },
   text: { fontSize: 10 },
 });

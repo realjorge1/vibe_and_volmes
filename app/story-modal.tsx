@@ -1,9 +1,9 @@
+import { formatDate } from '../utils/formatters';
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
-import { careerYear } from '../systems/calendar/calendar';
 import { ageAtWeek } from '../systems/life/age';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
@@ -19,7 +19,7 @@ import { COLORS, SPACING } from '../constants/theme';
 export type StoryZoom = 'week' | 'year' | 'career' | 'bloodline';
 
 const ZOOMS: readonly Segment<StoryZoom>[] = [
-  { key: 'week', label: 'Week' },
+  { key: 'week', label: 'Month' },
   { key: 'year', label: 'Year' },
   { key: 'career', label: 'Career' },
   { key: 'bloodline', label: 'Bloodline' },
@@ -52,7 +52,7 @@ export default function StoryModal() {
   if (!player) return null;
 
   const subtitle: Record<StoryZoom, string> = {
-    week: `Week ${week} · Year ${careerYear(week)} · age ${ageAtWeek(player.startAge, week)}`,
+    week: `${formatDate(week)} · age ${ageAtWeek(player.startAge, week)}`,
     year: 'The music year: the same big nights, every year.',
     career: 'How the world will remember this one.',
     bloodline: 'Everything that outlives a life.',

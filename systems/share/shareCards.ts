@@ -1,3 +1,4 @@
+import { careerYear } from '../calendar/calendar';
 import type { WrappedCard, AwardRecord } from '../../types/calendar';
 import type { CareerDossier } from '../../types/legacy';
 import type { Track } from '../../types/music';
@@ -90,7 +91,7 @@ export function wrappedCard(w: WrappedCard, artist: string): ShareCardData {
 }
 
 const CHART_LINE = (pos: number) =>
-  pos === 1 ? 'Number one. Nobody bigger this week.' : pos <= 10 ? 'Top ten.' : pos <= 40 ? 'On the Hot 50, climbing.' : 'On the Hot 50.';
+  pos === 1 ? 'Number one. Nobody bigger this month.' : pos <= 10 ? 'Top ten.' : pos <= 40 ? 'On the Hot 50, climbing.' : 'On the Hot 50.';
 
 /** A song's place on the chart (its peak, or this week's position). */
 export function chartCard(artist: string, title: string, position: number, week: number, streams: number): ShareCardData {
@@ -103,7 +104,7 @@ export function chartCard(artist: string, title: string, position: number, week:
       subhead: `"${title}"`,
       stats: [
         { label: 'Streams', value: formatStreams(streams) },
-        { label: 'Week', value: `${week}` },
+        { label: 'Year', value: `${careerYear(week)}` },
       ],
       line: CHART_LINE(position),
       colors: position === 1 ? ['#FFAE3B', '#FF5470', '#8B6CFF'] : position <= 10 ? ['#36D6FF', '#6A45F5'] : ['#6A45F5', '#1B1636'],

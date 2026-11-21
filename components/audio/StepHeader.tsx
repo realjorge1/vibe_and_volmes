@@ -5,10 +5,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Text } from '../ui/Typography';
 import { PressableScale } from '../ui/PressableScale';
+import { useAudioStore } from '../../store/audioStore';
 import { COLORS, GRADIENTS, RADIUS, SPACING, ifAnimated } from '../../constants/theme';
 
-const STEPS = ['beat', 'lyrics', 'record', 'mix', 'release', 'finalize'] as const;
-const STEP_LABEL = ['Beat', 'Lyrics', 'Record', 'Mix', 'Release', 'Finalize'] as const;
+type Step = 'booth' | 'beat' | 'lyrics' | 'record' | 'mix' | 'release' | 'finalize';
+
+const STEPS: Step[] = ['beat', 'lyrics', 'record', 'mix', 'release', 'finalize'];
+const STEP_LABEL = ['Beat', 'Lyrics', 'Record', 'Mix', 'Release', 'Finalize'];
+/** Voice first. The Swipe is the step between these and draws its own screen. */
+const VOICE_STEPS: Step[] = ['booth', 'beat', 'release', 'finalize'];
+const VOICE_LABEL = ['Record', 'Beat', 'Release', 'Finalize'];
 
 /** Pipeline header: back button, lit step tracker, title. */
 export function StepHeader({
@@ -17,12 +23,16 @@ export function StepHeader({
   subtitle,
   onBack,
 }: {
-  step: (typeof STEPS)[number];
+  step: Step;
   title: string;
   subtitle?: string;
   onBack: () => void;
 }) {
-  const idx = STEPS.indexOf(step);
+  const voiceFirst = useAudioStore((s) => s.draft?.voiceFirst ?? false);
+  const steps = voiceFirst ? VOICE_STEPS : STEPS;
+  const labels = voiceFirst ? VOICE_LABEL : STEP_LABEL;
+  // Writing the words happens from the booth when the voice comes first.
+  const idx = steps.indexOf(voiceFirst && step === 'lyrics' ? 'booth' : step);
   return (
     <View style={styles.wrap}>
       <View style={styles.topRow}>
@@ -30,7 +40,7 @@ export function StepHeader({
           <Ionicons name="chevron-back" size={20} color={COLORS.text} />
         </PressableScale>
         <View style={styles.dots}>
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <View
               key={s}
               style={[
@@ -50,12 +60,12 @@ export function StepHeader({
           ))}
         </View>
         <Text variant="label" muted style={styles.count}>
-          {`${idx + 1}/${STEPS.length}`}
+          {`${idx + 1}/${steps.length}`}
         </Text>
       </View>
       <Animated.View entering={ifAnimated(FadeInDown.duration(380).springify().damping(16))}>
         <Text variant="label" color={COLORS.secondary} style={styles.eyebrow}>
-          {`STEP ${idx + 1} · ${STEP_LABEL[idx]?.toUpperCase() ?? ''}`}
+          {`STEP ${idx + 1} · ${labels[idx]?.toUpperCase() ?? ''}`}
         </Text>
         <Text variant="title" style={styles.title}>
           {title}

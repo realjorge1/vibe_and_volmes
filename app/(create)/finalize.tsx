@@ -3,28 +3,17 @@ import { View, TextInput, StyleSheet } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { usePlayerStore } from '../../store/playerStore';
-import { useGameStore } from '../../store/gameStore';
-import { trackOnce } from '../../systems/telemetry';
-import { useMusicStore } from '../../store/musicStore';
-import { useSocialStore } from '../../store/socialStore';
 import { useAudioStore } from '../../store/audioStore';
-import { useProgressionStore } from '../../store/progressionStore';
-import {
-  draftPlan,
-  produceAndRelease,
-  releaseStatDeltas,
-} from '../../systems/songs/songEngine';
+import { draftPlan } from '../../systems/songs/songEngine';
+import { draftSpend, releaseDraft, songEnergyCost, type ReleasedSong } from '../../systems/songs/releaseSong';
 import { describePlan, planCost } from '../../systems/music/promo';
-import { settlePromo } from '../../systems/music/promoSettle';
-import { promoRiskMult } from '../../systems/team/teamActions';
-import { refreshSocial } from '../../systems/weekEngine';
-import { awardReleaseXp } from '../../systems/progression/xpEngine';
 import { releaseOutlook } from '../../systems/music/releaseCurve';
-import { afterRelease, releaseBoost, stampTrack } from '../../systems/music/releaseHooks';
-import { notifyRelease } from '../../systems/notifications/triggers';
+import { msUntilEnergy, reconcileEnergy } from '../../systems/live/energySystem';
 import { exportSong } from '../../audio/export/exporter';
-import type { ProducedSong, Lyrics } from '../../types/audio';
-import type { ReleaseResult } from '../../types/music';
+import { renderMaster } from '../../audio/vocal/master';
+import { voiceEngineAvailable } from '../../audio/vocal/engine';
+import { playSfx } from '../../audio/sfx/sfx';
+import { draftBeatCost } from '../../data/beats/beatPrice';
 import { Screen } from '../../components/ui/Screen';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -34,29 +23,27 @@ import { ScoreCard } from '../../components/audio/ScoreCard';
 import { ChartBreakdown } from '../../components/music/ChartBreakdown';
 import { CoverArt, CoverArtPicker } from '../../components/audio/CoverArt';
 import { formatStreams } from '../../utils/statHelpers';
-import { ordinal } from '../../utils/formatters';
+import { formatWait, ordinal } from '../../utils/formatters';
 import { COLORS, RADIUS, SPACING } from '../../constants/theme';
 import { ceremonyEnter, ceremonySpring, ceremonyTiming, useCountUp } from '../../components/ceremony/motion';
-
-const ENERGY_COST = 25;
-
-interface Released {
-  song: ProducedSong;
-  release: ReleaseResult;
-  lyrics: Lyrics | null;
-}
 
 export default function FinalizeStep() {
   const router = useRouter();
   const player = usePlayerStore((s) => s.player);
-  const week = useGameStore((s) => s.week);
   const draft = useAudioStore((s) => s.draft);
   const setTitle = useAudioStore((s) => s.setTitle);
   const setCover = useAudioStore((s) => s.setCover);
 
   const [busy, setBusy] = useState(false);
-  const [released, setReleased] = useState<Released | null>(null);
+  const [released, setReleased] = useState<ReleasedSong | null>(null);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
+  const [mastering, setMastering] = useState(false);
+
+  // Waiting on energy can mean closing the app. The song is still here after.
+  useEffect(() => {
+    reconcileEnergy();
+    useAudioStore.getState().save();
+  }, []);
 
   if (!player) return null;
 
@@ -70,71 +57,41 @@ export default function FinalizeStep() {
     );
   }
 
-  const collabCost = draft?.collaborators.reduce((s, c) => s + c.cost, 0) ?? 0;
   const plan = draft ? draftPlan(draft) : null;
   const promoSpend = plan ? planCost(plan, player.stats.fans) : 0;
-  const spend = (draft?.marketingBudget ?? 0) + collabCost + promoSpend;
+  const beatCost = draftBeatCost(draft);
+  const spend = draft ? draftSpend(draft, player.stats.fans) : 0;
   const canAfford = player.money >= spend;
-  const hasEnergy = player.stats.energy >= ENERGY_COST;
+  const energyCost = songEnergyCost(draft);
+  const hasEnergy = player.stats.energy >= energyCost;
   const canRelease = hasEnergy && canAfford;
 
   const release = () => {
     if (!draft || busy || !canRelease) return;
     setBusy(true);
+    // The draft is consumed by the release, so hold on to what the mix needs.
+    const { recording, tune, lock, mix, voiceFirst } = draft;
+    const out = releaseDraft(draft);
+    setBusy(false);
+    if (!out) return;
+    playSfx('release');
+    setReleased(out);
 
-    const lyrics = draft.lyrics;
-    // Who the artist is right now (traits, era, a comeback's hype) shapes it.
-    const produced = produceAndRelease(player, week, draft, releaseBoost());
-    const { song, reactions } = produced;
-    // ...and who owns it is stamped on it (masters), plus the story stamps.
-    const result = { ...produced.release, track: stampTrack(produced.release.track) };
-
-    const music = useMusicStore.getState();
-    const ps = usePlayerStore.getState();
-    const audio = useAudioStore.getState();
-
-    music.addTrack(result.track);
-    trackOnce('first_release');
-    music.setLastRelease(result);
-    if (result.chartPosition !== null) {
-      music.addChartEntry({
-        week,
-        trackId: result.track.id,
-        trackTitle: result.track.title,
-        position: result.chartPosition,
-        streams: result.streamCount,
+    // Print the finished song, in a build that can.
+    if (voiceFirst && recording && voiceEngineAvailable()) {
+      setMastering(true);
+      void renderMaster({ songId: out.song.id, beatId: out.song.beatId, take: recording, tune, lock, mix }).then((uri) => {
+        if (uri) useAudioStore.getState().setMaster(out.song.id, uri);
+        setMastering(false);
       });
     }
-    ps.updateStats(releaseStatDeltas(result, ENERGY_COST));
-    if (spend > 0) ps.addMoney(-spend); // pay features + promo
-    audio.commitSong(song); // consumes the draft + persists
-
-    // Shipping a record is a real progression beat.
-    awardReleaseXp(result.reception);
-    // The label's quota, the era, the comeback, the wants it fulfils.
-    afterRelease(result);
-    // The promo run: how it felt, and what went right or wrong in public.
-    if (plan) settlePromo(result, plan, promoRiskMult(), promoSpend);
-
-    // The world reacts immediately to what was actually made.
-    refreshSocial(reactions, []);
-    // ...and the artist's phone starts lighting up.
-    notifyRelease(result.track.id);
-
-    ps.save();
-    music.save();
-    useSocialStore.getState().save();
-    useGameStore.getState().saveGameState();
-    useProgressionStore.getState().save();
-
-    setReleased({ song, release: result, lyrics });
-    setBusy(false);
   };
 
   const doExport = async () => {
     if (!released) return;
     setExportMsg('Exporting…');
-    const res = await exportSong(released.song, released.lyrics, { share: true });
+    const current = useAudioStore.getState().getSong(released.song.id) ?? released.song;
+    const res = await exportSong(current, released.lyrics, { share: true });
     if (res.ok && res.path) {
       useAudioStore.getState().markExported(released.song.id, res.path);
       setExportMsg(
@@ -173,7 +130,7 @@ export default function FinalizeStep() {
           {/* The numbers come in one at a time, the way release night feels. */}
           <View style={styles.stats}>
             <RollingStat label="Critics" value={r.criticsScore} delay={450} format={(n) => `${Math.round(n)}`} />
-            <RollingStat label="First week" value={r.streamCount} delay={800} format={formatStreams} />
+            <RollingStat label="First month" value={r.streamCount} delay={800} format={formatStreams} />
             <RollingStat
               label="Debut"
               value={r.chartPosition ?? 0}
@@ -197,15 +154,26 @@ export default function FinalizeStep() {
           <ChartBreakdown factors={r.chartFactors} score={r.chartScore} />
         ) : null}
 
+        <Button
+          label={mastering ? 'Mixing your song…' : 'Play your song'}
+          icon="play"
+          variant="brand"
+          size="lg"
+          disabled={mastering}
+          onPress={() => router.push({ pathname: '/song-modal', params: { id: song.id } } as never)}
+          fullWidth
+          style={styles.done}
+        />
+
         <Card>
           <Text variant="subheading">Keep it forever</Text>
           <Text variant="caption" muted style={styles.exportSub}>
-            Export the take + song data to your device. The beat stays in-game;
-            play your vocal anywhere.
+            Save it to your phone. It also lives under Released Songs in the Studio.
           </Text>
           <Button
-            label={song.exported ? 'Re-export' : 'Export song'}
+            label={song.exported ? 'Save again' : 'Save to your phone'}
             onPress={doExport}
+            disabled={mastering}
             variant="secondary"
             style={styles.exportBtn}
           />
@@ -218,6 +186,8 @@ export default function FinalizeStep() {
 
         <Button
           label="Back to the studio"
+          disabled={mastering}
+          variant="outline"
           onPress={() => router.replace('/(game)/studio')}
           fullWidth
           style={styles.done}
@@ -275,6 +245,7 @@ export default function FinalizeStep() {
       (draft.collaborators.length > 0 ||
         draft.marketingBudget > 0 ||
         promoSpend > 0 ||
+        beatCost > 0 ||
         draft.rollout !== 'standard') ? (
         <Card>
           <Text variant="label" muted>
@@ -290,6 +261,11 @@ export default function FinalizeStep() {
               ? `Rollout: ${draft.rollout} · Promo: ${describePlan(plan)}`
               : `Rollout: ${draft.rollout} · Marketing: $${draft.marketingBudget.toLocaleString('en-US')}`}
           </Text>
+          {beatCost > 0 ? (
+            <Text variant="caption" muted style={styles.planLine}>
+              Beat: ${beatCost.toLocaleString('en-US')}
+            </Text>
+          ) : null}
           <Text
             variant="caption"
             color={canAfford ? COLORS.textMuted : COLORS.negative}
@@ -304,7 +280,7 @@ export default function FinalizeStep() {
         <Button
           label={
             !hasEnergy
-              ? `Too drained (need ${ENERGY_COST} energy)`
+              ? `Needs ${energyCost} energy · ${formatWait(msUntilEnergy(energyCost))}`
               : !canAfford
                 ? 'Not enough money for this plan'
                 : 'Release song'

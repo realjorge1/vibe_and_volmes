@@ -80,7 +80,9 @@ export function useCurrentLook(): CurrentLook | null {
   const gender = usePlayerStore((s) => s.player?.gender ?? 'female') as Gender;
   const portraitId = usePlayerStore((s) => s.player?.portraitId);
   const selfie = usePlayerStore((s) => s.player?.selfie ?? null) as PlayerSelfie | null;
-  const worn = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId)?.aesthetic ?? null);
+  const eraLook = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId)?.aesthetic ?? null);
+  const startLook = usePlayerStore((s) => s.player?.startLook ?? null);
+  const worn = eraLook ?? startLook;
   return useMemo(() => (id ? lookFor({ id, gender, portraitId, selfie }, worn) : null), [id, gender, portraitId, selfie, worn]);
 }
 
@@ -113,7 +115,10 @@ export function ArtistPortrait({ size, height, shape = 'circle', radius, aesthet
   const gender = usePlayerStore((s) => s.player?.gender ?? 'female') as Gender;
   const portraitId = usePlayerStore((s) => s.player?.portraitId);
   const selfie = usePlayerStore((s) => s.player?.selfie ?? null) as PlayerSelfie | null;
-  const worn = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId)?.aesthetic ?? null);
+  const eraLook = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId)?.aesthetic ?? null);
+  const startLook = usePlayerStore((s) => s.player?.startLook ?? null);
+  // The era's look; before the first era, the outfit picked at creation.
+  const worn = eraLook ?? startLook;
   const look = aesthetic === undefined ? worn : aesthetic;
   const h = height ?? size;
   const rad = radiusOf(shape, size, h, radius);

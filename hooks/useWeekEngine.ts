@@ -3,10 +3,24 @@ import type { EventChoice, GameEvent, SocialReactionType } from '../types/events
 import { useGameStore } from '../store/gameStore';
 import { applyConsequence } from '../systems/events/consequenceApplicator';
 import { getAvailableChoices, hiddenByTrait } from '../systems/events/eventEngine';
+import { effectsBetween, effectTone, statSnapshot, type EffectTone } from '../systems/events/effects';
+import { advanceGate, reconcileEnergy } from '../systems/live/energySystem';
+import { playSfx, sfxForTone } from '../audio/sfx/sfx';
+import { usePlayerStore } from '../store/playerStore';
 import { runWeekTransition } from '../systems/weekEngine';
 import { saveProgress } from '../systems/persistence';
 import { checkIdentityNow, consumeSeed } from '../systems/identity/identityTick';
 import { trackOnce, trackWeek } from '../systems/telemetry';
+
+/** What a decision came to: shown where the player made it, and acted out by the portrait. */
+export interface ChoiceOutcome {
+  event: GameEvent;
+  choiceText: string;
+  flavorText: string;
+  /** What it did, in numbers ("+1.2K fans"). */
+  effects: string[];
+  tone: EffectTone;
+}
 
 /**
  * Drives the week loop: resolving each decision, then rolling the world
@@ -19,6 +33,7 @@ export function useWeekEngine() {
   const playerTags = useGameStore((s) => s.playerTags);
   const activeEvents = useGameStore((s) => s.activeEvents);
   const pendingIndex = useGameStore((s) => s.pendingEventIndex);
+  const money = usePlayerStore((s) => s.player?.money ?? 0);
 
   const reactions = useRef<SocialReactionType[]>([]);
   const eventIds = useRef<string[]>([]);
@@ -32,7 +47,7 @@ export function useWeekEngine() {
   const currentEvent: GameEvent | null = activeEvents[pendingIndex] ?? null;
 
   const availableChoices: EventChoice[] = currentEvent
-    ? getAvailableChoices(currentEvent, playerTags)
+    ? getAvailableChoices(currentEvent, playerTags, money)
     : [];
 
   // Choices only another personality would see stay hidden, not locked.
@@ -43,18 +58,23 @@ export function useWeekEngine() {
   const isWeekComplete = !currentEvent;
 
   /**
-   * Resolve the decision in front of the player. Reads live store state
-   * rather than closing over the render's values, so the callback stays
-   * stable for the lifetime of the Deck.
+   * Resolve the decision in front of the player, and say what came of it.
+   * Reads live store state rather than closing over the render's values, so
+   * the callback stays stable for the lifetime of the Deck.
    */
-  const choose = useCallback((choiceId: string) => {
+  const choose = useCallback((choiceId: string): ChoiceOutcome | null => {
     const game = useGameStore.getState();
     const event = game.activeEvents[game.pendingEventIndex];
-    if (!event) return;
+    if (!event) return null;
     const choice = event.choices.find((c) => c.id === choiceId);
-    if (!choice) return;
+    if (!choice) return null;
 
+    const before = statSnapshot();
     const result = applyConsequence(choice.consequences, game.week);
+    const after = statSnapshot();
+    const tone = effectTone(before, after);
+    const effects = effectsBetween(before, after);
+    playSfx(sfxForTone(tone));
     reactions.current.push(result.socialReaction);
     eventIds.current.push(event.id);
 
@@ -64,6 +84,7 @@ export function useWeekEngine() {
       week: game.week,
       flavorText: result.flavorText,
       category: event.category,
+      effects,
     });
     // The past came back and this was its payoff: the seed is spent.
     if (event.seedId) consumeSeed(event.seedId);
@@ -71,13 +92,21 @@ export function useWeekEngine() {
     checkIdentityNow();
     // Persist the decision now, so a relaunch mid-week resumes here.
     saveProgress();
+    return { event, choiceText: choice.text, flavorText: result.flavorText, effects, tone };
   }, []);
 
   /** Roll the world to next week using everything that just happened. */
-  const finishWeek = useCallback(() => {
+  const finishWeek = useCallback((): boolean => {
     const current = useGameStore.getState().week;
-    if (closedWeek.current === current) return;
+    if (closedWeek.current === current) return false;
+    // Out of energy, the calendar waits (the Deck says so before you get here).
+    reconcileEnergy();
+    if (advanceGate().locked) {
+      playSfx('locked');
+      return false;
+    }
     closedWeek.current = current;
+    playSfx('advance');
 
     runWeekTransition(reactions.current, eventIds.current);
     reactions.current = [];
@@ -87,6 +116,7 @@ export function useWeekEngine() {
     // how far did they get. Counts nothing unless consent was granted.
     if (current === 1) trackOnce('first_advance');
     trackWeek(useGameStore.getState().week);
+    return true;
   }, []);
 
   return {

@@ -14,7 +14,8 @@ import { useActivityStore } from '../../store/activityStore';
 import { getLifeActivity, ACTIVITY_CATEGORIES } from '../../data/life/lifeActions';
 import { activityAvailability, resolveActivity, type ActivityResult } from '../life/activityEngine';
 import { buildActivityContext, currentAge, currentRival, randomWorldNpc } from '../life/lifeContext';
-import { applyConsequence } from '../events/consequenceApplicator';
+import { applyConsequence, sizeConsequence } from '../events/consequenceApplicator';
+import { LIVE_ACTIVITIES, PLAYED_LIVE_TAG } from '../show/showTags';
 import { spendEnergy } from '../live/energySystem';
 import { publishStoryBeat } from '../social/storyPost';
 import { saveProgress } from '../persistence';
@@ -176,7 +177,10 @@ export function playerDoActivity(activityId: string): DoActivityResult {
     : withRival;
 
   const week = useGameStore.getState().week;
-  const applied = applyConsequence(consequences, week);
+  // Sized here so the result card shows what the artist really got.
+  const sized = sizeConsequence(consequences);
+  const applied = applyConsequence(sized, week);
+  if (LIVE_ACTIVITIES.has(activity.id)) useGameStore.getState().addTag(PLAYED_LIVE_TAG);
 
   const logAs =
     ACTIVITY_CATEGORIES.find((c) => c.id === activity.category)?.logAs ?? 'personal';
@@ -203,7 +207,7 @@ export function playerDoActivity(activityId: string): DoActivityResult {
   });
   checkIdentityNow();
   saveProgress();
-  return { ok: true, result: { ...result, consequences }, posted, met };
+  return { ok: true, result: { ...result, consequences: sized }, posted, met };
 }
 
 function meetStranger(
@@ -263,7 +267,9 @@ export function playerInteract(personId: string, interactionId: string): Interac
   if (!availability.ok) return availability;
   if (!spendEnergy(interaction.energyCost)) return { ok: false, reason: 'Too tired' };
 
-  const result = resolveInteraction(interaction, person, ctx, player.artistName);
+  const resolved = resolveInteraction(interaction, person, ctx, player.artistName);
+  // Sized here so the result card shows what the artist really got.
+  const result = { ...resolved, consequences: sizeConsequence(resolved.consequences) };
   applyConsequence(result.consequences, week);
 
   const store = usePeopleStore.getState();

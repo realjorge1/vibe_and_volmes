@@ -54,8 +54,8 @@ export function formatFanCount(fans: number): string {
 
 export function formatMoney(amount: number): string {
   if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}M`;
-  if (amount >= 1_000) return `$${(amount / 1_000).toFixed(0)}K`;
-  return `$${amount.toFixed(0)}`;
+  if (amount >= 10_000) return `$${(amount / 1_000).toFixed(0)}K`;
+  return `$${Math.round(amount).toLocaleString('en-US')}`;
 }
 
 export function formatStreams(n: number): string {
@@ -74,9 +74,9 @@ export function statColor(value: number): string {
 }
 
 /** Weekly stat decay — some stats decay if neglected */
-export function weeklyStatDecay(stats: PlayerStats): Partial<PlayerStats> {
+export function weeklyStatDecay(stats: PlayerStats, energyCost = 0): Partial<PlayerStats> {
   return {
-    energy: clamp(stats.energy - 5, 0, 100),
+    energy: clamp(stats.energy - energyCost, 0, 100),
     mentalHealth: stats.mentalHealth < 60 ? clamp(stats.mentalHealth - 2, 0, 100) : stats.mentalHealth,
   };
 }

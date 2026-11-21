@@ -98,7 +98,21 @@ export interface VocalRecording {
   peaks: number[];
   /** Average metering in dBFS (negative). Used as a confidence proxy. */
   meteringAvg: number;
+  /** Set when this take was sung over a beat rather than to the pulse. */
+  sync?: TakeSync;
 }
+
+/** How a take sung over a beat lines up with it. */
+export interface TakeSync {
+  beatId: string;
+  /** The rate the beat ran at, so it comes back in the key that was sung to. */
+  beatRate: number;
+  /** How long the mic was running before the beat started. */
+  leadSec: number;
+}
+
+/** How hard the Engineer pulls notes into key. */
+export type TuneLevel = 'off' | 'natural' | 'polished' | 'hard';
 
 // ─── Mixing ────────────────────────────────────────────────────────────────
 
@@ -124,6 +138,8 @@ export interface MixSettings {
 // ─── Song draft + finished song ────────────────────────────────────────────
 
 export type CreationStep =
+  | 'booth'
+  | 'swipe'
   | 'beat'
   | 'lyrics'
   | 'record'
@@ -175,7 +191,15 @@ export interface SongDraft {
   step: CreationStep;
   beatId: string | null;
   lyrics: Lyrics | null;
+  /** The take being used. */
   recording: VocalRecording | null;
+  /** Every take kept so far in the booth, up to MAX_TAKES. */
+  takes?: VocalRecording[];
+  /** This draft came through the voice-first booth. */
+  voiceFirst?: boolean;
+  tune?: TuneLevel;
+  /** Snap phrases to the beat. Undefined means on. */
+  lock?: boolean;
   mix: MixSettings;
   title: string;
   coverArtId: string | null;
@@ -226,6 +250,8 @@ export interface ProducedSong {
   beatTitle: string;
   durationSec: number;
   recordingUri: string | null;
+  /** The finished song as one file, when this build could make one. */
+  masterUri?: string | null;
   peaks: number[];
   coverArtId: string;
   lyricsTheme: LyricTheme | null;

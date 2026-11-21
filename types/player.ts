@@ -60,6 +60,11 @@ export interface Player {
    */
   portraitId?: string;
   /**
+   * The outfit look (an era aesthetic id) picked at character creation. It is
+   * worn until the first era chooses a look of its own.
+   */
+  startLook?: string;
+  /**
    * A real photo of the player, picked from their phone, used as the
    * portrait instead. It never leaves the phone and nothing negative is
    * ever said about it (systems/look/realFace).
@@ -88,4 +93,6 @@ export interface CreatePlayerData {
   startAge: number;
   /** The face picked at creation (people-pack key). */
   portraitId?: string;
+  /** The outfit look picked at creation (era aesthetic id). */
+  startLook?: string;
 }

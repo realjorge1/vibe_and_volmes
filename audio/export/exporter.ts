@@ -63,6 +63,21 @@ export async function exportSong(
     if (dir.exists) dir.delete();
     dir.create({ intermediates: true });
 
+    // The finished song, when this build made one, is the thing worth keeping.
+    let masterPath: string | null = null;
+    if (song.masterUri) {
+      try {
+        const src = new File(song.masterUri);
+        if (src.exists) {
+          const dest = new File(dir, `${slug(song.title)}.wav`);
+          src.copy(dest);
+          masterPath = dest.uri;
+        }
+      } catch {
+        /* falls back to the vocal */
+      }
+    }
+
     let vocalPath: string | null = null;
     if (song.recordingUri) {
       try {
@@ -94,7 +109,7 @@ export async function exportSong(
         popularity: song.popularity,
         controversial: song.controversial,
       },
-      files: { vocal: vocalPath ? 'vocal.m4a' : null },
+      files: { song: masterPath ? `${slug(song.title)}.wav` : null, vocal: vocalPath ? 'vocal.m4a' : null },
       note:
         'Beat is a bundled in-game instrumental, referenced by id/title. ' +
         'Play the vocal alongside it in-game for the full mix.',
@@ -114,7 +129,7 @@ export async function exportSong(
     if (opts.share) {
       try {
         if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(vocalPath ?? manifestFile.uri);
+          await Sharing.shareAsync(masterPath ?? vocalPath ?? manifestFile.uri);
           shared = true;
         }
       } catch {

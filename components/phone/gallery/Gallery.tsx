@@ -126,7 +126,7 @@ export function AccessBanner({
 const styles = StyleSheet.create({
   dark: { backgroundColor: '#1C1C1E' },
   row: { gap: 1, marginBottom: 1 },
-  veil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.4)' },
+  veil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.4)' },
   badge: {
     position: 'absolute',
     top: 6,

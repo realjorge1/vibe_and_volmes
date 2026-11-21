@@ -169,7 +169,7 @@ export function weeklyCulture(bundle: InfluenceBundle, week: number): void {
     const sting = Math.round(player.stats.fans * 0.012) + 2;
     bundle.fansDelta -= sting;
     addStat(bundle, 'reputation', -1);
-    if (chance(0.5))
+    if (chance(0.1))
       note(
         bundle,
         `${player.genre} feels played out right now — your sound is fighting the current.`
@@ -180,7 +180,7 @@ export function weeklyCulture(bundle: InfluenceBundle, week: number): void {
   ) {
     const lift = Math.round(player.stats.fans * 0.01) + 2;
     bundle.fansDelta += lift;
-    if (chance(0.4))
+    if (chance(0.1))
       note(
         bundle,
         `${player.genre} is the sound of the moment — the era is on your side.`

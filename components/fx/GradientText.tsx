@@ -13,9 +13,9 @@ import { GRADIENTS, withAlpha } from '../../constants/theme';
 import { Text } from '../ui/Typography';
 
 const FONT_FILES = {
-  '700': require('@expo-google-fonts/unbounded/700Bold/Unbounded_700Bold.ttf'),
-  '800': require('@expo-google-fonts/unbounded/800ExtraBold/Unbounded_800ExtraBold.ttf'),
-  '900': require('@expo-google-fonts/unbounded/900Black/Unbounded_900Black.ttf'),
+  '700': require('@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf'),
+  '800': require('@expo-google-fonts/barlow-condensed/800ExtraBold/BarlowCondensed_800ExtraBold.ttf'),
+  '900': require('@expo-google-fonts/barlow-condensed/900Black/BarlowCondensed_900Black.ttf'),
 } as const;
 
 interface Props {
@@ -32,7 +32,7 @@ interface Props {
 }
 
 /**
- * Display text filled with a gradient (Unbounded, drawn in Skia). Until the
+ * Display text filled with a gradient (Barlow Condensed, drawn in Skia). Until the
  * font file is decoded it renders as plain text at the same size, so the
  * layout never jumps.
  */

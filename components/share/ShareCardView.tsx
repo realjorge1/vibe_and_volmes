@@ -157,7 +157,7 @@ export const ShareCardView = forwardRef<View, { card: ShareCardData; width: numb
 });
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS.lg, overflow: 'hidden', backgroundColor: '#14112A' },
+  card: { borderRadius: RADIUS.lg, overflow: 'hidden', backgroundColor: '#0E1527' },
   grooves: { position: 'absolute' },
   body: { flex: 1, paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.base },
   eyebrow: { letterSpacing: 2.4, fontSize: 11 },
@@ -204,6 +204,6 @@ const styles = StyleSheet.create({
   artist: { flexShrink: 1 },
   mark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   disc: { width: 14, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
-  discHole: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#14112A' },
+  discHole: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#0E1527' },
   markText: { fontSize: 9, letterSpacing: 1.6 },
 });

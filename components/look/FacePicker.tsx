@@ -18,13 +18,15 @@ interface Props {
   onShuffle: () => void;
   /** e.g. "Looks like family" for an heir. */
   note?: string;
+  /** Show the faces in this outfit look (era aesthetic id) instead of the plain portrait. */
+  aesthetic?: string | null;
 }
 
 /**
  * "Your face": six synthetic portraits for the chosen gender, and Shuffle
  * for six more. The face is kept for the whole life; each era restyles it.
  */
-export function FacePicker({ gender, faces, value, onChange, onShuffle, note }: Props) {
+export function FacePicker({ gender, faces, value, onChange, onShuffle, note, aesthetic }: Props) {
   const { width } = useWindowDimensions();
   const cell = (Math.min(width, 520) - (SPACING.lg - 4) * 2 - SPACING.sm * 2) / 3;
   const h = Math.round(cell * 1.22);
@@ -55,13 +57,13 @@ export function FacePicker({ gender, faces, value, onChange, onShuffle, note }: 
         <View style={[styles.empty, { height: h }]}>
           <Ionicons name="person-circle-outline" size={26} color={COLORS.textMuted} />
           <Text variant="caption" muted center>
-            Pick who you are below to see faces.
+            Pick who you are to see faces.
           </Text>
         </View>
       ) : (
         <Grid columns={3} gap={SPACING.sm}>
           {faces.map((f) => {
-            const shown = shownPhoto(f.key, null);
+            const shown = shownPhoto(f.key, aesthetic ?? null);
             const on = value === f.key;
             return (
               <PressableScale key={f.key} onPress={() => onChange(f.key)} scaleTo={0.95} accessibilityLabel={on ? "Your face (picked)" : "Pick this face"}>
