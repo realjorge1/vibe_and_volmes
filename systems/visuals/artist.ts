@@ -1,6 +1,6 @@
 import type { StockPhoto } from '../../data/photos/photoPack';
 import { ARTIST_FACES, ARTIST_LOOKS, type FaceBox } from '../../data/photos/artistPack';
-import { PEOPLE } from '../../data/photos/peoplePack';
+import { illustratedPhotoByKey } from '../look/illustrated';
 
 /**
  * The artist's face as the photo planners see it: the profile picture on the
@@ -49,8 +49,7 @@ export function artistPhotoForPosts(): StockPhoto | null {
   return current && !current.real ? current.photo : null;
 }
 
-const LOOK_BY_KEY = new Map<string, StockPhoto>(ARTIST_LOOKS.map((l) => [l.key, l]));
-const CAST = new Set(ARTIST_FACES.map((f) => f.key));
+const LEGACY_LOOKS = new Set([...ARTIST_FACES, ...ARTIST_LOOKS].map((photo) => photo.key));
 const CAST_BOX = new Map<string, FaceBox>(ARTIST_FACES.map((f) => [f.key, f.face]));
 
 /** Where the face sits in a cast portrait (for tight avatar crops), or null. */
@@ -58,15 +57,9 @@ export function castFaceBox(key: string): FaceBox | null {
   return CAST_BOX.get(key) ?? null;
 }
 
-/**
- * A synthetic artist photo by key: an era look ("adm008-western") or a plain
- * cast portrait. Posts pin the look they were made with, so an old post
- * keeps its era's look. Never resolves a real photo.
- */
+/** Resolve a saved illustrated look, or replace a legacy player photo with the current avatar. */
 export function artistPhotoByKey(key: string): StockPhoto | null {
-  const look = LOOK_BY_KEY.get(key);
-  if (look) return look;
-  return CAST.has(key) ? (PEOPLE.find((p) => p.key === key) ?? null) : null;
+  return illustratedPhotoByKey(key) ?? (LEGACY_LOOKS.has(key) ? artistPhotoForPosts() : null);
 }
 
 export function isReservedFace(key: string): boolean {

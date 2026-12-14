@@ -7,6 +7,7 @@ import { faceCrop } from '../../systems/look/faces';
 import { gradeMatrix, type Grade } from '../../systems/look/condition';
 import { EASE_IN_OUT, gTiming } from '../motion/gameMotion';
 import { PortraitImage, useCurrentLook } from './ArtistPortrait';
+import { AppearanceLayers } from './AppearanceLayers';
 
 interface Props {
   width: number;
@@ -67,13 +68,16 @@ export function GradedPortrait({ width, height, radius, grade, fill = 0.32, styl
     <View style={[{ width, height, borderRadius: radius }, styles.box, style]}>
       <PortraitImage photo={photo} face={look.face} width={width} height={height} radius={radius} fill={fill} />
       {image ? (
-        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Group clip={clip}>
-            <SkiaImage image={image} x={r.left} y={r.top} width={r.width} height={r.height} fit="fill" sampling={SAMPLING}>
-              <ColorMatrix matrix={matrix} />
-            </SkiaImage>
-          </Group>
-        </Canvas>
+        <>
+          <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Group clip={clip}>
+              <SkiaImage image={image} x={r.left} y={r.top} width={r.width} height={r.height} fit="fill" sampling={SAMPLING}>
+                <ColorMatrix matrix={matrix} />
+              </SkiaImage>
+            </Group>
+          </Canvas>
+          <AppearanceLayers photoKey={photo.key} {...r} />
+        </>
       ) : null}
     </View>
   );

@@ -354,7 +354,7 @@ export default function Profile() {
             <View style={styles.log}>
               {pastEras.map((e) => (
                 <View key={e.id} style={styles.logRow}>
-                  <ArtistPortrait size={24} aesthetic={e.aesthetic} synthetic color={e.color} />
+                  <ArtistPortrait size={24} aesthetic={e.aesthetic} color={e.color} />
                   <View style={[styles.swatch, { backgroundColor: e.color }]} />
                   <Text variant="caption" style={styles.flex}>
                     {`${e.name} era`}

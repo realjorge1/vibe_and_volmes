@@ -94,7 +94,7 @@ export function TitleScreen({ onContinue, onNewCareer, ended }: Props) {
           <View style={styles.roster}>
             {ROSTER.map((f) => (
               <View key={f.archetype} style={styles.rosterTile}>
-                <FighterArt faceKey={f.face} look={f.look} width={46} height={56} radius={RADIUS.sm} fill={0.5} />
+                <FighterArt appearance={f.appearance} width={46} height={56} radius={RADIUS.sm} fill={0.5} />
               </View>
             ))}
           </View>

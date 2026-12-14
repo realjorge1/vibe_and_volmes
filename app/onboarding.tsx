@@ -18,7 +18,6 @@ import { ARCHETYPES, getArchetype } from '../data/archetypes';
 import { STARTING_AGES } from '../data/life/lifeStages';
 import { GENRES } from '../data/genres';
 import { CITIES, REGION_GROUPS } from '../data/cities';
-import { ERA_AESTHETICS } from '../data/eras/eraStyles';
 import { ROSTER, GENRE_ICON, fighterFor, type RosterFighter } from '../data/roster';
 import { randomRealName, randomStageName } from '../data/life/startNames';
 import { usePlayerStore } from '../store/playerStore';
@@ -34,9 +33,10 @@ import { saveAll } from '../systems/persistence';
 import { SCENARIOS, getScenario } from '../data/meta/scenarios';
 import { applyScenario, finishScenario } from '../systems/meta/applyScenario';
 import { PERSONALITY_PENDING_TAG } from '../systems/identity/personality';
-import { castFor, facePage, faceByKey, hasLook, heirFaces, randomFace } from '../systems/look/faces';
-import { FacePicker } from '../components/look/FacePicker';
-import { ArtistPortrait } from '../components/look/ArtistPortrait';
+import { faceByKey } from '../systems/look/faces';
+import { AppearanceEditor } from '../components/look/AppearanceEditor';
+import { ARTIST_PRESETS, DEFAULT_APPEARANCE } from '../systems/look/illustrated';
+import type { ArtistAppearance } from '../types/appearance';
 import { COLORS, FONTS, GAME, RADIUS, SPACING, ifAnimated, withAlpha } from '../constants/theme';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
@@ -47,20 +47,19 @@ import { SegmentedControl, type Segment } from '../components/ui/SegmentedContro
 import { AmbientBackground } from '../components/fx/AmbientBackground';
 import { RosterSelect } from '../components/select/RosterSelect';
 import { SelectTopBar } from '../components/select/SelectTopBar';
-import { StylePicker } from '../components/select/StylePicker';
-import { VsSplash } from '../components/select/VsSplash';
+import { CareerLaunch } from '../components/select/CareerLaunch';
 import { FighterArt } from '../components/select/FighterArt';
 import { KeyboardSpacer, useKeyboardOpen } from '../components/phone/KeyboardSpacer';
 import { track } from '../systems/telemetry';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
-type Stage = 'select' | 'customize' | 'vs';
+type Stage = 'select' | 'customize' | 'launch';
 type Tab = 'face' | 'style' | 'name' | 'sound' | 'start';
 
 const GENDERS: Gender[] = ['female', 'male'];
 
 const TABS: readonly Segment<Tab>[] = [
-  { key: 'face', label: 'Face' },
+  { key: 'face', label: 'Avatar' },
   { key: 'style', label: 'Outfit' },
   { key: 'name', label: 'Name' },
   { key: 'sound', label: 'Sound' },
@@ -69,8 +68,8 @@ const TABS: readonly Segment<Tab>[] = [
 
 /** What the big button asks for while a tab is still missing something. */
 const TAB_TODO: Record<Tab, string> = {
-  face: 'Pick a face',
-  style: 'Pick an outfit',
+  face: 'Create your avatar',
+  style: 'Choose your look',
   name: 'Name your artist',
   sound: 'Pick your sound',
   start: 'Pick a home and age',
@@ -85,11 +84,11 @@ const PAD = SPACING.lg - 4;
  *    signature face, outfit and stats. Pick one.
  * 2. CUSTOMIZE: make them yours: face, outfit, names, sound, and where and
  *    how the life starts. The dice randomize the tab you're on.
- * 3. VERSUS: you against the industry. One tap starts the career.
+ * 3. Review the artist profile and start the music career.
  *
  * The dice on the select screen roll a whole person and go straight to the
- * versus screen. A child continuing the family name keeps their family
- * name, city, age and family-resemblance faces.
+ * career launch screen. A child continuing the family name keeps their family
+ * name, city, age and family history.
  */
 export default function Onboarding() {
   const router = useRouter();
@@ -113,38 +112,9 @@ export default function Onboarding() {
   const [city, setCity] = useState<string | null>(heir?.city ?? null);
   const [archetype, setArchetype] = useState<PlayerArchetype | null>(null);
   const [focused, setFocused] = useState<RosterFighter>(ROSTER[0]);
-  const [startLook, setStartLook] = useState<string | null>(null);
+  const [appearance, setAppearance] = useState<ArtistAppearance>(DEFAULT_APPEARANCE);
   const [startAge, setStartAge] = useState<number | null>(heir?.startAge ?? null);
   const [scenarioId, setScenarioId] = useState<string>('classic');
-  // The face: six synthetic portraits for the gender at a time; an heir's look like family.
-  const [faceSeed] = useState(() => `faces:${Date.now()}`);
-  const [facePageN, setFacePageN] = useState(0);
-  const parentFace = heir?.parent.portraitId ?? null;
-  const facesFor = (g: Gender, page: number) => (heir ? heirFaces(g, parentFace, faceSeed, page) : facePage(g, faceSeed, page));
-  const [portraitId, setPortraitId] = useState<string | null>(() =>
-    heir && heir.gender !== 'nonbinary' ? (facesFor(heir.gender, 0)[0]?.key ?? null) : null
-  );
-  // The picked face always stays on the page, first, so shuffling never loses it.
-  const faces = (() => {
-    if (!gender) return [];
-    const page = facesFor(gender, facePageN);
-    const picked = faceByKey(portraitId);
-    if (!picked || page.some((f) => f.key === picked.key) || !castFor(gender).some((f) => f.key === picked.key)) return page;
-    return [picked, ...page.slice(0, page.length - 1)];
-  })();
-  const pickGender = (g: Gender) => {
-    setGender(g);
-    if (!portraitId || !castFor(g).some((f) => f.key === portraitId)) {
-      setFacePageN(0);
-      setPortraitId(facesFor(g, 0)[0]?.key ?? null);
-    }
-  };
-  const shuffleFaces = () => {
-    if (!gender) return;
-    const next = facePageN + 1;
-    setFacePageN(next);
-    setPortraitId(facesFor(gender, next)[0]?.key ?? portraitId);
-  };
   const scenario = getScenario(scenarioId);
   const ageOptions = heir
     ? [
@@ -176,11 +146,8 @@ export default function Onboarding() {
   const [selectedBloodline, setSelectedBloodline] = useState<string | null>(null);
 
   const fighter = fighterFor(archetype) ?? focused;
-  // The outfit only shows when this face has it made.
-  const look = portraitId && startLook && hasLook(portraitId, startLook) ? startLook : null;
-
   const done: Record<Tab, boolean> = {
-    face: gender !== null && portraitId !== null,
+    face: gender !== null,
     style: true,
     name: realName.trim().length > 0 && artistName.trim().length > 0,
     sound: genre !== null,
@@ -197,7 +164,7 @@ export default function Onboarding() {
   // Android's back key steps back through the screens instead of leaving.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (stage === 'vs') {
+      if (stage === 'launch') {
         setStage('customize');
         return true;
       }
@@ -210,19 +177,12 @@ export default function Onboarding() {
     return () => sub.remove();
   }, [stage]);
 
-  /** SELECT: lock in the fighter. A new fighter brings their face and outfit. */
+  /** Choose the starting story and its initial styling. */
   const lockIn = () => {
     const f = focused;
     if (archetype !== f.archetype) {
-      setStartLook(f.look);
-      if (heir) {
-        if (!portraitId && gender) setPortraitId(facesFor(gender, 0)[0]?.key ?? null);
-      } else {
-        const g: Gender = faceByKey(f.face)?.gender === 'man' ? 'male' : 'female';
-        setGender(g);
-        setFacePageN(0);
-        setPortraitId(f.face);
-      }
+      setGender(heir && heir.gender !== 'nonbinary' ? heir.gender : faceByKey(f.face)?.gender === 'man' ? 'male' : 'female');
+      setAppearance(f.appearance);
       setArchetype(f.archetype);
     }
     setTab('face');
@@ -232,7 +192,7 @@ export default function Onboarding() {
 
   /**
    * The dice on the select screen: a whole person in one roll (an heir
-   * keeps their family name, city and age), straight to the versus screen.
+   * keeps their family name, city and age), straight to the artist profile.
    */
   const randomizeAll = () => {
     const rng = Math.random;
@@ -243,10 +203,7 @@ export default function Onboarding() {
     setFocused(f);
     setArchetype(f.archetype);
     setGender(g);
-    const face = heir ? (facesFor(g, Math.floor(rng() * 3))[0]?.key ?? null) : randomFace(g, rng);
-    setFacePageN(0);
-    setPortraitId(face);
-    setStartLook(ERA_AESTHETICS[Math.floor(rng() * ERA_AESTHETICS.length)].id);
+    setAppearance(f.appearance);
     setGenre(gn);
     setRealName(real);
     setArtistName(randomStageName(gn, real, rng));
@@ -255,7 +212,7 @@ export default function Onboarding() {
       setScenarioId('classic');
       setStartAge(STARTING_AGES[Math.floor(rng() * STARTING_AGES.length)].age);
     }
-    setStage('vs');
+    setStage('launch');
   };
 
   /** The dice on the customize screen roll only the tab that's open. */
@@ -264,10 +221,10 @@ export default function Onboarding() {
     if (tab === 'face') {
       const g: Gender = heir && heir.gender !== 'nonbinary' ? heir.gender : rng() < 0.5 ? 'male' : 'female';
       setGender(g);
-      setFacePageN(0);
-      setPortraitId(heir ? (facesFor(g, Math.floor(rng() * 3))[0]?.key ?? null) : randomFace(g, rng));
+      const preset = ARTIST_PRESETS[Math.floor(rng() * ARTIST_PRESETS.length)].id;
+      setAppearance((current) => ({ ...current, preset, tone: 'original', hair: rng() < 0.5 ? 'fade' : 'locs' }));
     } else if (tab === 'style') {
-      setStartLook(ERA_AESTHETICS[Math.floor(rng() * ERA_AESTHETICS.length)].id);
+      setAppearance((current) => ({ ...current, outfit: current.outfit === 'ivory' ? 'plum' : 'ivory' }));
     } else if (tab === 'name') {
       const g: Gender = gender ?? 'female';
       const real = heir ? `${heir.childName} ${heir.surname}` : randomRealName(g, rng);
@@ -291,8 +248,7 @@ export default function Onboarding() {
       city,
       archetype,
       startAge,
-      portraitId: portraitId ?? undefined,
-      startLook: look ?? undefined,
+      appearance,
     });
     const def = ARCHETYPES.find((a) => a.id === archetype);
     const game = useGameStore.getState();
@@ -327,7 +283,7 @@ export default function Onboarding() {
 
   const primary = () => {
     if (ready) {
-      setStage('vs');
+      setStage('launch');
       track('onboarding_step', { step: 2 });
     } else if (done[tab] && nextTab) {
       setTab(nextTab);
@@ -342,18 +298,16 @@ export default function Onboarding() {
   const cityName = [...CITIES, ...REGION_GROUPS.flatMap((r) => r.cities)].find((c) => c.id === city)?.name ?? '';
   const genreLabel = GENRES.find((g) => g.id === genre)?.label ?? '';
 
-  // --- VERSUS ------------------------------------------------------------------------
-  if (stage === 'vs') {
+  // --- CAREER LAUNCH -----------------------------------------------------------------
+  if (stage === 'launch') {
     return (
       <View style={styles.root}>
         <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-          <VsSplash
-            faceKey={portraitId}
-            look={look}
-            color={fighter.color}
+          <CareerLaunch
+            appearance={appearance}
             artistName={artistName.trim() || 'You'}
             line={[getArchetype(fighter.archetype).label, genreLabel, cityName].filter(Boolean).join(' · ')}
-            round={`AGE ${startAge ?? ''}`}
+            age={startAge}
             onStart={finish}
             onBack={() => setStage('customize')}
           />
@@ -389,13 +343,13 @@ export default function Onboarding() {
     <View style={styles.root}>
       <AmbientBackground tint={fighter.color} />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <SelectTopBar title="CUSTOMIZE" onBack={() => setStage('select')} onRandom={randomizeTab} />
+        <SelectTopBar title="Create your artist" onBack={() => setStage('select')} onRandom={randomizeTab} />
 
         {/* The artist as they are right now; tucked away while typing. */}
-        {!keyboardOpen ? (
+        {!keyboardOpen && tab !== 'face' && tab !== 'style' ? (
           <View style={styles.previewWrap}>
             <View style={[styles.preview, { height: previewH, borderColor: fighter.color }]}>
-              <FighterArt faceKey={portraitId} look={look} width={previewW - 4} height={previewH - 4} radius={RADIUS.xl - 2} fill={0.34} />
+              <FighterArt appearance={appearance} width={previewW - 4} height={previewH - 4} radius={RADIUS.xl - 2} fill={0.34} />
               <LinearGradient
                 colors={['rgba(18,14,36,0)', 'rgba(18,14,36,0.9)']}
                 start={{ x: 0.5, y: 0.35 }}
@@ -404,7 +358,7 @@ export default function Onboarding() {
               />
               <View style={styles.previewText}>
                 <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.previewName}>
-                  {(artistName.trim() || getArchetype(fighter.archetype).label).toUpperCase()}
+                  {artistName.trim() || getArchetype(fighter.archetype).label}
                 </Text>
                 <Text variant="caption" color={COLORS.textSecondary} numberOfLines={1}>
                   {[realName.trim(), genreLabel, cityName].filter(Boolean).join(' · ') || 'Make them yours.'}
@@ -434,26 +388,16 @@ export default function Onboarding() {
                         label={g === 'male' ? 'Man' : 'Woman'}
                         on={gender === g}
                         color={fighter.color}
-                        onPress={() => pickGender(g)}
+                        onPress={() => setGender(g)}
                       />
                     ))}
                   </Grid>
                 ) : null}
-                <FacePicker
-                  gender={gender}
-                  faces={faces}
-                  value={portraitId}
-                  onChange={setPortraitId}
-                  onShuffle={shuffleFaces}
-                  aesthetic={startLook}
-                  note={heir && parentFace ? `Family resemblance to ${heir.parent.artistName}` : undefined}
-                />
+                <AppearanceEditor value={appearance} onChange={setAppearance} section="avatar" />
               </>
             )}
 
-            {tab === 'style' && (
-              <StylePicker faceKey={portraitId} value={startLook} onChange={setStartLook} color={fighter.color} />
-            )}
+            {tab === 'style' && <AppearanceEditor value={appearance} onChange={setAppearance} section="wardrobe" />}
 
             {tab === 'name' && (
               <>
@@ -598,7 +542,6 @@ export default function Onboarding() {
                           style={StyleSheet.absoluteFill}
                         />
                         <View style={styles.heirHead}>
-                          {parentFace ? <ArtistPortrait faceKey={parentFace} aesthetic={null} size={40} /> : null}
                           <Text variant="label" color={COLORS.gold} style={styles.flex}>
                             FROM {heir.parent.artistName.toUpperCase()} · {heir.parent.identityTitle.toUpperCase()}
                           </Text>

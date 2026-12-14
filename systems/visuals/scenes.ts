@@ -2,6 +2,8 @@ import type { PostSentiment, SocialPost } from '../../types/social';
 import { hashOf, photoByKey, pickPhoto, pickPhotos, postPhotoKeys, type Orientation, type PhotoTag, type StockPhoto } from './photoIndex';
 import { faceFor, peopleByKey, reactionFace, rivalPhoto, scenePhoto, type Gender } from './people';
 import { artistLook, artistPhotoByKey, artistPhotoForPosts, castFaceBox } from './artist';
+import { illustratedFan } from './illustratedFans';
+import { industryPortrait } from './illustratedIndustry';
 import type { FaceBox } from '../../data/photos/artistPack';
 import { regularById } from '../../data/social/everyday/accounts';
 
@@ -144,7 +146,10 @@ function sceneRef(scene: string, seed: string): StockPhoto | null {
   }
   if (scene.startsWith('face:')) {
     const acct = scene.slice(5);
-    return faceFor(acct, acct.startsWith('npc-w-') ? 'woman' : acct.startsWith('npc-m-') ? 'man' : undefined);
+    const avatar = planAvatar(acct, '');
+    return avatar.kind === 'photo' && (avatar.photo.key.startsWith('illustrated-fan-') || avatar.photo.key.startsWith('illustrated-industry-'))
+      ? avatar.photo
+      : faceFor(acct, acct.startsWith('npc-w-') ? 'woman' : acct.startsWith('npc-m-') ? 'man' : undefined);
   }
   return scenePhoto([scene], seed);
 }
@@ -327,10 +332,7 @@ const EXTRA_LOGOS: Record<string, { text: string; bg: string; fg: string }> = {
 function crowdAvatar(id: string, name: string, gender: Gender): AvatarPlan {
   const h = hashOf(`crowd-av:${id}`);
   const roll = h % 100;
-  if (roll < 65) {
-    const face = faceFor(id, gender);
-    if (face) return { kind: 'photo', photo: face };
-  }
+  if (roll < 65) return { kind: 'photo', photo: illustratedFan(hashOf(id), gender) };
   return casual(id, name);
 }
 
@@ -353,9 +355,7 @@ export function planAvatar(id: string, name: string): AvatarPlan {
     const a = regular.avatar;
     if (a.kind === 'logo') return { kind: 'logo', text: a.text, bg: a.bg, fg: a.fg };
     if (a.kind === 'face') {
-      const face = faceFor(id, a.gender);
-      if (face) return { kind: 'photo', photo: face };
-      return { kind: 'letter', letter: (name.trim()[0] ?? '?').toUpperCase(), bg: LETTER_COLORS[hashOf(id) % LETTER_COLORS.length] };
+      return { kind: 'photo', photo: illustratedFan(hashOf(id), a.gender) };
     }
     return { kind: 'photo', photo: pickPhoto(a.tags, `avatar:${id}`) };
   }
@@ -365,9 +365,7 @@ export function planAvatar(id: string, name: string): AvatarPlan {
   if (id.startsWith('c-m-')) return crowdAvatar(id, name, 'man');
   // The world engine's artists: the face that matches their name (the same one their selfies show).
   if (id.startsWith('npc-')) {
-    const face = faceFor(id, id.startsWith('npc-w-') ? 'woman' : 'man');
-    if (face) return { kind: 'photo', photo: face };
-    return { kind: 'letter', letter: (name.trim()[0] ?? '?').toUpperCase(), bg: LETTER_COLORS[hashOf(id) % LETTER_COLORS.length] };
+    return { kind: 'photo', photo: industryPortrait(id, id.startsWith('npc-w-') ? 'woman' : 'man') };
   }
   // Fan accounts use a photo of the artist they stan.
   if (id.startsWith('cf-')) return planAvatar(id.slice(3).replace(/-\d+$/, ''), name);
@@ -377,9 +375,7 @@ export function planAvatar(id: string, name: string): AvatarPlan {
     return { kind: 'photo', photo: pickPhoto(['stage', 'mic'], `avatar:${id}`) };
   }
   if (id.startsWith('hater-')) {
-    const face = reactionFace(hashOf(id) % 2 === 0 ? 'side-eye' : 'unimpressed', id);
-    if (face) return { kind: 'photo', photo: face };
-    return { kind: 'default' };
+    return { kind: 'photo', photo: illustratedFan(hashOf(id)) };
   }
   const direct = peopleByKey(id.startsWith('face:') ? id.slice(5) : null);
   if (direct) {

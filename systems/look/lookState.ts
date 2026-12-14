@@ -6,8 +6,7 @@ import { useStatusStore } from '../../store/statusStore';
 import { getAesthetic } from '../../data/eras/eraStyles';
 import { liveTeamEffects } from '../team/teamActions';
 import { pieceFor, styleScore, type StyleRead } from './style';
-import { lookPhoto } from './faces';
-import { faceKeyOf } from './portrait';
+import { currentLook } from './portrait';
 
 /**
  * The wardrobe and the look as the rest of the game reads them (store glue
@@ -45,13 +44,13 @@ export function discourseLook(): DiscourseLook | undefined {
   const week = useGameStore.getState().week;
   const read = wardrobeRead();
   const fit = read.fit && read.fit.wardrobe.style >= NAMEABLE_STYLE ? pieceFor(read.fit, player.gender) : null;
-  const look = era && !player.selfie ? lookPhoto(faceKeyOf(player), era.aesthetic) : null;
+  const look = era ? currentLook()?.photo : null;
   return {
     label: era ? (getAesthetic(era.aesthetic)?.label.toLowerCase() ?? null) : null,
     era: era?.name ?? null,
     fresh: !!era && week - era.startedWeek < LOOK_FRESH_WEEKS,
     fit,
-    realFace: !!player.selfie,
+    realFace: false,
     photo: look?.key ?? null,
   };
 }

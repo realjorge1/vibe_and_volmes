@@ -1,0 +1,68 @@
+{
+  "asset": "assets/characters/rigs/male/pilot/male-01-neutral-full-body-composite.png.png",
+  "rig": "male",
+  "pose": "neutral",
+  "view": "full-body",
+  "canvas": {
+    "width": 1024,
+    "height": 1536
+  },
+  "status": "provisional",
+  "coordinates": "Native pixels, top-left origin; left and right are anatomical.",
+  "method": "Visual landmark measurement on the standalone composite. Hidden points are excluded from anchors.",
+  "anchors": {
+    "left-eye": {
+      "x": 553,
+      "y": 109
+    },
+    "right-eye": {
+      "x": 503,
+      "y": 95
+    },
+    "right-ear": {
+      "x": 435,
+      "y": 118
+    },
+    "neck": {
+      "x": 485,
+      "y": 238
+    },
+    "left-shoulder": {
+      "x": 603,
+      "y": 321
+    },
+    "right-shoulder": {
+      "x": 335,
+      "y": 271
+    },
+    "waist": {
+      "x": 500,
+      "y": 665
+    },
+    "left-wrist": {
+      "x": 674,
+      "y": 751
+    }
+  },
+  "estimates": {
+    "right-wrist": {
+      "x": 373,
+      "y": 721,
+      "note": "Forearm at pocket entry; wrist joint obscured."
+    },
+    "left-ankle": {
+      "x": 534,
+      "y": 1382,
+      "note": "Estimated near cuff and exposed ankle; joint partly occluded."
+    },
+    "right-ankle": {
+      "x": 326,
+      "y": 1379,
+      "note": "Estimated beneath cuff; joint obscured."
+    }
+  },
+  "notVisible": [
+    "left-ear"
+  ],
+  "tolerance": "Visible feature centers are visual estimates; clothing-covered shoulders and waist are placement guides. Confirm all positions on the bare master."
+}

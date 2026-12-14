@@ -115,17 +115,16 @@ test('era looks: the same face per look, only known looks, and a missing look sh
   assert.equal(lookPhoto(f.key, null), null);
 });
 
-test('the portrait follows the era, and a real photo of the player wins over any look', () => {
+test('old portrait and selfie selections resolve to an illustrated avatar', () => {
   const withLook = ARTIST_LOOKS[0];
-  if (!withLook) return;
   const subject = { id: 'p1', gender: 'female' as const, portraitId: withLook.of, selfie: null };
-  assert.equal(lookFor(subject, null)?.photo.key, withLook.of);
-  assert.equal(lookFor(subject, withLook.aesthetic)?.photo.key, withLook.key);
+  const photo = lookFor(subject, null)?.photo.key;
+  assert.match(photo ?? '', /^illustrated-/);
+  assert.equal(lookFor(subject, withLook.aesthetic)?.photo.key, photo);
   const selfie = { key: 'realabc123xyz', uri: 'file:///me.jpg', w: 900, h: 1200, at: 1 };
-  const mine = lookFor({ ...subject, selfie }, withLook.aesthetic)!;
-  assert.equal(mine.real, true);
-  assert.equal(mine.photo.key, selfie.key);
-  assert.equal(mine.faceKey, withLook.of, 'the synthetic face is kept behind it');
+  const mine = lookFor({ ...subject, selfie }, withLook.aesthetic);
+  assert.equal(mine?.real, false);
+  assert.equal(mine?.photo.key, photo);
 });
 
 test('face crops cover the box and keep the face in it', () => {

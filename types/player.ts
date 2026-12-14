@@ -64,6 +64,7 @@ export interface Player {
    * worn until the first era chooses a look of its own.
    */
   startLook?: string;
+  appearance?: import('./appearance').ArtistAppearance | null;
   /**
    * A real photo of the player, picked from their phone, used as the
    * portrait instead. It never leaves the phone and nothing negative is
@@ -95,4 +96,5 @@ export interface CreatePlayerData {
   portraitId?: string;
   /** The outfit look picked at creation (era aesthetic id). */
   startLook?: string;
+  appearance?: import('./appearance').ArtistAppearance | null;
 }

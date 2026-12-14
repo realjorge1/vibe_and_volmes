@@ -185,44 +185,8 @@ function Visual({ c }: { c: Ceremony }) {
     case 'challenge':
       return <HeroShot stamp={<BigStamp text="DONE" color={c.color} />} />;
     case 'look':
-      return c.look ? <LookReveal from={c.look.from} to={c.look.to} faceKey={c.look.faceKey} /> : <HeroShot stamp={<BigStamp text="NEW" color={c.color} />} />;
+      return <HeroShot stamp={<BigStamp text="NEW" color={c.color} />} />;
   }
-}
-
-/**
- * A new era's look: the last look steps back, the new one lands in front
- * with a camera flash. Same face, new everything else.
- */
-function LookReveal({ from, to, faceKey }: { from: string | null; to: string; faceKey: string }) {
-  const { width } = useWindowDimensions();
-  const w = Math.min(230, width * 0.56);
-  const h = Math.round(w * 1.25);
-  const back = useSharedValue(0);
-  const front = useSharedValue(0.86);
-  const flash = useSharedValue(0);
-  useEffect(() => {
-    back.value = ceremonySpring(1, 120, { damping: 16, stiffness: 140 });
-    front.value = ceremonySpring(1, 420, { damping: 12, stiffness: 170 });
-    flash.value = ceremonyTiming(1, 90, 420);
-  }, [back, front, flash]);
-  const backStyle = useAnimatedStyle(() => ({
-    opacity: 0.55 * back.value,
-    transform: [{ translateX: -w * 0.34 * back.value }, { rotate: `${-7 * back.value}deg` }, { scale: 0.84 }],
-  }));
-  const frontStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, (front.value - 0.86) * 8), transform: [{ scale: front.value }] }));
-  // The flash: white over the new photo, gone in a beat.
-  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value > 0 && flash.value < 1 ? 1 - flash.value : 0 }));
-  return (
-    <View style={{ width: w * 1.5, height: h, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[styles.lookCard, { position: 'absolute' }, backStyle]}>
-        <ArtistPortrait faceKey={faceKey} aesthetic={from} size={w} height={h} shape="rounded" radius={20} synthetic />
-      </Animated.View>
-      <Animated.View style={[styles.lookCard, frontStyle]}>
-        <ArtistPortrait faceKey={faceKey} aesthetic={to} size={w} height={h} shape="rounded" radius={20} synthetic />
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flash, flashStyle]} />
-      </Animated.View>
-    </View>
-  );
 }
 
 function metalOf(title: string): string {
@@ -308,11 +272,4 @@ const styles = StyleSheet.create({
   ctaRow: { flexDirection: 'row', gap: SPACING.sm, alignSelf: 'center' },
   flex: { flex: 1 },
   stars: { flexDirection: 'row', gap: 6 },
-  lookCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    boxShadow: '0px 18px 34px rgba(0,0,0,0.55)',
-  },
-  flash: { backgroundColor: '#FFFFFF', borderRadius: 20 },
 });

@@ -8,9 +8,10 @@ import type { Gender, PlayerSelfie } from '../../types/player';
 import { usePlayerStore } from '../../store/playerStore';
 import { useIdentityStore } from '../../store/identityStore';
 import { lookFor, type CurrentLook } from '../../systems/look/portrait';
-import { faceCrop, shownPhoto } from '../../systems/look/faces';
+import { faceCrop } from '../../systems/look/faces';
 import { ANIMATIONS_ENABLED, COLORS, shade } from '../../constants/theme';
 import { Text } from '../ui/Typography';
+import { AppearanceLayers } from './AppearanceLayers';
 
 type Shape = 'circle' | 'rounded' | 'square';
 
@@ -70,6 +71,7 @@ export function PortraitImage({ photo, face, width, height, radius, fill = 0.5, 
         cachePolicy="memory-disk"
         accessibilityIgnoresInvertColors
       />
+      <AppearanceLayers photoKey={photo.key} {...r} />
     </View>
   );
 }
@@ -79,11 +81,12 @@ export function useCurrentLook(): CurrentLook | null {
   const id = usePlayerStore((s) => s.player?.id ?? '');
   const gender = usePlayerStore((s) => s.player?.gender ?? 'female') as Gender;
   const portraitId = usePlayerStore((s) => s.player?.portraitId);
+  const appearance = usePlayerStore((s) => s.player?.appearance);
   const selfie = usePlayerStore((s) => s.player?.selfie ?? null) as PlayerSelfie | null;
   const eraLook = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId)?.aesthetic ?? null);
   const startLook = usePlayerStore((s) => s.player?.startLook ?? null);
   const worn = eraLook ?? startLook;
-  return useMemo(() => (id ? lookFor({ id, gender, portraitId, selfie }, worn) : null), [id, gender, portraitId, selfie, worn]);
+  return useMemo(() => (id ? lookFor({ id, gender, portraitId, selfie, appearance }, worn) : null), [id, gender, portraitId, selfie, appearance, worn]);
 }
 
 interface Props {
@@ -94,10 +97,6 @@ interface Props {
   radius?: number;
   /** A specific era look (the eras strip); default: the one worn now. */
   aesthetic?: string | null;
-  /** Someone else's face (an heir's famous parent); default: the player's artist. */
-  faceKey?: string;
-  /** Never show the real photo (a past era, the share card). */
-  synthetic?: boolean;
   fill?: number;
   /** The fallback disc's color. */
   color?: string;
@@ -109,11 +108,12 @@ interface Props {
  * now (or their own photo, if they chose one), cropped around the face.
  * Initials on a gradient only when there is no face at all.
  */
-export function ArtistPortrait({ size, height, shape = 'circle', radius, aesthetic, faceKey, synthetic, fill, color = COLORS.primary, style }: Props) {
+export function ArtistPortrait({ size, height, shape = 'circle', radius, aesthetic, fill, color = COLORS.primary, style }: Props) {
   const id = usePlayerStore((s) => s.player?.id ?? '');
   const name = usePlayerStore((s) => s.player?.artistName ?? '');
   const gender = usePlayerStore((s) => s.player?.gender ?? 'female') as Gender;
   const portraitId = usePlayerStore((s) => s.player?.portraitId);
+  const appearance = usePlayerStore((s) => s.player?.appearance);
   const selfie = usePlayerStore((s) => s.player?.selfie ?? null) as PlayerSelfie | null;
   const eraLook = useIdentityStore((s) => s.eras.find((e) => e.id === s.currentEraId)?.aesthetic ?? null);
   const startLook = usePlayerStore((s) => s.player?.startLook ?? null);
@@ -123,11 +123,7 @@ export function ArtistPortrait({ size, height, shape = 'circle', radius, aesthet
   const h = height ?? size;
   const rad = radiusOf(shape, size, h, radius);
 
-  const shown = faceKey
-    ? shownPhoto(faceKey, look)
-    : id
-      ? lookFor({ id, gender, portraitId, selfie: synthetic ? null : selfie }, look)
-      : null;
+  const shown = id ? lookFor({ id, gender, portraitId, selfie, appearance }, look) : null;
 
   if (shown) {
     return <PortraitImage photo={shown.photo} face={shown.face} width={size} height={h} radius={rad} fill={fill ?? (h > size * 1.1 ? 0.32 : 0.5)} style={style} />;

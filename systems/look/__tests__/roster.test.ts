@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { ROSTER, GENRE_ICON, fighterFor } from '../../../data/roster';
 import { ARCHETYPES } from '../../../data/archetypes';
 import { GENRES } from '../../../data/genres';
-import { faceByKey, hasLook } from '../faces';
+import { illustratedPhoto } from '../illustrated';
 import { lookFor } from '../portrait';
+import { saveData } from '../../../database/gameRepository';
+import { usePlayerStore } from '../../../store/playerStore';
 
 test('the character select has one fighter per archetype', () => {
   assert.equal(ROSTER.length, ARCHETYPES.length);
@@ -15,26 +17,37 @@ test('the character select has one fighter per archetype', () => {
   }
 });
 
-test('every fighter wears a real cast face in a look that was made', () => {
-  for (const f of ROSTER) {
-    assert.ok(faceByKey(f.face), `${f.archetype}: ${f.face} is in the cast`);
-    assert.ok(hasLook(f.face, f.look), `${f.archetype}: ${f.face} has a ${f.look} look`);
-  }
-  // Both genders are on the roster.
-  const genders = new Set(ROSTER.map((f) => faceByKey(f.face)?.gender));
-  assert.deepEqual([...genders].sort(), ['man', 'woman']);
+test('every starting story has a distinct illustrated avatar', () => {
+  const photos = ROSTER.map((fighter) => illustratedPhoto(fighter.appearance)?.key);
+  assert.ok(photos.every((key) => key?.startsWith('illustrated-')));
+  assert.equal(new Set(photos).size, ROSTER.length);
 });
 
 test('every genre has a glyph on the sound picker', () => {
   for (const g of GENRES) assert.ok(GENRE_ICON[g.id], g.id);
 });
 
-test('the look picked at creation shows until an era picks one', () => {
+test('the selected avatar stays visible through an era change', () => {
   const f = ROSTER[0];
-  const player = { id: 'p1', gender: 'female' as const, portraitId: f.face, selfie: null };
-  const before = lookFor(player, f.look);
-  assert.ok(before?.eraLook, 'the creation look is an outfit look');
-  assert.equal(before?.aesthetic, f.look);
-  const plain = lookFor(player, null);
-  assert.equal(plain?.eraLook, false, 'no look: the plain portrait');
+  const player = { id: 'p1', gender: 'female' as const, appearance: f.appearance };
+  const before = lookFor(player, null);
+  assert.match(before?.photo.key ?? '', /^illustrated-/);
+  assert.equal(lookFor(player, f.look)?.photo.key, before?.photo.key);
+});
+
+test('loading a career swaps its old portrait for a studio avatar and keeps career progress', () => {
+  const fighter = ROSTER[0];
+  saveData('player', {
+    id: 'legacy', archetype: fighter.archetype, startAge: 19, money: 1234, appearance: null,
+    selfie: { key: 'old-selfie', uri: 'file:///me.jpg', w: 900, h: 1200, at: 1 },
+  });
+  try {
+    usePlayerStore.getState().loadPlayer();
+    const player = usePlayerStore.getState().player;
+    assert.deepEqual(player?.appearance, fighter.appearance);
+    assert.equal(player?.selfie, null);
+    assert.equal(player?.money, 1234);
+  } finally {
+    usePlayerStore.getState().reset();
+  }
 });

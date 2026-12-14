@@ -3,8 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
-import { ensurePortrait, syncArtistLook } from '../systems/look/portrait';
-import { restoreSelfie } from '../systems/look/selfie';
+import { syncArtistLook } from '../systems/look/portrait';
 import { useMusicStore } from '../store/musicStore';
 import { useSocialStore } from '../store/socialStore';
 import { useRelationshipStore } from '../store/relationshipStore';
@@ -67,10 +66,6 @@ export default function Index() {
     useSocialStore.getState().load();
     // After the social store: real photos no post uses any more are deleted.
     useRealPhotoStore.getState().load();
-    // The artist's face: older saves get one; a real photo of the player is re-registered
-    // after the real-photo store (which resets the registry).
-    ensurePortrait();
-    restoreSelfie();
     useRelationshipStore.getState().load();
     useAudioStore.getState().load();
     useLabelStore.getState().load();

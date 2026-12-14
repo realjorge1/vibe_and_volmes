@@ -5,6 +5,8 @@ import { applyStatDelta } from '../utils/statHelpers';
 import { clamp } from '../utils/random';
 import { saveData, loadData } from '../database/gameRepository';
 import { DEFAULT_START_AGE, MIN_START_AGE } from '../constants/gameConfig';
+import { DEFAULT_APPEARANCE, illustratedPhoto } from '../systems/look/illustrated';
+import { fighterFor } from '../data/roster';
 
 interface PlayerStore {
   player: Player | null;
@@ -16,7 +18,7 @@ interface PlayerStore {
   setStatDirect: (stat: keyof PlayerStats, value: number) => void;
   addMoney: (amount: number) => void;
   /** The artist's face: a synthetic portrait and/or the player's own photo (systems/look). */
-  setLook: (patch: { portraitId?: string; selfie?: PlayerSelfie | null }) => void;
+  setLook: (patch: { portraitId?: string; selfie?: PlayerSelfie | null; appearance?: Player['appearance'] }) => void;
   save: () => void;
   reset: () => void;
 }
@@ -42,6 +44,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
       startAge: Math.max(MIN_START_AGE, Math.round(data.startAge)),
       ...(data.portraitId ? { portraitId: data.portraitId } : {}),
       ...(data.startLook ? { startLook: data.startLook } : {}),
+      appearance: data.appearance ?? fighterFor(data.archetype)?.appearance ?? DEFAULT_APPEARANCE,
     };
     set({ player });
     saveData('player', player);
@@ -53,7 +56,11 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     // Saves from before age existed get a default start age.
     const startAge =
       typeof saved.startAge === 'number' ? saved.startAge : DEFAULT_START_AGE;
-    set({ player: { ...saved, startAge } });
+    const fighter = fighterFor(saved.archetype);
+    const appearance = saved.appearance && illustratedPhoto(saved.appearance)
+      ? saved.appearance
+      : fighter?.appearance ?? DEFAULT_APPEARANCE;
+    set({ player: { ...saved, startAge, appearance, selfie: null } });
   },
 
   updateStats(changes) {
@@ -79,7 +86,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   setLook(patch) {
     const { player } = get();
     if (!player) return;
-    set({ player: { ...player, ...patch } });
+    set({ player: { ...player, ...(patch.selfie ? { appearance: null } : {}), ...patch } });
     saveData('player', get().player);
   },
 

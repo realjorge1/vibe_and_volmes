@@ -1,7 +1,8 @@
 import type { Person } from '../../types/people';
 import type { StockPhoto } from '../../data/photos/photoPack';
 import { FIRST_NAMES } from '../../data/life/names';
-import { faceFor, type Gender } from './people';
+import type { Gender } from './people';
+import { industryPortrait } from './illustratedIndustry';
 import { planAvatar } from './scenes';
 import { genderOfName, npcAccountId } from '../social/celebFeed';
 
@@ -32,8 +33,8 @@ export function personPhoto(p: Person): StockPhoto | null {
   }
   const g = personGender(p);
   if (p.npcId) {
-    const face = faceFor(npcAccountId(p.npcId, g), g);
-    if (face) return face;
+    const gender = genderOfName(p.name, p.npcId);
+    return industryPortrait(npcAccountId(p.npcId, gender), gender);
   }
-  return faceFor(`person:${p.id}`, g);
+  return industryPortrait(`person:${p.id}`, g);
 }

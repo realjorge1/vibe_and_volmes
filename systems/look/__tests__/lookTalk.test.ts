@@ -13,6 +13,7 @@ import { seeded } from '../../drama/crowd';
 import { hasNegative } from '../../social/protect';
 import { planAvatar, planPostMedia } from '../../visuals/scenes';
 import { faceFor } from '../../visuals/people';
+import { DEFAULT_APPEARANCE, illustratedPhoto } from '../illustrated';
 import { artistPhotoByKey, artistPhotoForPosts, setArtistLook } from '../../visuals/artist';
 import { buildHeir } from '../../life/endingEngine';
 
@@ -96,12 +97,11 @@ test('a real photo of the player: only kind words about the new era, never about
 });
 
 test('fan pages post the actual new look (a synthetic face), and never a real photo', () => {
-  const key = ARTIST_LOOKS[0]?.key;
-  if (!key) return;
+  const key = illustratedPhoto(DEFAULT_APPEARANCE)!.key;
   const c: ComposedPost = { topic: 'looks', take: 'love', text: 'the western era look!!', sentiment: 'hype', voice: { kind: 'crowd', vibe: 'fan' } };
   const player = { id: 'p', artistName: 'Juno Vale', gender: 'female', stats: { fans: 400_000, reputation: 55 } } as unknown as Player;
   const ctx = { player, week: 20, rival: null, controversy: 0.2, idPrefix: 't', platform: 'flashpic' as const };
-  const post = toSocialPost(c, input(look()), ctx, 0, () => 0.1)!;
+  const post = toSocialPost(c, input(look({ photo: key })), ctx, 0, () => 0.1)!;
   assert.equal(post.media?.scene, `artist:${key}`);
   assert.equal(planPostMedia(post)?.kind, 'photo');
   const real = toSocialPost(c, input(look({ realFace: true, photo: null })), ctx, 0, () => 0.1)!;
