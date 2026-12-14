@@ -1,69 +1,30 @@
 import React from 'react';
-import {
-  View,
-  Pressable,
-  StyleSheet,
-  type GestureResponderEvent,
-  type LayoutChangeEvent,
-  type ViewStyle,
-} from 'react-native';
+import { View, Pressable, StyleSheet, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { GRADIENTS, MOTION, RADIUS, SPACING, ANIMATIONS_ENABLED, withAlpha } from '../../constants/theme';
+import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
 
 interface Props {
   children: React.ReactNode;
   onPress?: () => void;
-  /** Accent color: a faint wash of light from the top corner. */
+  /** Accent color: a faint wash of it from the top corner. */
   accent?: string;
-  /** Opaque glass, for cards that float over other content. */
+  /** Opaque, for cards that float over other content. */
   solid?: boolean;
   style?: ViewStyle;
 }
 
-/** Degrees a pressed card leans toward the finger; the tilt is decorative. */
-const TILT = ANIMATIONS_ENABLED ? 7 : 0;
-
 /**
- * The glass panel everything sits on: a lit gradient fill, a bright top
- * edge, an optional accent tint, and — when pressable — a 3D tilt toward
- * the finger, like a console tile taking focus.
+ * The card everything sits on: a rounded violet panel with a hairline edge.
+ * Pressable cards dip slightly while held.
  */
 export function Card({ children, onPress, accent, solid, style }: Props) {
-  const rx = useSharedValue(0);
-  const ry = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const size = useSharedValue({ w: 1, h: 1 });
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [
-      { perspective: 900 },
-      { rotateX: `${rx.value}deg` },
-      { rotateY: `${ry.value}deg` },
-      { scale: scale.value },
-    ],
-  }));
-
-  const surface = (
-    <View
-      style={[styles.card, style]}
-    >
-      <LinearGradient
-        colors={solid ? GRADIENTS.cardSolid : GRADIENTS.card}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.35, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
+  const body = (pressed: boolean) => (
+    <View style={[styles.card, solid && styles.solid, pressed && styles.pressed, style]}>
       {accent ? (
         <LinearGradient
-          colors={[withAlpha(accent, 0.08), withAlpha(accent, 0)]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 0.7 }}
+          colors={[withAlpha(accent, 0.14), withAlpha(accent, 0)]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0.7, y: 0.8 }}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
@@ -71,43 +32,24 @@ export function Card({ children, onPress, accent, solid, style }: Props) {
     </View>
   );
 
-  if (!onPress) return surface;
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    size.value = { w: Math.max(1, width), h: Math.max(1, height) };
-  };
-
-  const pressIn = (e: GestureResponderEvent) => {
-    const { locationX, locationY } = e.nativeEvent;
-    const { w, h } = size.value;
-    ry.value = withTiming(((locationX / w) - 0.5) * TILT, { duration: MOTION.fast });
-    rx.value = withTiming(-((locationY / h) - 0.5) * TILT, { duration: MOTION.fast });
-    scale.value = withTiming(0.975, { duration: MOTION.fast });
-  };
-  const pressOut = () => {
-    rx.value = withSpring(0, MOTION.spring);
-    ry.value = withSpring(0, MOTION.spring);
-    scale.value = withSpring(1, MOTION.spring);
-  };
-
+  if (!onPress) return body(false);
   return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={pressIn}
-      onPressOut={pressOut}
-      onLayout={onLayout}
-    >
-      <Animated.View style={animStyle}>{surface}</Animated.View>
+    <Pressable onPress={onPress} accessibilityRole="button">
+      {({ pressed }) => body(pressed)}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RADIUS.lg - 2,
+    borderRadius: RADIUS.lg,
     padding: SPACING.base,
     marginBottom: SPACING.md,
     overflow: 'hidden',
+    backgroundColor: COLORS.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border,
   },
+  solid: { backgroundColor: COLORS.surfaceSolid },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
 });

@@ -89,7 +89,7 @@ Write `docs/ship-readiness/data-flow-audit.md` with file:line evidence. Do not w
 - Keep all code and existing tests (update them to set the flag). Add a test proving zero network calls and no real-world items with the flag off.
 
 ### A9 Look-alike de-risking
-Scope: `components/phone/apps/{chirp,vibegram,toktalk,vibenews}`.
+Scope: `components/phone/apps/{chirp,vibegram,toktalk,vibeify}`.
 - Default policy (LOOKALIKE_POLICY): keep the parody names, generic layouts and behaviour; remove distinctive brand marks. That means logo shapes, signature gradients, exact brand glyphs, and any asset that reads as the real brand's trade dress.
 - Write `docs/ship-readiness/lookalike-review.md`: one row per distinctive element (file, what it resembles, action taken or kept and why). This page goes to the IP lawyer, so keep it factual.
 - You cannot see the screens. List what the owner should eyeball on device. Do not redesign.

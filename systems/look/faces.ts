@@ -162,3 +162,17 @@ export function faceCrop(photo: { w: number; h: number }, face: FaceBox, boxW: n
   const top = Math.min(0, Math.max(boxH - height, boxH / 2 - (cy - fh * 0.1) * height));
   return { width, height, left, top };
 }
+
+/**
+ * Where a photo with no known face lands in a box: covering it, aimed at the
+ * photo's own focus point. The same crop expo-image does with contentFit
+ * "cover", worked out in numbers so a shader can draw it too.
+ */
+export function coverRect(photo: { w: number; h: number; focus: readonly [number, number] }, boxW: number, boxH: number): CropRect {
+  const scale = Math.max(boxW / Math.max(1, photo.w), boxH / Math.max(1, photo.h));
+  const width = photo.w * scale;
+  const height = photo.h * scale;
+  const left = Math.min(0, Math.max(boxW - width, boxW / 2 - photo.focus[0] * width));
+  const top = Math.min(0, Math.max(boxH - height, boxH / 2 - photo.focus[1] * height));
+  return { width, height, left, top };
+}

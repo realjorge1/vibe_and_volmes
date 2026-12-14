@@ -204,7 +204,7 @@ export interface PostWorld {
   name: string | null;
   /** The story it's about. */
   headline: string;
-  /** The publication and the article (VibeNews opens it). */
+  /** The publication and the article (a Vibeify episode opens it). */
   source?: string;
   url?: string;
   /** When the story broke (ms): posts about it show real times. */

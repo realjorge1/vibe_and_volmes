@@ -58,7 +58,7 @@ export function DmChat({ threadId, theme, onBack }: { threadId: string; theme: D
   const [draft, setDraft] = useState('');
   const [typed, setTyped] = useState<{ text: string; at: number }[]>([]);
   const [line, setLine] = useState<string | null>(null);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     playerReadDm(threadId);

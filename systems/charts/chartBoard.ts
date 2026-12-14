@@ -1,19 +1,37 @@
 import type { ChartBoard, ChartDay, ChartRow, NpcSong } from '../../types/calendar';
+import { NUMBER_ONE_SCORE } from './chartEngine';
 
 /**
- * The chart, as a board: the artist's songs at the positions the chart
- * engine gave them, and the world's songs filling every other slot. Pure.
+ * The chart, as a board: the artist's songs at the positions the chart engine
+ * gave them, and the world's songs filling every other slot in score order.
+ * Pure.
  *
  * The world's songs live a life of their own: they debut when a living-world
  * artist releases (bigger names debut higher), climb or slide each week, and
- * fall off. The artist's positions stay authoritative; the board only gives
- * them company — and a rival two spots away.
+ * fall off.
+ *
+ * The artist's positions are authoritative here because they are already a
+ * rank against THIS pool — `chartEngine.chartPositionFromScore` counts how
+ * many of these records out-score the artist's (the field comes from
+ * `chartContext.chartField`). So placing the artist at their given position
+ * and filling the gaps with the pool in descending score order reconstructs
+ * the one true merged ranking. If that rank is ever computed without the
+ * field, this board degrades to what it used to be — the artist's songs with
+ * the world as company — so the field is the thing to keep wired.
  */
 
-export const BOARD_SIZE = 50;
+/**
+ * THE HOT 100 IS A HUNDRED.
+ *
+ * The scoring engine has always ranked to 100 (`chartEngine.CHART_SIZE`), so
+ * a song could land at 73, be recorded at 73 -- and then not appear on a
+ * board that stopped at 50. The bottom half of a real chart is where a
+ * developing artist actually lives, so it is the half worth showing.
+ */
+export const BOARD_SIZE = 100;
 /** Keep at least this many world songs in rotation. */
-const MIN_POOL = 70;
-const MAX_POOL = 120;
+const MIN_POOL = 110;
+const MAX_POOL = 170;
 
 export interface WorldRelease {
   npcId: string;
@@ -21,6 +39,12 @@ export interface WorldRelease {
   followers: number;
   momentum: number;
   title: string;
+  /**
+   * Filler only: deep catalog rather than a record anyone is pushing. Deep
+   * songs fill the cold tail of the board and are scored strictly below
+   * `CHART_ENTRY_SCORE`, so they can never out-rank a song that charted.
+   */
+  deep?: boolean;
 }
 
 export interface PlayerEntry {
@@ -39,16 +63,44 @@ export interface BoardInput {
   playerName: string;
   playerEntries: PlayerEntry[];
   releases: WorldRelease[];
-  /** Artists to draw filler songs from when the world was quiet. */
+  /**
+   * Artists to draw filler songs from when the world was quiet. An entry
+   * marked `deep` is catalog rather than a record anyone is pushing.
+   */
   filler: WorldRelease[];
   rival?: { id: string; name: string; fans: number; title: string } | null;
   rng: () => number;
 }
 
-/** A world song's debut strength, 0..100, from the artist's reach. */
+/**
+ * A world song's debut strength from the artist's reach, on the same scale as
+ * the player's composite chart score. The ceiling leaves room for the two-week
+ * climb in `stepPool` to land inside `MAX_SCORE` rather than being clipped
+ * flat against it, which would bunch every big release onto one number.
+ */
 export function debutScore(followers: number, momentum: number, rng: () => number): number {
   const reach = Math.log10(Math.max(10, followers)) * 11;
-  return Math.max(12, Math.min(97, reach - 18 + momentum * 0.15 + (rng() * 2 - 1) * 8));
+  return Math.max(
+    12,
+    Math.min(MAX_SCORE - 6, reach - 18 + momentum * 0.15 + (rng() * 2 - 1) * 8)
+  );
+}
+
+/**
+ * THE COLD TAIL: what fills the bottom thirty of the board.
+ *
+ * A real chart's lower half is not a contest, it is catalog -- records that
+ * are on it because they exist and people still play them. Those slots have
+ * to be filled by something, and that something must not change the contest
+ * at the top: a deep-catalog score is capped strictly BELOW
+ * `chartEngine.CHART_ENTRY_SCORE` (26), the score a record needs just to
+ * scrape onto the chart at all. So no matter how many of these the world
+ * carries, they can never out-rank a song of the artist's that charted --
+ * widening the board does not make the chart harder to climb.
+ */
+export function deepScore(followers: number, rng: () => number): number {
+  const reach = Math.log10(Math.max(100, followers)); // 2..9ish
+  return Math.max(11, Math.min(25, 11 + reach * 1.1 + rng() * 5));
 }
 
 let songCounter = 0;
@@ -72,6 +124,52 @@ function newSong(r: WorldRelease, week: number, rng: () => number, rivalId?: str
   };
 }
 
+/**
+ * The top of the scale for a WORLD record, pinned to what the chart calls
+ * number-one material plus a little headroom.
+ *
+ * A world song's score has to live on the same 0-100 scale as the artist's
+ * composite chart score, because the two are ranked against each other. Two
+ * things used to break that:
+ *
+ *  - nothing capped the weekly climb, so scores compounded past 100 while the
+ *    artist's composite is clamped to 100 — a number one was not hard, it was
+ *    arithmetically impossible;
+ *  - the world's ceiling was far above the score the anchors call a number
+ *    one, so the field permanently held several records "better than a number
+ *    one" and the artist's best possible single could only ever place sixth.
+ *
+ * Headroom above `NUMBER_ONE_SCORE` is deliberate: the very top of the chart
+ * should be a fight the artist can lose. It should not be one they cannot
+ * enter.
+ */
+const MAX_SCORE = NUMBER_ONE_SCORE + 8;
+
+/** How a world song's score moves in a week: climbs for a couple, then slides. */
+function growthAt(age: number): number {
+  return age <= 2 ? 1.04 : 0.86;
+}
+
+/** A song is out of circulation once it's this cold, or this old. */
+function stillRunning(score: number, age: number): boolean {
+  return score >= 10 && age <= 40;
+}
+
+/**
+ * The field the artist is ranked against, projected one week forward without
+ * the board's random jitter so the rank is deterministic. Shares `growthAt`
+ * with `stepPool`, which is the point: this is the same pool, one week on.
+ */
+export function projectPoolScores(pool: readonly NpcSong[], week: number): number[] {
+  const scores: number[] = [];
+  for (const s of pool) {
+    const age = week - s.debutWeek;
+    const score = Math.min(MAX_SCORE, s.score * growthAt(age));
+    if (stillRunning(score, age)) scores.push(score);
+  }
+  return scores.sort((a, b) => b - a);
+}
+
 /** One week of the world's songs: age, decay, debut, refill. */
 export function stepPool(input: BoardInput): NpcSong[] {
   const { week, rng } = input;
@@ -79,10 +177,12 @@ export function stepPool(input: BoardInput): NpcSong[] {
   let pool = input.pool
     .map((s) => {
       const age = week - s.debutWeek;
-      const growth = age <= 2 ? 1.04 : 0.86;
-      return { ...s, score: s.score * (growth + (rng() * 2 - 1) * 0.05) };
+      return {
+        ...s,
+        score: Math.min(MAX_SCORE, s.score * (growthAt(age) + (rng() * 2 - 1) * 0.05)),
+      };
     })
-    .filter((s) => s.score >= 10 && week - s.debutWeek <= 40);
+    .filter((s) => stillRunning(s.score, week - s.debutWeek));
 
   const have = new Set(pool.map((s) => `${s.artist}|${s.title}`));
   for (const r of input.releases) {
@@ -106,14 +206,15 @@ export function stepPool(input: BoardInput): NpcSong[] {
     }
   }
   let i = 0;
-  while (pool.length < MIN_POOL && input.filler.length > 0 && i < MIN_POOL * 2) {
+  while (pool.length < MIN_POOL && input.filler.length > 0 && i < input.filler.length * 2) {
     const r = input.filler[i % input.filler.length];
     i += 1;
     const key = `${r.artist}|${r.title}`;
     if (have.has(key)) continue;
     // Filler is mid-chart catalog, not a debut event.
     const s = newSong(r, week - Math.floor(rng() * 6), rng);
-    pool.push({ ...s, score: s.score * (0.5 + rng() * 0.5) });
+    const score = r.deep ? deepScore(r.followers, rng) : s.score * (0.5 + rng() * 0.5);
+    pool.push({ ...s, score });
     have.add(key);
   }
   pool.sort((a, b) => b.score - a.score);

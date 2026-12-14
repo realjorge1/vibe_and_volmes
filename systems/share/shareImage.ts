@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ComponentRef, RefObject } from 'react';
 import { Share, type View } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -16,9 +16,19 @@ const DIR = 'share_cards';
 
 export type ShareOutcome = 'image' | 'text' | 'failed';
 
-export async function shareCardImage(ref: RefObject<View | null>, card: ShareCardData): Promise<ShareOutcome> {
+/**
+ * The thing a `ref` on a <View> actually holds. Since RN 0.88 that is a host
+ * element, not a `React.Component`, so it has to be named this way (plain
+ * `View` is now the component function) — and Skia's snapshot signature still
+ * asks for the old class-component shape, hence the cast at the call.
+ */
+export type ViewHandle = ComponentRef<typeof View>;
+
+export async function shareCardImage(ref: RefObject<ViewHandle | null>, card: ShareCardData): Promise<ShareOutcome> {
   try {
-    const image = await makeImageFromView(ref as RefObject<View>);
+    // Skia's makeImageFromView is typed against the legacy class-component ref.
+    // It only ever reads the native handle, which is what this ref carries.
+    const image = await makeImageFromView(ref as unknown as RefObject<never>);
     if (image && (await Sharing.isAvailableAsync())) {
       const bytes = image.encodeToBytes(ImageFormat.PNG, 100);
       const dir = new Directory(Paths.cache, DIR);

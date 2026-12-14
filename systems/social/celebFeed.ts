@@ -524,7 +524,7 @@ export function celebTimeline(m: CastMember, platform: Platform, input: CelebInp
   return out;
 }
 
-/** VibeNews article text for a story about another artist. */
+/** Episode notes for a story about another artist (Vibeify's shows). */
 export function celebArticle(post: SocialPost): string[] | null {
   const a = post.subject?.name;
   if (post.lane !== 'celeb' || !a) return null;

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Modal, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { useShareStore } from '../../store/shareStore';
-import { shareCardImage, type ShareOutcome } from '../../systems/share/shareImage';
+import { shareCardImage, type ShareOutcome, type ViewHandle } from '../../systems/share/shareImage';
 import { SPACING } from '../../constants/theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Typography';
@@ -16,7 +16,7 @@ export function ShareHost() {
   const card = useShareStore((s) => s.card);
   const close = useShareStore((s) => s.close);
   const { width, height } = useWindowDimensions();
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewHandle>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
   if (!card) return null;

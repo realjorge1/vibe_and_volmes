@@ -110,7 +110,7 @@ needs a consent decision first.
 
 | Path | Where | What leaves |
 | --- | --- | --- |
-| Open a real news article | `systems/realworld/openLink.ts:14` (in-app browser) / `:21` (system browser); called only from `components/phone/apps/vibenews/VibeNewsApp.tsx:583,595` | The article URL the player tapped, to Google News and the publisher. Dead with the news lane off (A10) — no real headlines exist to tap |
+| Open a real news article | `systems/realworld/openLink.ts:14` (in-app browser) / `:21` (system browser); called only from `components/phone/apps/vibeify/screens.tsx` (a podcast episode's source link) | The article URL the player tapped, to Google News and the publisher. Dead with the news lane off (A10) — no real headlines exist to tap |
 | Open OS settings | `components/phone/gallery/useGallery.ts:103` (`Linking.openSettings`) | Nothing |
 
 `openLink` refuses anything that is not `http(s)` (`openLink.ts:9`). **OK.**

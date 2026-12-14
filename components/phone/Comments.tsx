@@ -46,7 +46,7 @@ export function CommentsSheet({ post, look, highlight, liked, like, meName, meHa
   const [replyTo, setReplyTo] = useState<ThreadReply | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const listRef = useRef<FlatList<Row>>(null);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const drag = useSharedValue(0);
   const gram = look === 'gram';
   const bg = gram ? '#262626' : '#161616';

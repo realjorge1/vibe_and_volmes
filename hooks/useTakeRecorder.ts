@@ -100,6 +100,9 @@ export function useTakeRecorder(opts: {
         durationSec: Math.round(durationSec),
         createdAt: Date.now(),
         peaks: normalizePeaks(heard),
+        // Keep the envelope at its real rate too: see VocalRecording.timing.
+        timing: heard.map((v) => Math.round(v * 1000) / 1000),
+        timingHz: 1000 / TICK_MS,
         meteringAvg,
       });
     } catch (e) {

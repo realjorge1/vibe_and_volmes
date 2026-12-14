@@ -123,6 +123,11 @@ export function useVocalRecorder(): UseVocalRecorder {
       durationSec: Math.round(finalDuration),
       createdAt: Date.now(),
       peaks: normalizePeaks(peaksRef.current),
+      // The envelope as recorded, so the take's rhythm can be read against
+      // the beat's grid. `peaks` is too coarse for that once it has been
+      // squeezed down to the renderer's bucket count.
+      timing: peaksRef.current.map((v) => Math.round(v * 1000) / 1000),
+      timingHz: 1000 / METERING_INTERVAL_MS,
       meteringAvg,
     };
     setStatus('idle');

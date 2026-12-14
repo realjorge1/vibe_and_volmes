@@ -37,6 +37,8 @@ import { useMilestoneStore } from '../store/milestoneStore';
 import { useCeremonyStore } from '../store/ceremonyStore';
 import { useCrossoverStore } from '../store/crossoverStore';
 import { useGuideStore } from '../store/guideStore';
+import { useTalkStore } from '../store/talkStore';
+import { useVibeStore } from '../store/vibeStore';
 import { useRealPhotoStore } from '../store/realPhotoStore';
 import { ensureFamily } from '../systems/life/peopleTick';
 import { ensureHome } from '../systems/life/assetTick';
@@ -98,6 +100,8 @@ export default function Index() {
     useCeremonyStore.getState().load();
     useCrossoverStore.getState().load();
     useGuideStore.getState().load();
+    useTalkStore.getState().load();
+    useVibeStore.getState().load();
     // Account-level premium entitlements (own table; survive retirement).
     usePremiumStore.getState().load();
     usePremiumStore.getState().ensureStarter();

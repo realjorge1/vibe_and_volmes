@@ -137,7 +137,7 @@ test('goals scale with the career they started from', () => {
   const low = weeklySteps(hit, startWeekly(hit, 1, blankSnapshot({ fameLevel: CHART_FAME - 1 })), blankSnapshot());
   const high = weeklySteps(hit, startWeekly(hit, 1, blankSnapshot({ fameLevel: CHART_FAME })), blankSnapshot({ fameLevel: CHART_FAME }));
   assert.match(low[2].label, /fans/);
-  assert.match(high[2].label, /Hot 50/);
+  assert.match(high[2].label, /Hot 100/);
 });
 
 test('the streak: weeks in a row, across lives, once per week', () => {

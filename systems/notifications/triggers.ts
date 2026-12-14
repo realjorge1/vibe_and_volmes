@@ -21,6 +21,7 @@ import { realPost } from '../realworld/posts';
 import { storyReplies, storyThread } from '../social/talk/stories';
 import { useDramaStore } from '../../store/dramaStore';
 import { feedHighlights } from './select';
+import { vibeifyMilestones } from '../vibeify/pings';
 import {
   actorOf,
   actorOfReply,
@@ -36,6 +37,7 @@ import {
   soundDraft,
   storyDraft,
   viewsDraft,
+  vibeifyDraft,
   type Me,
 } from './compose';
 import { pendingCount, schedule } from './schedule';
@@ -88,6 +90,20 @@ function aboutPost(post: SocialPost): () => NotificationDraft | null {
 export function notifyNewWeek(): void {
   if (!live()) return;
   feedHighlights(useSocialStore.getState().feed, 3).forEach((p, i) => schedule(2500 + i * 8000, aboutPost(p)));
+  notifyVibeify();
+}
+
+/**
+ * Vibeify about the artist's own music, the way the real app does it: the
+ * month's listeners, a plays milestone, a playlist that picked a song up. One
+ * ping at most, and only when something actually crossed a line.
+ */
+export function notifyVibeify(): void {
+  if (!live()) return;
+  const hits = vibeifyMilestones();
+  if (hits.length === 0) return;
+  const hit = hits[0];
+  schedule(6000, () => (live() ? vibeifyDraft(hit.title, hit.body, hit.tab, hit.trackId) : null));
 }
 
 /** One specific post about the artist (a story beat, a luxury reaction). */
@@ -257,7 +273,7 @@ export function notifyStoryReplies(story: SocialPost): void {
 /** Level-ups, badges, a full tank: the game's own notifications. `to` overrides where a tap lands. */
 export function notifyGame(kind: 'level' | 'achievement' | 'energy' | 'info', title: string, body: string, color: string, to?: string): void {
   if (!usePlayerStore.getState().player) return;
-  const href = to ?? (kind === 'level' || kind === 'achievement' ? '/(game)/empire' : '/(game)');
+  const href = to ?? (kind === 'level' || kind === 'achievement' ? '/profile' : '/(game)');
   schedule(300, () => gameDraft(kind, title, body, color, href));
 }
 
@@ -384,7 +400,7 @@ const pingedStories = new Set<string>();
 let lastNewsPingAt = 0;
 
 /**
- * VibeNews pushing a real top story now and then (like Google News does):
+ * Vibeify pushing a real top story as an episode now and then:
  * at most one every hour and a half, each story once.
  */
 function realNewsPing(): NotificationDraft | null {

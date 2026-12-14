@@ -18,13 +18,18 @@ export function useLiveResume(): void {
     runLiveResume();
 
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
-      const prev = appState.current;
+      // `AppState.currentState` is null until the first change event on
+      // Android, so this must never assume a previous state. Treating an
+      // unknown previous state as "was away" is the safe read: the worst case
+      // is one extra resume sim, which is idempotent, and the alternative was
+      // a throw in the handler that runs every single time the app resumes.
+      const prev = appState.current ?? 'background';
       appState.current = next;
-      if (next === 'active' && prev.match(/inactive|background/)) {
+      if (next === 'active' && /inactive|background|unknown/.test(prev)) {
         runLiveResume();
         // Back on the phone: the little pings start again after a beat.
         resetAmbient();
-      } else if (next.match(/inactive|background/)) {
+      } else if (/inactive|background/.test(next)) {
         // Snapshot the leave time so "away" is measured correctly.
         useLiveStore.getState().markSeen();
         useLiveStore.getState().save();

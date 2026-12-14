@@ -152,7 +152,7 @@ export function Discover({ data, trending, acts, onBack }: { data: SocialPost[];
                 </Pressable>
               ))}
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index }) => (
           <Pressable onPress={() => acts.watch(results, index)} style={[styles.card, { width: cardW }]}>

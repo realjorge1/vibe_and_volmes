@@ -6,6 +6,7 @@ import {
   readCameraInfo,
 } from '../../../modules/photo-sense';
 import { fileParts, readPhoto, readStock, type PhotoSignals } from './classify';
+import { isEnabled } from '../../../constants/featureFlags';
 
 /**
  * READING THE PLAYER'S PHOTOS (native glue).
@@ -26,6 +27,7 @@ let prepared = false;
 
 /** Ask Play services for the models early (once a session), so the first post can be read. */
 export function prepareSense(): void {
+  if (!isEnabled('photoSense')) return;
   if (prepared || !photoSenseAvailable()) return;
   prepared = true;
   void preparePhotoSense().then((ok) => {
@@ -34,7 +36,9 @@ export function prepareSense(): void {
 }
 
 export function senseAvailable(): boolean {
-  return photoSenseAvailable();
+  // With the flag off the game never reads a photo: the caption-and-file
+  // path that already exists for phones without the module takes over.
+  return isEnabled('photoSense') && photoSenseAvailable();
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {

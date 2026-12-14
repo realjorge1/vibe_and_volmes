@@ -81,7 +81,7 @@ export function LifestyleSection({ onToast }: { onToast: (t: GameToast | null) =
               title="The wardrobe"
               sub="Clothes decide the red carpet and what the posts say."
               value={`${mine}/${items.length}`}
-              onPress={() => router.push('/you-modal')}
+              onPress={() => router.push('/edit-profile')}
               style={styles.wardrobe}
             />
           );

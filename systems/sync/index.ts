@@ -1,4 +1,5 @@
 import type { SyncAdapter } from '../../types/sync';
+import { isEnabled } from '../../constants/featureFlags';
 import { localSync } from './localSync';
 import { cloudSync } from './cloudSync';
 
@@ -12,6 +13,9 @@ import { cloudSync } from './cloudSync';
  * against `SyncAdapter` and never branch on online/offline themselves.
  */
 export function getSyncAdapter(): SyncAdapter {
+  // `communityOnline` is the build-level switch over the whole seam; with
+  // it off the game reads its own local standings and never calls out.
+  if (!isEnabled('communityOnline')) return localSync;
   return cloudSync.online ? cloudSync : localSync;
 }
 

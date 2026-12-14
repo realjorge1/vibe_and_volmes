@@ -2,6 +2,7 @@ import { Asset } from 'expo-asset';
 import type { MixSettings } from '../../types/audio';
 import { withMixDefaults } from '../../constants/audioConfig';
 import type { PlaybackSource } from './audioPlayer';
+import { isEnabled } from '../../constants/featureFlags';
 import {
   LayeredPlayer,
   type LayeredStatus,
@@ -440,7 +441,9 @@ class FxPlayer implements PlaybackEngine {
  * volume-only player. Both honour the same `PlaybackEngine` interface.
  */
 export function createPlaybackEngine(mix: MixSettings): PlaybackEngine {
-  const mod = loadModule();
+  // With `studioFx` off, playback falls back to the layered expo-audio player
+  // that already covers builds without the native FX module.
+  const mod = isEnabled('studioFx') ? loadModule() : null;
   if (mod && fxIsAvailable(mod)) {
     try {
       return new FxPlayer(mix, mod);
@@ -453,6 +456,7 @@ export function createPlaybackEngine(mix: MixSettings): PlaybackEngine {
 
 /** Whether live DJ FX are active in this build (used to tune copy/UI). */
 export function fxEngineActive(): boolean {
+  if (!isEnabled('studioFx')) return false;
   const mod = loadModule();
   return !!(mod && fxIsAvailable(mod));
 }

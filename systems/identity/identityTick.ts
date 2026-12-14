@@ -10,7 +10,7 @@ import { useIdentityStore } from '../../store/identityStore';
 import { useMetaStore } from '../../store/metaStore';
 import { buildIdentitySnapshot } from './snapshot';
 import { judgeWants, rollWants, type Judged, type WantNames } from './wantsEngine';
-import { liveSeeds, makeSeed } from './seedEngine';
+import { makeSeed } from './seedEngine';
 import { grantTrait, removeTrait, traitEffects } from './traits';
 import { getWant } from '../../data/identity/wants';
 import { DREAMS, getDream } from '../../data/identity/dreams';
@@ -327,7 +327,7 @@ function checkWeekly(s: IdentitySnapshot, now: number): void {
     line: `+${r.legacy} lifetime legacy · +${r.vibes} Vibes. A new challenge arrives Monday.`,
     color: def.color,
   });
-  pushNotification({ kind: 'achievement', title: `Weekly challenge done: ${def.title}`, body: def.blurb, color: def.color }, '/you-modal');
+  pushNotification({ kind: 'achievement', title: `Weekly challenge done: ${def.title}`, body: def.blurb, color: def.color }, '/profile');
 }
 
 /** Outside the week's flow (the Deck coming into view): start or advance this week's run. */
@@ -344,9 +344,12 @@ export function plantSeed(plant: SeedPlant, week: number): void {
   useIdentityStore.getState().addSeed(makeSeed(plant, week));
 }
 
-/** A callback event resolved: its seed has paid off. */
-export function consumeSeed(seedId: string): void {
-  useIdentityStore.getState().removeSeed(seedId, true);
+/**
+ * A callback event resolved: its seed has paid off. With the month and the
+ * callback's title it is remembered on the Might Come Back screen.
+ */
+export function consumeSeed(seedId: string, week?: number, title?: string): void {
+  useIdentityStore.getState().removeSeed(seedId, true, week, title);
 }
 
 // ─── Entry points ─────────────────────────────────────────────────────────────
@@ -401,7 +404,8 @@ export function runIdentityWeek(): void {
   const fresh = rollWants(useIdentityStore.getState().wants, s, wantNames(), recent);
   if (fresh.length > 0) useIdentityStore.getState().setWants([...useIdentityStore.getState().wants, ...fresh]);
 
-  useIdentityStore.getState().setSeeds(liveSeeds(useIdentityStore.getState().seeds, week));
+  // A seed nobody paid off is let go, and the artist can see it went.
+  useIdentityStore.getState().fadeSeeds(week);
   tickComeback(week);
 }
 

@@ -53,7 +53,7 @@ export function Vinyl3D({
   const R = size / 2;
   const edge = Math.max(3, size * 0.035);
   const font = useFont(
-    require('@expo-google-fonts/barlow-condensed/800ExtraBold/BarlowCondensed_800ExtraBold.ttf'),
+    require('@expo-google-fonts/inter/800ExtraBold/Inter_800ExtraBold.ttf'),
     Math.round(size * 0.085)
   );
 

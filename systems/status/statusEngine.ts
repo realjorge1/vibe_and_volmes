@@ -6,6 +6,7 @@ import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useSocialStore } from '../../store/socialStore';
 import { useStatusStore } from '../../store/statusStore';
+import { vibeSignal } from '../../store/vibeStore';
 import { useProgressionStore } from '../../store/progressionStore';
 import { XP_REWARDS } from '../../constants/progression';
 import { awardXp, checkAchievements } from '../progression/xpEngine';
@@ -138,6 +139,11 @@ export function purchaseLuxury(itemId: string): PurchaseResult {
   // 1. Pay.
   usePlayerStore.getState().addMoney(-item.cost);
   status.addOwned({ itemId, boughtAtWeek: week, boughtAtCost: item.cost });
+
+  // 1b. A signal, not a consequence: spending a real share of what you have
+  //     is being a big spender, and a loud item is being flashy (systems/vibe).
+  vibeSignal(...(item.cost >= Math.max(1, player.money) * 0.2 ? ['big-spender' as const] : ['careful' as const]));
+  if (item.tone === 'flashy') vibeSignal('flashy');
 
   // 2. The verdict. Clothes are cosmetic (systems/look/style): they move no stats,
   // and only a piece worth flexing gets the internet's verdict.

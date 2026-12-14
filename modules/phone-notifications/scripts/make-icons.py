@@ -57,7 +57,7 @@ icons = {
     'vv_notif_chirp': (glyph_path('MaterialCommunityIcons', 'bird'), False),
     'vv_notif_vibegram': (lens, True),
     'vv_notif_toktalk': (glyph_path('Ionicons', 'musical-note'), False),
-    'vv_notif_pulsenews': (glyph_path('Ionicons', 'pulse'), False),
+    'vv_notif_vibeify': (glyph_path('Ionicons', 'musical-notes'), False),
     'vv_notif_career': (glyph_path('Ionicons', 'sparkles'), False),
 }
 os.makedirs(OUT, exist_ok=True)

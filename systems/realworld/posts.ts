@@ -14,7 +14,7 @@ import { typed, TYPISTS } from '../social/talk/voice';
  *
  * News pages post the headline and credit where it's from, regular people
  * post about it ("who else is watching the Dodgers tonight 👀") or quote the
- * headline with a reaction, TokTalk has videos about it, VibeNews carries
+ * headline with a reaction, TokTalk has videos about it, Vibeify carries
  * the real headline and links to the real article, and the comments under
  * all of it are people talking about the thing itself. Nothing here invents
  * facts beyond the headline or says anything about a real person.
@@ -90,7 +90,7 @@ export function outletFor(c: RealCategory, r: Rnd): RegularAccount {
   return list.length > 0 ? pick(list, r) : REGULARS.find((a) => a.realWorld)!;
 }
 
-/** The publication behind a story, as VibeNews shows it (its name; no logo). */
+/** The publication behind a story, as Vibeify's shows name it (no logo). */
 export function sourceAccount(source: string): NpcAccount {
   const slug = source.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'news';
   return { id: `rw-src-${slug}`, username: source, handle: slug, accountType: 'news', followers: 1_000_000, isVerified: true, preferredPlatforms: ['vibestream'] };
@@ -153,7 +153,7 @@ export function realPost(t: RealTopic, platform: Platform, i: number, o: RealPos
   const via = t.headline.source ? ` (via ${t.headline.source})` : '';
 
   if (platform === 'vibestream') {
-    // VibeNews: the real headline, from the real publication.
+    // Vibeify: the real headline, from the real publication.
     const account = live ? sourceAccount(t.headline.source || 'News') : outletFor(t.category, r);
     return {
       ...base(t, platform, account, i, o, r, 400_000),

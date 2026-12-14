@@ -127,10 +127,10 @@ export function runCrossoverWeek(week: number, rng: () => number = Math.random):
 }
 
 function offerLine(o: CrossoverOffer): string {
-  if (o.kind === 'brand') return `${brandName(o.brandId)} wants you as the face of their ${BRANDS.find((b) => b.id === o.brandId)?.product ?? 'brand'}. $${o.fee.toLocaleString('en-US')} a month. (Empire · Business)`;
+  if (o.kind === 'brand') return `${brandName(o.brandId)} wants you as the face of their ${BRANDS.find((b) => b.id === o.brandId)?.product ?? 'brand'}. $${o.fee.toLocaleString('en-US')} a month. (Career · Brand Deals)`;
   if (o.kind === 'role') {
     const t = ROLE_TIERS.find((x) => x.tier === o.tier);
-    return `A ${t?.label.toLowerCase() ?? 'role'} offer: ${o.project}. $${o.fee.toLocaleString('en-US')}. (Empire · Business)`;
+    return `A ${t?.label.toLowerCase() ?? 'role'} offer: ${o.project}. $${o.fee.toLocaleString('en-US')}. (Career · Brand Deals)`;
   }
   return `${HALFTIME.name} wants you.`;
 }

@@ -48,6 +48,7 @@ import { teamEffects } from '../systems/team/teamEngine';
 import { outfitById, pieceFor, styleScore, wearable } from '../systems/look/style';
 import { ArtistPortrait } from '../components/look/ArtistPortrait';
 import { MomentTakeover } from '../components/ceremony/Moment';
+import { Arrivals } from '../components/ceremony/Arrivals';
 
 const LOOKS: { id: CarpetLook; label: string; blurb: string; icon: string }[] = [
   { id: 'classic', label: 'Classic', blurb: 'Timeless. Safe.', icon: 'shirt' },
@@ -82,6 +83,8 @@ export default function AwardsModal() {
   const [carpetLine, setCarpetLine] = useState<string | null>(null);
   // Tonight's outfit: what they wear now (null lets the wardrobe pick for the era).
   const [fit, setFit] = useState<string | null>(() => useStatusStore.getState().wearing);
+  /** The night opens on the arrivals, before the artist's own carpet. */
+  const [arrived, setArrived] = useState(false);
   if (!player) return null;
 
   if (!awards || awards.resolved) {
@@ -148,6 +151,12 @@ export default function AwardsModal() {
     saveProgress();
     router.back();
   };
+
+  if (step === 0 && !arrived) {
+    return (
+      <Arrivals awards={awards} playerName={player.artistName} onContinue={() => setArrived(true)} onLeave={() => router.back()} />
+    );
+  }
 
   if (step === 0) {
     return (
@@ -235,7 +244,7 @@ export default function AwardsModal() {
         {wins.length > 0 ? (
           <Button label="Share the trophy" icon="share-social" variant="secondary" fullWidth onPress={() => openShareCard(shareWin(wins.find((w) => w.category === 'artist-of-the-year') ?? wins[0]))} style={styles.gap} />
         ) : null}
-        <Button label="Back to the Deck" variant="gold" size="lg" fullWidth onPress={finish} style={styles.gap} />
+        <Button label="Back Home" variant="gold" size="lg" fullWidth onPress={finish} style={styles.gap} />
       </Screen>
     );
   }
@@ -414,7 +423,7 @@ function WardrobePick({ value, onChange }: { value: string | null; onChange: (id
   if (pieces.length === 0) {
     return (
       <Text variant="caption" muted center style={styles.lead}>
-        Your wardrobe is empty. Clothes from You · Your look change how the carpet goes.
+        Your wardrobe is empty. Clothes from Profile · Edit Profile change how the carpet goes.
       </Text>
     );
   }

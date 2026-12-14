@@ -9,11 +9,26 @@ import type {
 import { saveData, loadData } from '../database/gameRepository';
 import { clamp } from '../utils/random';
 
+/** The artist's numbers at the end of one month (Statistics draws these). */
+export interface StatPoint {
+  week: number;
+  fans: number;
+  money: number;
+  reputation: number;
+  /** Lifetime streams at the end of that month. */
+  streams: number;
+}
+
+/** How many months of numbers are kept. */
+const STAT_POINTS = 60;
+
 interface CareerStoreState {
   arc: CareerArcState;
   mental: MentalState;
   economy: EconomyState;
   history: HistoryRecord[];
+  /** One point per month, oldest first. */
+  stats: StatPoint[];
 }
 
 interface CareerStoreActions {
@@ -27,6 +42,7 @@ interface CareerStoreActions {
   markResurfaced: (id: string) => void;
   buryHistory: (id: string) => void;
   recentHistory: (limit?: number) => HistoryRecord[];
+  recordStats: (point: StatPoint) => void;
   save: () => void;
   load: () => void;
   reset: () => void;
@@ -70,6 +86,7 @@ const DEFAULT: CareerStoreState = {
   mental: DEFAULT_MENTAL,
   economy: DEFAULT_ECONOMY,
   history: [],
+  stats: [],
 };
 
 const MENTAL_KEYS: (keyof MentalState)[] = [
@@ -147,6 +164,11 @@ export const useCareerStore = create<CareerStore>((set, get) => ({
     return get().history.slice(0, limit);
   },
 
+  recordStats(point) {
+    const kept = get().stats.filter((p) => p.week !== point.week);
+    set({ stats: [...kept, point].sort((a, b) => a.week - b.week).slice(-STAT_POINTS) });
+  },
+
   save() {
     const s = get();
     saveData('career', {
@@ -154,6 +176,7 @@ export const useCareerStore = create<CareerStore>((set, get) => ({
       mental: s.mental,
       economy: s.economy,
       history: s.history,
+      stats: s.stats,
     });
   },
 
@@ -165,6 +188,7 @@ export const useCareerStore = create<CareerStore>((set, get) => ({
         mental: { ...DEFAULT_MENTAL, ...saved.mental },
         economy: { ...DEFAULT_ECONOMY, ...saved.economy },
         history: saved.history ?? [],
+        stats: saved.stats ?? [],
       });
     }
   },
@@ -175,6 +199,7 @@ export const useCareerStore = create<CareerStore>((set, get) => ({
       mental: { ...DEFAULT_MENTAL },
       economy: { ...DEFAULT_ECONOMY },
       history: [],
+      stats: [],
     });
   },
 }));

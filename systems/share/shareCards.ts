@@ -91,14 +91,14 @@ export function wrappedCard(w: WrappedCard, artist: string): ShareCardData {
 }
 
 const CHART_LINE = (pos: number) =>
-  pos === 1 ? 'Number one. Nobody bigger this month.' : pos <= 10 ? 'Top ten.' : pos <= 40 ? 'On the Hot 50, climbing.' : 'On the Hot 50.';
+  pos === 1 ? 'Number one. Nobody bigger this month.' : pos <= 10 ? 'Top ten.' : pos <= 40 ? 'On the Hot 100, climbing.' : 'On the Hot 100.';
 
 /** A song's place on the chart (its peak, or this week's position). */
 export function chartCard(artist: string, title: string, position: number, week: number, streams: number): ShareCardData {
   return finish(
     {
       kind: 'chart',
-      eyebrow: position === 1 ? 'NUMBER ONE' : 'THE HOT 50',
+      eyebrow: position === 1 ? 'NUMBER ONE' : 'THE HOT 100',
       artist,
       headline: `#${position}`,
       subhead: `"${title}"`,

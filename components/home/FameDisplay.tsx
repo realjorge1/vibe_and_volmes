@@ -33,9 +33,9 @@ export function FameDisplay({ fans, reputation }: Props) {
 
   return (
     <View style={styles.row}>
-      <Tier icon="star" label="FAME" value={fame.label} color={fame.color} />
+      <Tier icon="star" label="Fame" value={fame.label} color={fame.color} />
       <View style={styles.divider} />
-      <Tier icon="shield-checkmark" label="REPUTATION" value={rep.label} color={rep.color} />
+      <Tier icon="shield-checkmark" label="Reputation" value={rep.label} color={rep.color} />
     </View>
   );
 }
@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
     gap: SPACING.sm + 2,
   },
   tierText: { flexShrink: 1 },
-  label: { fontSize: 9 },
+  label: { fontSize: 11.5, letterSpacing: 0 },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: COLORS.border },
 });

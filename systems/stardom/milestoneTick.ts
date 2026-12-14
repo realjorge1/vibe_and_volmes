@@ -1,4 +1,5 @@
 import type { Track } from '../../types/music';
+import { isEnabled } from '../../constants/featureFlags';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useMusicStore } from '../../store/musicStore';
@@ -25,6 +26,9 @@ import { uid } from '../../utils/id';
  */
 
 export function checkMilestones(): void {
+  // Award shows, certifications and the streaming clubs: a late-career
+  // payoff a short beta never reaches, cuttable in one place.
+  if (!isEnabled('ceremonies')) return;
   const player = usePlayerStore.getState().player;
   if (!player) return;
   const ms = useMilestoneStore.getState();

@@ -15,8 +15,8 @@ import {
 } from '../../systems/life/peopleEngine';
 import { currentAge } from '../../systems/life/lifeContext';
 import { playerInteract } from '../../systems/simulation/playerActions';
-import { effectTone, statSnapshot } from '../../systems/events/effects';
-import { playSfx, sfxForTone } from '../../audio/sfx/sfx';
+import { effectTier, effectTone, statSnapshot } from '../../systems/events/effects';
+import { playReaction } from '../../audio/sfx/sfx';
 import { hireStaff, letGo, openPositions } from '../../systems/team/teamActions';
 import { STAFF_ROLES, getStaffRole, getTemperament } from '../../data/team/staff';
 import { FAME_LEVELS, STAT_LABELS } from '../../constants/gameConfig';
@@ -167,7 +167,10 @@ export function PeopleSection({ onToast }: { onToast: (t: GameToast | null) => v
   const interact = (p: Person, interactionId: string) => {
     const before = statSnapshot();
     const res = playerInteract(p.id, interactionId);
-    if (res.ok) playSfx(sfxForTone(effectTone(before, statSnapshot())));
+    if (res.ok) {
+      const after = statSnapshot();
+      playReaction(effectTone(before, after), effectTier(before, after));
+    }
     if (!res.ok) {
       onToast({ line: res.reason, warn: true });
       return;

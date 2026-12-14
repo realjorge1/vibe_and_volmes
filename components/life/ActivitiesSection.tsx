@@ -17,8 +17,8 @@ import type { EventConsequence } from '../../types/events';
 import { Rail, PhotoCard } from '../game/Rail';
 import type { GameToast } from '../game/ResultPanel';
 import { activityPhoto } from '../../systems/visuals/activityArt';
-import { effectTone, statSnapshot } from '../../systems/events/effects';
-import { playSfx, sfxForTone } from '../../audio/sfx/sfx';
+import { effectTier, effectTone, statSnapshot } from '../../systems/events/effects';
+import { playReaction } from '../../audio/sfx/sfx';
 import { pickPhoto } from '../../systems/visuals/photoIndex';
 
 /** Short, signed effect chips for the result card, loudest first. */
@@ -45,7 +45,14 @@ function costLabel(a: LifeActivity): string {
  * each thing a picture and a name. A tap resolves on the spot, shows its
  * result at the top, and writes the same line into the Deck.
  */
-export function ActivitiesSection({ onToast }: { onToast: (t: GameToast | null) => void }) {
+export function ActivitiesSection({
+  onToast,
+  focus,
+}: {
+  onToast: (t: GameToast | null) => void;
+  /** A category to put first: where a "next move" on Home was pointing. */
+  focus?: string;
+}) {
   // Subscriptions only: they re-render the list when anything the gates
   // read changes. The context itself is rebuilt from the stores below.
   usePlayerStore((s) => s.player);
@@ -67,7 +74,10 @@ export function ActivitiesSection({ onToast }: { onToast: (t: GameToast | null) 
     }
     const before = statSnapshot();
     const res = playerDoActivity(a.id);
-    if (res.ok) playSfx(sfxForTone(effectTone(before, statSnapshot())));
+    if (res.ok) {
+      const after = statSnapshot();
+      playReaction(effectTone(before, after), effectTier(before, after));
+    }
     if (!res.ok) {
       onToast({ line: res.reason, warn: true });
       return;
@@ -77,12 +87,16 @@ export function ActivitiesSection({ onToast }: { onToast: (t: GameToast | null) 
       line: res.result.line,
       effects: effectChips(res.result.consequences, a.energyCost),
       posted: res.posted,
+      planted: !!res.result.consequences.plantSeed,
     });
   };
 
   return (
     <View>
-      {ACTIVITY_CATEGORIES.filter((cat) => (ctx.inJail ? cat.id === 'jail' : cat.id !== 'jail')).map((cat) => (
+      {ACTIVITY_CATEGORIES.filter((cat) => (ctx.inJail ? cat.id === 'jail' : cat.id !== 'jail'))
+        // The category you came here for leads; the rest keep their order.
+        .sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : 0))
+        .map((cat) => (
         <Rail key={cat.id} title={cat.label}>
           {LIFE_ACTIVITIES.filter((a) => a.category === cat.id).map((a) => {
             const av = activityAvailability(a, ctx);

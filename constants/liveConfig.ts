@@ -57,10 +57,21 @@ export const LIVE_CONFIG = {
  * few weeks, and a normal one takes a few months.
  */
 export const ENERGY_COST = {
-  /** Moving to the next month. */
+  /** Moving to the next month, once the ramp below has run its course. */
   advance: 10,
   /** The first in-game year costs nothing to move through, so a first sitting has room to hook. */
   freeMonths: 12,
+  /**
+   * Months over which the cost of a month climbs from nothing to `advance`.
+   *
+   * It used to step straight from 0 to the full cost the moment the free year
+   * ended, which is the worst possible moment for it: the player has just got
+   * invested, and the game goes from "one tap a month" to "ten taps then come
+   * back in five hours" between one month and the next. Ramping it over the
+   * second year means the pace arrives gradually enough to be a rhythm rather
+   * than a wall.
+   */
+  rampMonths: 12,
   /** A one-tap song. Dearer than a real one on purpose. */
   quickDrop: 30,
   /** A song you actually recorded: you did the work already. */
@@ -69,7 +80,15 @@ export const ENERGY_COST = {
   songNoTake: 25,
 } as const;
 
-/** What moving on from `week` costs. */
+/**
+ * What moving on from `week` costs: nothing for the first year, then climbing
+ * to the full price across the second, then flat for the rest of the life.
+ */
 export function advanceEnergyCost(week: number): number {
-  return week <= ENERGY_COST.freeMonths ? 0 : ENERGY_COST.advance;
+  const { freeMonths, rampMonths, advance } = ENERGY_COST;
+  if (week <= freeMonths) return 0;
+  const into = week - freeMonths;
+  if (into >= rampMonths) return advance;
+  // Round up so the first paid month still costs something.
+  return Math.max(1, Math.ceil((advance * into) / rampMonths));
 }

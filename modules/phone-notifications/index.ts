@@ -20,7 +20,7 @@ export interface ImageSpec {
 export interface NotificationSpec {
   id: number;
   channelId: string;
-  smallIcon: 'chirp' | 'vibegram' | 'toktalk' | 'pulsenews' | 'career';
+  smallIcon: 'chirp' | 'vibegram' | 'toktalk' | 'vibeify' | 'career';
   color?: string;
   title: string;
   body: string;
@@ -39,6 +39,7 @@ export interface NotificationSpec {
 interface PhoneNotificationsNative {
   areEnabled(): boolean;
   ensureChannels(channels: ChannelSpec[]): void;
+  deleteChannels(ids: string[]): void;
   post(spec: NotificationSpec): Promise<void>;
   cancel(ids: number[]): void;
   cancelAll(): void;
@@ -86,6 +87,20 @@ export function ensureNotificationChannels(channels: ChannelSpec[]): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Remove channels this build no longer has, so a renamed app does not leave a
+ * dead entry in the system notification settings. Ignored on a build whose
+ * native side is older than this function.
+ */
+export function deleteNotificationChannels(ids: readonly string[]): void {
+  if (!native || ids.length === 0) return;
+  try {
+    native.deleteChannels?.([...ids]);
+  } catch {
+    // An older native module: the stale channel stays, which is cosmetic.
   }
 }
 

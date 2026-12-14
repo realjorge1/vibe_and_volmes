@@ -90,6 +90,8 @@ export function ChirpApp({ origin, notifId, tab: startTab }: AppProps) {
   // Opened straight onto Notifications (a summary tap): they count as seen.
   React.useEffect(() => {
     if (first === 'alerts') useNotificationStore.getState().markInboxSeen('chirper');
+    // Opened from a "post" button elsewhere in the game: straight into the composer.
+    if (startTab === 'compose') pages.push({ kind: 'compose' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -466,9 +468,9 @@ function Explore({
                 ))}
                 <Rule />
               </View>
-            ) : null
+            ) : undefined
           }
-          ListEmptyComponent={people.length === 0 ? <Empty title={`No results for "${q.trim()}"`} body="Try searching for something else." /> : null}
+          ListEmptyComponent={people.length === 0 ? <Empty title={`No results for "${q.trim()}"`} body="Try searching for something else." /> : undefined}
           showsVerticalScrollIndicator={false}
         />
       </View>
@@ -703,7 +705,7 @@ function Alerts({
                 onPress={() => acts.openPost(latest)}
               />
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <Empty
@@ -1214,7 +1216,7 @@ function TrendPage({ hashtag, volume, data, acts, onBack }: { hashtag: string; v
                 <PersonRow key={a.id} account={a} onOpen={() => acts.openAccount(a)} following={false} onFollow={() => undefined} />
               ))}
             </View>
-          ) : null
+          ) : undefined
         }
         extraData={acts}
         showsVerticalScrollIndicator={false}

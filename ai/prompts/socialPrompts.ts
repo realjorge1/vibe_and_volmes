@@ -28,7 +28,7 @@ export const PLATFORM_VOICE: Record<Platform, string> = {
   tunetok:
     'TokTalk (short video): hook-first, trend-aware, "POV:" / "the way…", chaotic-gen-z',
   vibestream:
-    'VibeNews (music news): clipped headline/blurb register, sourced, industry-literate',
+    'Vibeify (streaming app podcasts): clipped headline/blurb register, sourced, industry-literate',
 };
 
 /** How each fan segment talks — the same event in six different voices. */

@@ -8,7 +8,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --import tsx --test \"systems/**/__tests__/*.test.ts\"",
+    "test": "node --import tsx --test \"{systems,audio,utils,constants,components,app,hooks,store}/**/__tests__/*.test.ts\" \"{systems,audio,utils,constants,components,app,hooks,store}/**/__tests__/*.test.tsx\"",
     "test:world": "node --import tsx --test systems/world/__tests__/worldEngine.test.ts",
     "backend": "npm --workspace @vv/backend run dev",
     "backend:build": "npm --workspace @vv/backend run build"
@@ -20,6 +20,7 @@
     "@expo-google-fonts/barlow": "^0.4.1",
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo-google-fonts/grand-hotel": "^0.4.1",
+    "@expo-google-fonts/inter": "^0.4.2",
     "@expo/vector-icons": "^15.0.3",
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",

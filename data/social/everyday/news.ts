@@ -2,7 +2,7 @@ import type { PhotoTag } from '../../photos/photoPack';
 import type { NewsSection } from './accounts';
 
 /**
- * VibeNews' general headlines (the world outside music), by section, and
+ * General headlines (the world outside music), by section, and
  * the paragraphs an outlet would write under them. Everything is made up.
  * Placeholders: {city}, {team}, {team2}, {show}, {phone}.
  */

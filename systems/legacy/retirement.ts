@@ -37,7 +37,9 @@ import { useMilestoneStore } from '../../store/milestoneStore';
 import { useCeremonyStore } from '../../store/ceremonyStore';
 import { useCrossoverStore } from '../../store/crossoverStore';
 import { useGuideStore } from '../../store/guideStore';
+import { useTalkStore } from '../../store/talkStore';
 import { useRealPhotoStore } from '../../store/realPhotoStore';
+import { useVibeStore } from '../../store/vibeStore';
 import { clearSchedule } from '../notifications/schedule';
 import { pastLifeFrom } from '../meta/legends';
 import { clearShade } from '../notifications/deliver';
@@ -130,6 +132,8 @@ export function retireCareer(endingId: EndingId = 'retirement'): RetirementResul
   useCeremonyStore.getState().reset();
   useCrossoverStore.getState().reset();
   useGuideStore.getState().reset();
+  useTalkStore.getState().reset();
+  useVibeStore.getState().reset();
   clearSchedule();
   clearShade();
   // The NPC world must be null here, or initializeFirstWeek() skips

@@ -30,5 +30,5 @@ const styles = StyleSheet.create({
   },
   rowCurrent: { marginTop: SPACING.xl },
   rule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: COLORS.borderLight },
-  text: { fontFamily: FONTS.families.display['700'], fontSize: 14, lineHeight: 18, letterSpacing: 1.6 },
+  text: { fontFamily: FONTS.families.body['600'], fontSize: 13, lineHeight: 18, letterSpacing: 0.4 },
 });

@@ -37,7 +37,7 @@ export function StepHeader({
     <View style={styles.wrap}>
       <View style={styles.topRow}>
         <PressableScale onPress={onBack} hitSlop={10} scaleTo={0.9} style={styles.back}>
-          <Ionicons name="chevron-back" size={20} color={COLORS.text} />
+          <Ionicons name="chevron-back" size={24} color={COLORS.text} />
         </PressableScale>
         <View style={styles.dots}>
           {steps.map((s, i) => (
@@ -50,7 +50,7 @@ export function StepHeader({
             >
               {i <= idx && (
                 <LinearGradient
-                  colors={i === idx ? GRADIENTS.brand : GRADIENTS.primary}
+                  colors={GRADIENTS.primary}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
                   style={[StyleSheet.absoluteFill, styles.dotRound]}
@@ -64,8 +64,8 @@ export function StepHeader({
         </Text>
       </View>
       <Animated.View entering={ifAnimated(FadeInDown.duration(380).springify().damping(16))}>
-        <Text variant="label" color={COLORS.secondary} style={styles.eyebrow}>
-          {`STEP ${idx + 1} · ${labels[idx]?.toUpperCase() ?? ''}`}
+        <Text variant="caption" weight="semibold" color={COLORS.primaryLight} style={styles.eyebrow}>
+          {`Step ${idx + 1} · ${labels[idx] ?? ''}`}
         </Text>
         <Text variant="title" style={styles.title}>
           {title}
@@ -90,18 +90,14 @@ const styles = StyleSheet.create({
   back: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { height: 8, borderRadius: RADIUS.full, backgroundColor: 'rgba(255,255,255,0.1)' },
+  dot: { height: 8, borderRadius: RADIUS.full, backgroundColor: COLORS.surface3, overflow: 'hidden' },
   dotRound: { borderRadius: RADIUS.full },
   count: { width: 38, textAlign: 'right' },
   eyebrow: { marginTop: SPACING.base },
-  title: { marginTop: 6, fontSize: 26, lineHeight: 33 },
+  title: { marginTop: 4, fontSize: 25, lineHeight: 31, letterSpacing: -0.6 },
   sub: { marginTop: SPACING.xs, lineHeight: 18 },
 });

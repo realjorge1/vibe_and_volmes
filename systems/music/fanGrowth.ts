@@ -57,6 +57,55 @@ export function dampFanGain(fans: number, gained: number): number {
 }
 
 /**
+ * HOW A FAN BASE GOES AWAY.
+ *
+ * Nothing in the game used to take fans back at scale — a few events gave up
+ * a few hundred, against millions. So a fan base only ever rose, which meant
+ * the career-arc engine could never see a fall, which meant the Plateau, the
+ * Decline, the Comeback and the Legacy were states the simulation could not
+ * enter. The third act of a music career did not exist.
+ *
+ * An audience drifts when it's given nothing. After a stretch of silence the
+ * fan base starts shedding a share of itself each month, ramping up the longer
+ * the silence runs, and loyal fans stay longest — which is what `fanLoyalty`
+ * is for. One release stops it dead.
+ */
+
+/**
+ * Months of quiet an audience will wait through before it starts drifting.
+ *
+ * A YEAR, deliberately. This has to be longer than a working artist's release
+ * cadence or it punishes the normal rhythm of a career rather than silence:
+ * at six months the playtest bot — which releases about every five months —
+ * was shedding fans through its whole working life, and the fame ladder came
+ * out measurably slower than before erosion existed at all. Twelve months
+ * clearly separates "between records" from "gone".
+ */
+export const AUDIENCE_PATIENCE = 12;
+/** Months of silence at which the drift is at full strength. */
+const EROSION_RAMP = 36;
+/** The most a fan base can shed in one month, before loyalty. */
+const MAX_EROSION = 0.045;
+
+/**
+ * Fans lost this month to silence. Zero while the artist is still releasing,
+ * or inside the audience's patience. Never more than `MAX_EROSION` of the
+ * base, and roughly halved for a fiercely loyal following.
+ *
+ * `monthsSinceRelease` counts from the artist's most recent release;
+ * `fanLoyalty` is 0-100.
+ */
+export function fanErosion(fans: number, monthsSinceRelease: number, fanLoyalty: number): number {
+  if (fans <= CAP_FLOOR) return 0;
+  const quiet = monthsSinceRelease - AUDIENCE_PATIENCE;
+  if (quiet <= 0) return 0;
+  const ramp = clamp(quiet / (EROSION_RAMP - AUDIENCE_PATIENCE), 0, 1);
+  // A devoted fan base drifts at about half the rate of an indifferent one.
+  const loyalty = 1 - clamp(fanLoyalty, 0, 100) / 200;
+  return Math.round(fans * MAX_EROSION * ramp * loyalty);
+}
+
+/**
  * What a story's money comes to. Prices stay what they are; a windfall can't be
  * more than this artist could really earn from one moment. Their name is the
  * asset, so it grows with the fans.

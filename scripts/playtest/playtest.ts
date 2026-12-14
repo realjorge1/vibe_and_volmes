@@ -233,7 +233,7 @@ function resolveSlate(log: CareerLog, reactions: SocialReactionType[], ids: stri
       flavorText: result.flavorText,
       category: event.category,
     });
-    if (event.seedId) consumeSeed(event.seedId);
+    if (event.seedId) consumeSeed(event.seedId, g.week, event.title);
   }
 }
 
@@ -432,6 +432,12 @@ function playCareer(): CareerLog {
     .playerTags.filter((t) => t.startsWith('trait:') && !startTraits.has(t))
     .map((t) => t.slice(6));
   log.extra.lifetimeEarnings = useCareerStore.getState().economy.lifetimeEarnings;
+  // Choices that come back: how many were planted, paid off, let go unpaid.
+  const identity = useIdentityStore.getState();
+  log.extra.seedsPlanted = identity.seedsPlanted;
+  log.extra.callbacksPaid = identity.callbacksPaid;
+  log.extra.seedsFaded = identity.seedsFaded;
+  log.extra.seedsLiveAtEnd = identity.seeds.length;
   log.extra.brandDeals = useCrossoverStore.getState().deals.length;
   log.extra.dealsDropped = useCrossoverStore.getState().deals.filter((d) => d.dropped).length;
   log.extra.actingCredits = useCrossoverStore.getState().credits.length;

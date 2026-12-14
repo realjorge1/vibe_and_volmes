@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { Gender } from '../../types/player';
 import type { ArtistFace } from '../../systems/look/faces';
 import { shownPhoto } from '../../systems/look/faces';
-import { COLORS, RADIUS, SPACING, withAlpha } from '../../constants/theme';
+import { COLORS, GUTTER, RADIUS, SPACING, withAlpha } from '../../constants/theme';
 import { Text } from '../ui/Typography';
 import { Grid } from '../ui/Grid';
 import { PressableScale } from '../ui/PressableScale';
@@ -28,7 +28,7 @@ interface Props {
  */
 export function FacePicker({ gender, faces, value, onChange, onShuffle, note, aesthetic }: Props) {
   const { width } = useWindowDimensions();
-  const cell = (Math.min(width, 520) - (SPACING.lg - 4) * 2 - SPACING.sm * 2) / 3;
+  const cell = (Math.min(width, 520) - GUTTER * 2 - SPACING.sm * 2) / 3;
   const h = Math.round(cell * 1.22);
 
   return (
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     boxShadow: '0px 8px 16px rgba(0,0,0,0.35)',
   },
-  frameOn: { borderColor: '#FFFFFF' },
+  frameOn: { borderColor: '#9E7DFF' },
   check: {
     position: 'absolute',
     right: 7,

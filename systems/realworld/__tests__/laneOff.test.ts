@@ -41,9 +41,9 @@ const TOPIC: RealTopic = {
 
 /** A news page's account, as the phone hands one to the feed engines. */
 const NEWS_ACCOUNT: NpcAccount = {
-  id: 'vibenews-general',
-  username: 'VibeNews',
-  handle: 'vibenews',
+  id: 'vibeify-general',
+  username: 'Vibeify',
+  handle: 'vibeify',
   accountType: 'news',
   followers: 1_000_000,
   isVerified: true,

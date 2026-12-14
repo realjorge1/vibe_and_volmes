@@ -143,9 +143,10 @@ const styles = StyleSheet.create({
   art: { alignItems: 'center', marginTop: SPACING.sm, marginBottom: SPACING.lg },
   title: {
     color: COLORS.text,
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 34,
-    lineHeight: 38,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.7,
   },
   meta: { marginTop: SPACING.xs },
   track: {

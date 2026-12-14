@@ -29,7 +29,7 @@ interface HeaderProps {
   right?: React.ReactNode;
   /** Centered title (VibeGram, TokTalk) rather than beside the arrow. */
   center?: boolean;
-  /** iOS-style chevron (VibeGram, TokTalk) or Android arrow (Chirp, VibeNews). */
+  /** iOS-style chevron (VibeGram, TokTalk, Vibeify) or Android arrow (Chirp). */
   chevron?: boolean;
   titleSize?: number;
 }

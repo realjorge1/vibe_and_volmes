@@ -144,6 +144,11 @@ export interface ReleaseChartOpts {
   };
   /** Points with the critics from who the artist is (traits, era). */
   criticsBonus?: number;
+  /**
+   * The field a release day debuts into: the scores of the world's records in
+   * circulation. Without it the debut position is the score curve alone.
+   */
+  field?: readonly number[];
 }
 
 export function simulateRelease(
@@ -229,7 +234,7 @@ export function simulateRelease(
       playlistSupport: clamp(opts.chartFactors.playlistSupport + qualityPlaylist(track.quality), 0, 100),
       socialBuzz: clamp(opts.chartFactors.socialBuzz + 30 * reach * reach, 0, 100),
     });
-    chartPosition = chartPositionFromScore(cs.score);
+    chartPosition = chartPositionFromScore(cs.score, opts.field);
     chartScoreValue = Math.round(cs.score);
     chartFactors = cs.factors;
   } else {

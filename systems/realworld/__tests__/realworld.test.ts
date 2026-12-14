@@ -200,7 +200,7 @@ test('nothing the game\'s people say about real news touches a blocked subject',
         assert.equal(blocked(p.content), null, `post trips the screen: ${p.content}`);
         assert.equal(p.lane, 'everyday');
         assert.equal(p.world?.topicId, t.id);
-        if (platform === 'vibestream') assert.equal(p.content, t.headline.title, 'VibeNews carries the real headline as is');
+        if (platform === 'vibestream') assert.equal(p.content, t.headline.title, 'Vibeify carries the real headline as is');
         for (const r of realThread({ ...p, replies: 9 }, t, { city: 'Lagos' })) {
           assert.equal(blocked(r.content), null, `comment trips the screen: ${r.content}`);
         }

@@ -35,7 +35,7 @@ export function HeroShot({ stamp, under }: { stamp?: React.ReactNode; under?: Re
       <Animated.View style={[styles.frame, { width: w, height: h }, shot]}>
         <ArtistPortrait size={w} height={h} shape="rounded" radius={22} fill={0.34} />
         <LinearGradient
-          colors={['rgba(6,10,20,0)', 'rgba(6,10,20,0.55)']}
+          colors={['rgba(18,14,36,0)', 'rgba(18,14,36,0.55)']}
           locations={[0.55, 1]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
@@ -161,12 +161,12 @@ const styles = StyleSheet.create({
     boxShadow: '0px 10px 24px rgba(0,0,0,0.5)',
   },
   stampText: {
-    fontFamily: FONTS.families.display['900'],
-    fontSize: 64,
-    lineHeight: 76,
-    letterSpacing: 0.5,
+    fontFamily: FONTS.families.body['900'],
+    fontSize: 54,
+    lineHeight: 66,
+    letterSpacing: -1.5,
   },
-  scrim: { backgroundColor: 'rgba(6,10,20,0.96)' },
+  scrim: { backgroundColor: 'rgba(12,9,26,0.96)' },
   body: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -177,10 +177,10 @@ const styles = StyleSheet.create({
   eyebrow: { letterSpacing: 2.4 },
   copy: { alignItems: 'center', gap: SPACING.xs + 2, maxWidth: 420, alignSelf: 'stretch' },
   title: {
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 38,
-    lineHeight: 42,
-    letterSpacing: 0.4,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.6,
     textAlign: 'center',
   },
   line: { marginTop: SPACING.xs, lineHeight: 21 },

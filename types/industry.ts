@@ -251,6 +251,12 @@ export interface CareerArcState {
   peakWeek: number;
   comebackCount: number;
   weeksSincePeak: number;
+  /**
+   * The fan count when the arc last looked, so momentum can be measured from
+   * the artist's REAL month-over-month movement. Absent on saves from before
+   * this was tracked, which read as "no change this month".
+   */
+  lastFans?: number;
 }
 
 // ─── Economy & Wealth System ──────────────────────────────────────────────

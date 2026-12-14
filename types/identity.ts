@@ -350,6 +350,18 @@ export interface Seed {
   note: string;
 }
 
+/** A seed that is behind the artist now: it came back, or it faded. */
+export interface SeedLogEntry {
+  id: string;
+  note: string;
+  plantedWeek: number;
+  /** The month it came back, or the month it was let go. */
+  endedWeek: number;
+  outcome: 'came-back' | 'faded';
+  /** What it came back as (the callback's title). */
+  title?: string;
+}
+
 // ─── Eras ─────────────────────────────────────────────────────────────────────
 
 export type EraPersona =

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Redirect, Tabs, useSegments } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useGameStore } from '../../store/gameStore';
 import { COLORS } from '../../constants/theme';
 import { useLiveResume } from '../../hooks/useLiveResume';
@@ -10,14 +10,13 @@ import { FirstRunNotice } from '../../components/identity/FirstRunNotice';
 import { askNotificationPermissionOnce, consumePendingOpen } from '../../systems/notifications/open';
 import { AmbientBackground } from '../../components/fx/AmbientBackground';
 import { BackdropProvided } from '../../components/fx/Backdrop';
-import { GlassTabBar, TAB_META } from '../../components/nav/GlassTabBar';
+import { GlassTabBar } from '../../components/nav/GlassTabBar';
 
 export default function GameLayout() {
   // Living-world heartbeat: energy regen + "while you were away" on focus.
   useLiveResume();
   // Parts of the game appear as the career grows into them (and stay).
   useDisclosureSync();
-  const segments = useSegments();
   useEffect(() => {
     // A notification tapped while the game was closed lands now.
     consumePendingOpen();
@@ -29,13 +28,10 @@ export default function GameLayout() {
   const ended = useGameStore((s) => s.ending !== null);
   if (ended) return <Redirect href="/ending" />;
 
-  // One stage behind every tab; its light takes on the focused tab's color.
-  const tab = segments[1] ?? 'index';
-  const tint = TAB_META[tab]?.color ?? COLORS.primary;
-
   return (
     <View style={styles.root}>
-      <AmbientBackground tint={tint} />
+      {/* One canvas behind every tab, so switching tabs never repaints it. */}
+      <AmbientBackground />
       <BackdropProvided>
         <Tabs
           tabBar={(props) => <GlassTabBar {...props} />}
@@ -44,11 +40,11 @@ export default function GameLayout() {
             sceneStyle: styles.scene,
           }}
         >
-          <Tabs.Screen name="index" options={{ title: 'Deck' }} />
+          <Tabs.Screen name="index" options={{ title: 'Home' }} />
+          <Tabs.Screen name="career" options={{ title: 'Career' }} />
           <Tabs.Screen name="studio" options={{ title: 'Studio' }} />
           <Tabs.Screen name="social" options={{ title: 'Social' }} />
-          <Tabs.Screen name="life" options={{ title: 'Life' }} />
-          <Tabs.Screen name="empire" options={{ title: 'Empire' }} />
+          <Tabs.Screen name="more" options={{ title: 'More' }} />
         </Tabs>
       </BackdropProvided>
 

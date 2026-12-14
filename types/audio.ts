@@ -96,6 +96,17 @@ export interface VocalRecording {
   createdAt: number;
   /** Down-sampled 0..1 amplitude peaks for the waveform renderer. */
   peaks: number[];
+  /**
+   * The envelope at its ORIGINAL sampling rate, for reading the take's rhythm
+   * (`audio/waveform/rhythm.ts`). `peaks` is squeezed to WAVEFORM_BUCKETS for
+   * drawing, which over a minute-long take is about a second per bucket —
+   * coarser than a whole beat, so beat timing cannot be read from it at all.
+   * This keeps the real thing. Absent on saves from before it was persisted
+   * and on takes made outside the booth, which fall back to `peaks`.
+   */
+  timing?: number[];
+  /** Samples per second in `timing`. */
+  timingHz?: number;
   /** Average metering in dBFS (negative). Used as a confidence proxy. */
   meteringAvg: number;
   /** Set when this take was sung over a beat rather than to the pulse. */

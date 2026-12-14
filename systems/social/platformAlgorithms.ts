@@ -78,7 +78,7 @@ export const PLATFORM_ALGORITHMS: Record<Platform, PlatformAlgorithm> = {
     viewMul: 34,
     rates: { like: 0.1, comment: 0.04, repost: 0.05, share: 0.075 },
   },
-  // VibeNews — industry/news. Authority-driven: huge readership, low likes,
+  // Vibeify — industry/news. Authority-driven: huge readership, low likes,
   // controversy = engagement, shares are "story passed along".
   vibestream: {
     id: 'vibestream',

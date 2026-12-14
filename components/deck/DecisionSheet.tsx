@@ -12,6 +12,7 @@ import { Button } from '../ui/Button';
 import { EffectChips } from '../ui/EffectChips';
 import { EventCard } from '../events/EventCard';
 import { MoveRow } from '../events/MoveRow';
+import { ComeBackNote } from '../identity/ComeBackNote';
 import { LAND, gSpring, gTiming, motionOn, useRiseIn } from '../motion/gameMotion';
 
 interface Props {
@@ -30,10 +31,10 @@ const NOOP = () => {};
 
 /** The verdict that lands on an outcome, from what the numbers did. */
 const VERDICT: Record<ChoiceOutcome['tone'], { word: string; color: string }> = {
-  great: { word: 'BIG MOVE', color: COLORS.gold },
-  good: { word: 'GOOD CALL', color: COLORS.positive },
-  bad: { word: 'THAT HURT', color: COLORS.negative },
-  none: { word: 'NOTED', color: COLORS.text },
+  great: { word: 'Big move!', color: COLORS.gold },
+  good: { word: 'Good call', color: COLORS.positive },
+  bad: { word: 'That hurt', color: COLORS.negative },
+  none: { word: 'Noted', color: COLORS.text },
 };
 
 const OUT_MS = 180;
@@ -101,7 +102,7 @@ function SheetBody({ event, index, total, availableChoices, lockedChoices, onCho
   return (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Back to the Deck" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Back Home" />
       </Animated.View>
       <Animated.View style={[styles.sheet, { maxHeight: height - insets.top - SPACING.lg, paddingBottom: insets.bottom + SPACING.base }, sheetStyle]}>
         <View style={styles.grip} />
@@ -179,7 +180,7 @@ function Outcome({
   return (
     <View style={styles.outcome}>
       <Text variant="label" color={COLORS.textMuted} numberOfLines={1} style={styles.eyebrow}>
-        {outcome.event.title.toUpperCase()}
+        {outcome.event.title}
       </Text>
       <Animated.View style={[styles.stampWrap, stampStyle]}>
         <Text style={[styles.verdict, { color: verdict.color }]}>{verdict.word}</Text>
@@ -192,6 +193,7 @@ function Outcome({
         ) : null}
         {outcome.flavorText ? <Text style={styles.flavor}>{outcome.flavorText}</Text> : null}
         <EffectChips effects={outcome.effects} />
+        {outcome.planted ? <ComeBackNote /> : null}
       </Animated.View>
       <Animated.View style={[styles.actions, actions]}>
         {next ? (
@@ -208,7 +210,7 @@ function Outcome({
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: 'rgba(3,6,13,0.78)' },
+  scrim: { backgroundColor: 'rgba(9,6,20,0.78)' },
   sheet: {
     position: 'absolute',
     left: 0,
@@ -230,13 +232,13 @@ const styles = StyleSheet.create({
   content: { padding: SPACING.base, paddingTop: SPACING.md },
   moves: { gap: SPACING.sm, marginTop: SPACING.base },
   outcome: { paddingHorizontal: SPACING.xs, paddingTop: SPACING.sm },
-  eyebrow: { letterSpacing: 1.4 },
+  eyebrow: { fontSize: 12.5, letterSpacing: 0 },
   stampWrap: { alignSelf: 'flex-start', marginTop: SPACING.sm },
   verdict: {
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 44,
-    lineHeight: 48,
-    letterSpacing: 0.6,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -1,
   },
   choice: { marginTop: SPACING.md },
   flavor: {

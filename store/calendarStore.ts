@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type {
+  AwardCategoryId,
   AwardRecord,
   AwardsState,
   ChartBoard,
@@ -30,6 +31,8 @@ interface CalendarState {
   wrapped: WrappedCard | null;
   /** Every Wrapped the artist has had, newest first. */
   wrappedHistory: WrappedCard[];
+  /** The award the artist has set as their goal; null lets the game pick the closest. */
+  goalCategory: AwardCategoryId | null;
 }
 
 interface CalendarActions {
@@ -45,6 +48,7 @@ interface CalendarActions {
   setYearStart: (y: YearSnapshot) => void;
   setWrapped: (w: WrappedCard | null) => void;
   markWrappedSeen: () => void;
+  setGoalCategory: (c: AwardCategoryId | null) => void;
   save: () => void;
   load: () => void;
   reset: () => void;
@@ -61,6 +65,7 @@ const DEFAULT_STATE: CalendarState = {
   yearStart: null,
   wrapped: null,
   wrappedHistory: [],
+  goalCategory: null,
 };
 
 const SAVE_KEY = 'calendar';
@@ -128,6 +133,10 @@ export const useCalendarStore = create<CalendarState & CalendarActions>((set, ge
     });
   },
 
+  setGoalCategory(goalCategory) {
+    set({ goalCategory });
+  },
+
   save() {
     const s = get();
     saveData(SAVE_KEY, {
@@ -141,6 +150,7 @@ export const useCalendarStore = create<CalendarState & CalendarActions>((set, ge
       yearStart: s.yearStart,
       wrapped: s.wrapped,
       wrappedHistory: s.wrappedHistory,
+      goalCategory: s.goalCategory,
     });
   },
 

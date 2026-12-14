@@ -1,6 +1,22 @@
 import type { GameEvent } from '../../types/events';
 
 /**
+ * THE MUSIC YEAR'S TENTPOLES.
+ *
+ * These sit on fixed months (systems/calendar/calendar.ts), so a short
+ * cooldown made every one of them an ANNUAL RITUAL: the playtest bot found
+ * `cal-holiday-single` and `cal-new-year` each firing more than twenty times
+ * in a twenty-five-year career, which is the same card every December and
+ * every January for the length of the game.
+ *
+ * The cooldowns here are deliberately measured in YEARS (a year is
+ * WEEKS_PER_YEAR = 12 months), so a tentpole comes round as an occasion
+ * rather than a chore. The season itself still happens every year — holiday
+ * songs still return, the awards still run, Wrapped still arrives; it is only
+ * the decision card that waits its turn.
+ */
+
+/**
  * THE MUSIC YEAR, as story. The tentpoles themselves (lineup, festival,
  * nominations, award night, Wrapped) run in systems/calendar; these are the
  * choices around them: the holiday single, the new year, award season nerves.
@@ -59,7 +75,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
       },
     ],
     tags: YEAR,
-    cooldown: 10,
+    cooldown: 40,
   },
   {
     id: 'cal-new-year',
@@ -121,7 +137,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
       },
     ],
     tags: YEAR,
-    cooldown: 10,
+    cooldown: 40,
   },
   {
     id: 'cal-award-nerves',
@@ -143,7 +159,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
       },
     ],
     tags: YEAR,
-    cooldown: 10,
+    cooldown: 28,
   },
   // ─── The rest of the year (2026-10 content pass) ───────────────────────────
   {
@@ -154,7 +170,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
       'Every love song you’ve ever made is creeping up the playlists. Your comments are full of people tagging the person they want to send it to.',
     weight: 6,
     triggers: [{ type: 'year_week', value: 2 }, { type: 'has_released_track' }],
-    cooldown: 10,
+    cooldown: 40,
     tags: ['calendar', 'love'],
     variants: [
       { description: 'It’s the week of heart-shaped everything. A fan made a playlist called “songs to text your ex at 2 a.m.” and half of it is you.' },
@@ -190,7 +206,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
       'Every year one song owns the summer: pool parties, car windows down, the same eight bars everywhere. The race for it starts now. Is it going to be yours?',
     weight: 6,
     triggers: [{ type: 'year_week', value: 6 }, { type: 'has_released_track' }, { type: 'not_in_jail' }],
-    cooldown: 10,
+    cooldown: 40,
     tags: ['calendar'],
     variants: [
       { description: 'The weather turned. The radio is picking its summer songs this week, and every artist you know is pushing something bright and loud.' },
@@ -256,7 +272,7 @@ export const CALENDAR_EVENTS: GameEvent[] = [
       'Halloween, and the internet wants to know what you’re dressing up as. Last year a rival went as you. The bar is somewhere strange.',
     weight: 5,
     triggers: [{ type: 'year_week', value: 10 }, { type: 'fans_gte', value: 3_000 }],
-    cooldown: 10,
+    cooldown: 40,
     tags: ['calendar'],
     variants: [
       { description: 'Costume party invites are piling up and a fan poll is already running on what you should wear. The top answer is “yourself, but worse.”' },

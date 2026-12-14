@@ -29,9 +29,20 @@ export function weeklyArc(bundle: InfluenceBundle, week: number): void {
   const fans = player.stats.fans;
 
   // Momentum: trailing growth rate vs the recent peak, smoothed.
+  //
+  // This reads the artist's REAL fan movement since the arc last looked. It
+  // used to read `bundle.fansDelta`, which is only the fans this week's events
+  // and activities handed over — the chart and streaming engine adds its fans
+  // straight to the player before this runs, so the arc was measuring a
+  // trickle and never saw the career. Momentum stayed under 20 for twenty
+  // years, `breakthrough` needs more than 20, and so every phase past
+  // `come-up` was unreachable: the Breakthrough, the Peak, the Decline, the
+  // Comeback and the Legacy were all dead states, along with every event
+  // gated on them.
+  const grew = arc.lastFans === undefined ? bundle.fansDelta : fans - arc.lastFans;
   const fromPeak = arc.peakFans > 0 ? (fans - arc.peakFans) / arc.peakFans : 0;
   const rawMomentum = clamp(
-    (bundle.fansDelta / Math.max(1000, fans)) * 400 + fromPeak * 60,
+    (grew / Math.max(1000, fans)) * 400 + fromPeak * 60,
     -100,
     100
   );
@@ -82,6 +93,7 @@ export function weeklyArc(bundle: InfluenceBundle, week: number): void {
     weeksSincePeak,
     comebackCount,
     phaseStartedWeek: transitioned ? week : arc.phaseStartedWeek,
+    lastFans: fans,
   });
 
   if (transitioned) {

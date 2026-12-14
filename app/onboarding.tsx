@@ -397,7 +397,7 @@ export default function Onboarding() {
             <View style={[styles.preview, { height: previewH, borderColor: fighter.color }]}>
               <FighterArt faceKey={portraitId} look={look} width={previewW - 4} height={previewH - 4} radius={RADIUS.xl - 2} fill={0.34} />
               <LinearGradient
-                colors={['rgba(6,10,20,0)', 'rgba(6,10,20,0.9)']}
+                colors={['rgba(18,14,36,0)', 'rgba(18,14,36,0.9)']}
                 start={{ x: 0.5, y: 0.35 }}
                 end={{ x: 0.5, y: 1 }}
                 style={[StyleSheet.absoluteFill, styles.previewRound]}
@@ -712,7 +712,7 @@ function ToggleKey({
           >
             <Ionicons name={icon as Glyph} size={tall ? 24 : 20} color={on ? '#FFFFFF' : COLORS.textSecondary} />
             <Text style={styles.keyLabel} numberOfLines={1}>
-              {label.toUpperCase()}
+              {label}
             </Text>
           </View>
         </>
@@ -816,10 +816,10 @@ const styles = StyleSheet.create({
   previewText: { position: 'absolute', left: SPACING.base, right: SPACING.base, bottom: SPACING.md },
   previewName: {
     color: '#FFFFFF',
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 36,
-    lineHeight: 40,
-    letterSpacing: 0.2,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.7,
   },
   tabs: { marginHorizontal: PAD, marginTop: SPACING.md },
   content: { paddingHorizontal: PAD, paddingTop: SPACING.base, paddingBottom: SPACING['2xl'] },
@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
   },
   keyPressed: { backgroundColor: COLORS.surface2 },
   keyTall: { flexDirection: 'column', paddingVertical: SPACING.base, gap: 6 },
-  keyLabel: { color: '#FFFFFF', fontFamily: FONTS.families.display['700'], fontSize: 17, lineHeight: 21, letterSpacing: 0.6 },
+  keyLabel: { color: '#FFFFFF', fontFamily: FONTS.families.body['600'], fontSize: 15, lineHeight: 20, letterSpacing: -0.1 },
   selectRow: {
     flexDirection: 'row',
     alignItems: 'center',

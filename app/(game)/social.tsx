@@ -1,72 +1,67 @@
-import { useMemo } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import type { Platform } from '../../types/social';
-import type { PhoneNotification } from '../../types/notifications';
+import { useMemo, useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import type { Platform, SocialPost } from '../../types/social';
 import { useSocialStore } from '../../store/socialStore';
-import { usePlayerStore } from '../../store/playerStore';
-import { useMusicStore } from '../../store/musicStore';
+import { useGameStore } from '../../store/gameStore';
 import { useNotificationStore } from '../../store/notificationStore';
-import { PLATFORM_ORDER, platformOf } from '../../data/social/platforms';
-import { playerAccount, playerHandle } from '../../systems/social/playerAccount';
-import { openNotification } from '../../systems/notifications/open';
-import { clearShade } from '../../systems/notifications/deliver';
-import { NOTIFY_APPS } from '../../systems/notifications/compose';
-import { photoByKey } from '../../systems/visuals/photoIndex';
-import { Screen } from '../../components/ui/Screen';
-import { GameHero } from '../../components/game/GameHero';
-import { Text } from '../../components/ui/Typography';
-import { Card } from '../../components/ui/Card';
-import { Grid } from '../../components/ui/Grid';
-import { AppFace, AppIcon } from '../../components/phone/AppIcon';
-import { Avatar } from '../../components/phone/Avatar';
-import { T } from '../../components/phone/T';
-import { Photo } from '../../components/visuals/Photo';
-import { OwnCover } from '../../components/visuals/CoverPoster';
+import { PLATFORM_ORDER } from '../../data/social/platforms';
+import { usePlatformFeed } from '../../components/phone/hooks';
+import { AppIcon } from '../../components/phone/AppIcon';
 import type { IconOrigin } from '../../components/phone/PhoneApp';
-import { COLORS, GRADIENTS, SPACING, ifAnimated } from '../../constants/theme';
+import { Page } from '../../components/kit/Page';
+import { Surface } from '../../components/kit/Surface';
+import { ActionRow } from '../../components/kit/ActionRow';
+import { SectionHeader } from '../../components/kit/SectionHeader';
+import { SegmentedControl, type Segment } from '../../components/ui/SegmentedControl';
+import { Button } from '../../components/ui/Button';
+import { Text } from '../../components/ui/Typography';
+import { Composer } from '../../components/social/Composer';
+import { PostCard } from '../../components/social/PostCard';
+import { NotificationsSheet } from '../../components/social/NotificationsSheet';
 import { shortNumber } from '../../utils/formatters';
+import { COLORS, FONTS, SPACING } from '../../constants/theme';
 
-/** The apps where the artist has an account (VibeNews is read-only). */
-const SOCIAL_APPS: Platform[] = ['chirper', 'flashpic', 'tunetok'];
+type Tab = 'feed' | 'fans' | 'trending';
 
-/** The screen's side padding, undone so the shade reaches both edges. */
-const BLEED = SPACING.lg - 4;
+const SEGMENTS: readonly Segment<Tab>[] = [
+  { key: 'feed', label: 'Feed' },
+  { key: 'fans', label: 'Fans' },
+  { key: 'trending', label: 'Trending' },
+];
 
-/** "now", "4m", "2h", "3d": how a phone stamps a notification. */
-function ago(at: number, now: number): string {
-  const s = Math.max(0, Math.round((now - at) / 1000));
-  if (s < 60) return 'now';
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86_400) return `${Math.floor(s / 3600)}h`;
-  return `${Math.floor(s / 86_400)}d`;
+/** Who counts as a fan's voice. */
+const FAN_TYPES = new Set(['fan', 'stan']);
+const PAGE = 15;
+
+/** Two feeds woven together, one from each, so neither app hogs the top. */
+function weave(a: readonly SocialPost[], b: readonly SocialPost[]): SocialPost[] {
+  const out: SocialPost[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i]) out.push(a[i]);
+    if (b[i]) out.push(b[i]);
+  }
+  return out;
 }
 
 /**
- * Social is the artist's phone: a couple of widgets, the apps, and the
- * notification shade underneath, everything the apps pinged about. Tapping a
- * notification opens that app on that post or story; tapping an app opens it
- * full screen, grown out of its icon.
+ * Social: what the internet is saying. Your own post box, your apps, and one
+ * feed across them: everything (Feed), your fans' voices (Fans), and what's
+ * trending. Every post opens in the app it was posted on; the apps' DMs sit
+ * behind the paper plane and everything they pinged about behind the bell.
  */
 export default function Social() {
   const router = useRouter();
+  const { compose } = useLocalSearchParams<{ compose?: string }>();
+  const week = useGameStore((s) => s.week);
   const trending = useSocialStore((s) => s.trending);
-  const aiEnhancing = useSocialStore((s) => s.aiEnhancing);
+  const authored = useSocialStore((s) => s.authored);
   const items = useNotificationStore((s) => s.items);
-  const player = usePlayerStore((s) => s.player);
-  const discography = useMusicStore((s) => s.discography);
-
-  const reach = useMemo(
-    () =>
-      player
-        ? SOCIAL_APPS.map((p) => ({ platform: p, followers: playerAccount(player, p, discography).account.followers }))
-        : [],
-    [player, discography]
-  );
-  const totalFollowers = reach.reduce((s, r) => s + r.followers, 0);
+  const chirp = usePlatformFeed('chirper');
+  const gram = usePlatformFeed('flashpic');
+  const [tab, setTab] = useState<Tab>('feed');
+  const [shown, setShown] = useState(PAGE);
+  const [notifs, setNotifs] = useState(false);
 
   const badges = useMemo(() => {
     const out = {} as Record<Platform, number>;
@@ -76,221 +71,126 @@ export default function Social() {
   }, [items]);
   const unread = PLATFORM_ORDER.reduce((s, p) => s + badges[p], 0);
 
-  const open = (platform: Platform, origin: IconOrigin | null, tab?: string) => {
+  const posts = useMemo(() => {
+    const seen = new Set<string>();
+    const mine = authored.slice(0, 3);
+    const out: SocialPost[] = [];
+    for (const p of [...mine, ...weave(chirp.data, gram.data)]) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+    return out;
+  }, [authored, chirp.data, gram.data]);
+  const fans = useMemo(() => posts.filter((p) => FAN_TYPES.has(p.account.accountType) || !!p.fanSegment), [posts]);
+  const top = useMemo(() => [...posts].sort((a, b) => b.likes - a.likes).slice(0, 5), [posts]);
+
+  const openApp = (platform: Platform, origin?: IconOrigin | null, tabName?: string) => {
     const params: Record<string, string> = { platform };
     if (origin) {
       params.x = String(Math.round(origin.x));
       params.y = String(Math.round(origin.y));
     }
-    if (tab) params.tab = tab;
+    if (tabName) params.tab = tabName;
     router.push({ pathname: '/phone-app', params });
   };
 
-  const shown = items.slice(0, 24);
-  const now = Date.now();
+  const list = tab === 'fans' ? fans : posts;
+  const more = () => {
+    setShown((n) => n + PAGE);
+    if (shown + PAGE > list.length) {
+      chirp.loadMore();
+      gram.loadMore();
+    }
+  };
 
   return (
-    <Screen scroll fullBleedTop>
-      <GameHero
-        title={player ? `@${playerHandle(player)}` : 'Your phone'}
-        keepCase
-        art={['phone', 'nightlife', 'city', 'night']}
-        seed="social"
-        subtitle={
-          aiEnhancing
-            ? '✦ the internet is reacting to you…'
-            : unread > 0
-              ? `${unread} new notification${unread === 1 ? '' : 's'}`
-              : 'You’re all caught up.'
-        }
+    <Page
+      title="Social"
+      back={false}
+      inTabs
+      actions={[
+        { icon: 'notifications-outline', label: 'Notifications', badge: unread, onPress: () => setNotifs(true) },
+        { icon: 'paper-plane', label: 'Messages', onPress: () => openApp('flashpic', null, 'messages') },
+      ]}
+    >
+      <Composer openSignal={compose} onPhotos={() => openApp('flashpic')} />
+
+      {/* The phone's home screen, in a strip: the four apps as they really look. */}
+      <Surface tone="well" style={styles.apps}>
+        {PLATFORM_ORDER.map((p) => (
+          <AppIcon key={p} platform={p} size={54} badge={badges[p]} onOpen={(o) => openApp(p, o)} />
+        ))}
+      </Surface>
+
+      <SegmentedControl
+        segments={SEGMENTS}
+        value={tab}
+        onChange={(t) => {
+          setTab(t);
+          setShown(PAGE);
+        }}
+        style={styles.tabs}
       />
 
-      <Grid columns={2} gap={SPACING.sm + 2} style={styles.widgets}>
-        <Card accent={COLORS.accent} style={styles.widget}>
-          <Text variant="label" muted>
-            FOLLOWERS
-          </Text>
-          <Text variant="metric" style={styles.widgetBig}>
-            {shortNumber(totalFollowers)}
-          </Text>
-          <View style={styles.reach}>
-            {reach.map((r) => (
-              <View key={r.platform} style={styles.reachRow}>
-                <AppFace platform={r.platform} size={16} />
-                <Text variant="caption" muted numberOfLines={1} style={styles.flex}>
-                  {platformOf(r.platform).name}
-                </Text>
-                <Text variant="caption" weight="bold">
-                  {shortNumber(r.followers)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-        <Card accent={COLORS.warning} style={styles.widget} onPress={() => open('chirper', null, 'explore')}>
-          <View style={styles.widgetHead}>
-            <Text variant="label" muted>
-              TRENDING
-            </Text>
-            <Ionicons name="flame" size={13} color={COLORS.warning} />
-          </View>
+      {tab === 'trending' ? (
+        <>
           {trending.length === 0 ? (
-            <Text variant="caption" muted style={styles.widgetEmpty}>
-              Nothing yet. Make some noise.
+            <Text variant="body" color={COLORS.textSecondary} style={styles.empty}>
+              Nothing’s trending yet. Make some noise.
             </Text>
           ) : (
-            <View style={styles.trends}>
-              {trending.slice(0, 3).map((t, i) => (
-                <View key={t.hashtag} style={styles.trendRow}>
-                  <Text variant="caption" weight="bold" color={COLORS.warning} style={styles.rank}>
-                    {i + 1}
-                  </Text>
-                  <Text variant="caption" weight="semibold" numberOfLines={1} style={styles.flex}>
-                    {t.hashtag}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            trending.slice(0, 8).map((t, i) => (
+              <ActionRow
+                key={t.hashtag}
+                left={
+                  <View style={styles.rank}>
+                    <Text style={[styles.rankText, i < 3 && styles.rankTop]}>{i + 1}</Text>
+                  </View>
+                }
+                title={t.hashtag.startsWith('#') ? t.hashtag : `#${t.hashtag}`}
+                sub={`${shortNumber(t.volume)} posts${t.momentum === 'rising' ? ' · rising' : t.momentum === 'cooling' ? ' · cooling' : ''}`}
+                right={t.momentum === 'rising' ? <Text style={styles.up}>▲</Text> : t.momentum === 'cooling' ? <Text style={styles.down}>▼</Text> : undefined}
+                onPress={() => openApp('chirper', null, 'explore')}
+              />
+            ))
           )}
-        </Card>
-      </Grid>
-
-      <Animated.View entering={ifAnimated(FadeInDown.delay(80).duration(420).springify().damping(16))}>
-        <Grid columns={4} gap={SPACING.sm} style={styles.apps}>
-          {PLATFORM_ORDER.map((p) => (
-            <AppIcon key={p} platform={p} size={62} badge={badges[p]} onOpen={(o) => open(p, o)} />
+          {top.length > 0 ? <SectionHeader title="Top Posts" /> : null}
+          {top.map((p) => (
+            <PostCard key={p.id} post={p} week={week} onOpen={() => openApp(p.platform)} />
           ))}
-        </Grid>
-      </Animated.View>
+        </>
+      ) : (
+        <>
+          {list.length === 0 ? (
+            <Text variant="body" color={COLORS.textSecondary} style={styles.empty}>
+              {tab === 'fans' ? 'No fan posts yet. Put something out and they’ll find you.' : 'The feed is quiet. Post something.'}
+            </Text>
+          ) : (
+            list.slice(0, shown).map((p) => <PostCard key={p.id} post={p} week={week} onOpen={() => openApp(p.platform)} />)
+          )}
+          {list.length > 0 ? <Button label="Load more" variant="secondary" onPress={more} fullWidth /> : null}
+        </>
+      )}
 
-      <View style={styles.shade}>
-        <View style={styles.shadeHead}>
-          <T size={20} weight="700">
-            Notifications
-          </T>
-          {items.length > 0 ? (
-            <Pressable
-              hitSlop={10}
-              onPress={() => {
-                useNotificationStore.getState().clearAll();
-                useNotificationStore.getState().save();
-                clearShade();
-              }}
-              style={styles.clear}
-            >
-              <T size={13} weight="600" color="#C4C7C5">
-                Clear all
-              </T>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {shown.length === 0 ? (
-          <View style={styles.empty}>
-            <Ionicons name="notifications-off-outline" size={30} color="#8E918F" />
-            <T size={15} weight="600" color="#C4C7C5">
-              No notifications
-            </T>
-            <T size={13} color="#8E918F" center>
-              Likes, comments, follows and news about you land here and on your phone.
-            </T>
-          </View>
-        ) : (
-          shown.map((n) => <ShadeRow key={n.id} n={n} now={now} />)
-        )}
-      </View>
-
-      <View style={styles.tabPad} />
-    </Screen>
-  );
-}
-
-/** One notification, expanded the way Android shows it in the shade. */
-function ShadeRow({ n, now }: { n: PhoneNotification; now: number }) {
-  const app = NOTIFY_APPS[n.app];
-  const photo = photoByKey(n.image?.photoKey);
-  const wide = !!photo && (n.app === 'flashpic' || n.app === 'tunetok' || n.app === 'vibestream');
-  return (
-    <Pressable onPress={() => openNotification(n)} style={({ pressed }) => [styles.row, !n.read && styles.rowUnread, pressed && styles.rowPressed]}>
-      <View style={styles.rowHead}>
-        {n.app === 'game' ? (
-          <LinearGradient colors={GRADIENTS.brand} style={styles.gameFace}>
-            <Ionicons name="sparkles" size={11} color="#FFFFFF" />
-          </LinearGradient>
-        ) : (
-          <AppFace platform={n.app} size={18} />
-        )}
-        <T size={12} weight="500" color="#C4C7C5">
-          {app.name}
-        </T>
-        <T size={12} color="#8E918F">
-          · {ago(n.at, now)}
-        </T>
-        <View style={styles.flex} />
-        {!n.read ? <View style={[styles.dot, { backgroundColor: app.color }]} /> : null}
-      </View>
-      <View style={styles.rowBody}>
-        <View style={styles.flex}>
-          {n.title ? (
-            <T size={15} weight="600" color="#E9E9EA" numberOfLines={2}>
-              {n.title}
-            </T>
-          ) : null}
-          <T size={14} color="#C4C7C5" lh={19} numberOfLines={4} style={styles.bodyText}>
-            {n.body}
-          </T>
-        </View>
-        {n.actor ? <Avatar id={n.actor.id} name={n.actor.name} size={42} /> : null}
-      </View>
-      {wide && photo ? (
-        <Photo photo={photo} style={styles.picture} />
-      ) : n.image?.trackId && n.post ? (
-        <OwnCover trackId={n.image.trackId} title={n.post.media?.description.match(/"([^"]+)"/)?.[1] ?? ''} style={styles.cover} compact />
-      ) : null}
-    </Pressable>
+      <NotificationsSheet visible={notifs} onClose={() => setNotifs(false)} />
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  widgets: { marginBottom: SPACING.xl },
-  widget: { minHeight: 132 },
-  widgetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  widgetBig: { marginTop: 2 },
-  widgetEmpty: { marginTop: SPACING.sm },
-  reach: { marginTop: SPACING.sm, gap: 5 },
-  reachRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  trends: { marginTop: SPACING.sm, gap: 7 },
-  trendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rank: { width: 12, textAlign: 'center' },
-  apps: { marginBottom: SPACING.xl },
-
-  shade: {
-    marginHorizontal: -BLEED,
-    backgroundColor: 'rgba(16,15,22,0.92)',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: 18,
-    paddingBottom: 8,
-    overflow: 'hidden',
+  apps: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: SPACING.base,
+    paddingBottom: SPACING.md,
+    marginTop: SPACING.md,
   },
-  shadeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 10 },
-  clear: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)' },
-  row: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.08)',
-  },
-  rowUnread: { backgroundColor: 'rgba(255,255,255,0.035)' },
-  rowPressed: { backgroundColor: 'rgba(255,255,255,0.07)' },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  rowBody: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
-  bodyText: { marginTop: 2 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  picture: { marginTop: 12, width: '100%', aspectRatio: 2, borderRadius: 14 },
-  cover: { marginTop: 12, width: 96, height: 96, borderRadius: 10 },
-  gameFace: { width: 18, height: 18, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
-  empty: { alignItems: 'center', gap: 8, paddingHorizontal: 40, paddingVertical: 36 },
-  tabPad: { height: SPACING['3xl'] * 1.5 },
+  tabs: { marginTop: SPACING.base, marginBottom: SPACING.base },
+  empty: { paddingVertical: SPACING.lg, textAlign: 'center' },
+  rank: { width: 32, height: 32, borderRadius: 10, backgroundColor: COLORS.surface2, alignItems: 'center', justifyContent: 'center' },
+  rankText: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['700'], fontSize: 14, lineHeight: 18 },
+  rankTop: { color: COLORS.gold },
+  up: { color: COLORS.positive, fontSize: 12 },
+  down: { color: COLORS.negative, fontSize: 12 },
 });

@@ -4,7 +4,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useMusicStore } from '../../store/musicStore';
 import { useProgressionStore } from '../../store/progressionStore';
 import { createTrack, simulateRelease } from './musicEngine';
-import { liveChartReads } from '../charts/chartContext';
+import { chartField, liveChartReads } from '../charts/chartContext';
 import { afterRelease, releaseBoost, stampTrack } from './releaseHooks';
 import { awardReleaseXp } from '../progression/xpEngine';
 import { notifyRelease } from '../notifications/triggers';
@@ -53,6 +53,8 @@ export function releaseQuickTrack(opts: QuickReleaseOpts = {}): ReleaseResult | 
   const promo = plan ? combinePromo(plan) : null;
   if (plan) usePlayerStore.getState().addMoney(-paid);
   const simulated = simulateRelease(player, track, {
+    // A one-tap drop charts against the same field as a proper release.
+    field: chartField(week),
     streamMultiplier: boost.streamsMult * (opts.streamsMult ?? 1) * (promo?.streamsMult ?? 1) * (1 + ((promo?.marketing ?? 0) / 100) * 0.8),
     criticsBonus: boost.criticsBonus + (promo?.critics ?? 0),
     persist: promo ? { marketingSeed: promo.marketing } : undefined,
@@ -70,6 +72,8 @@ export function releaseQuickTrack(opts: QuickReleaseOpts = {}): ReleaseResult | 
   const music = useMusicStore.getState();
   music.addTrack(stamped.track);
   music.setLastRelease(stamped);
+  // Release week's plays count whether or not it charted.
+  music.addStreams(stamped.streamCount);
   if (stamped.chartPosition !== null) {
     music.addChartEntry({
       week,

@@ -1,6 +1,7 @@
 import { formatDate } from '../utils/formatters';
 import { useEffect, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { ZoomIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -21,6 +22,8 @@ import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { Card } from '../components/ui/Card';
 import { RuleLabel } from '../components/ui/RuleLabel';
 import { Text } from '../components/ui/Typography';
+import { ChartBreakdown } from '../components/music/ChartBreakdown';
+import { chartVerdict, movement as readMovement, type MoveKind } from '../systems/charts/chartRead';
 import { Button } from '../components/ui/Button';
 import { Orb3D } from '../components/fx/Orb3D';
 import { ArtistPortrait } from '../components/look/ArtistPortrait';
@@ -28,12 +31,17 @@ import { Avatar as PhoneAvatar } from '../components/phone/Avatar';
 import { formatStreams } from '../utils/statHelpers';
 import { COLORS, GRADIENTS, RADIUS, SPACING, withAlpha } from '../constants/theme';
 
+/** The colour a move is shown in. The words come from `systems/charts/chartRead`. */
+const MOVE_COLOR: Record<MoveKind, string> = {
+  new: COLORS.accent,
+  up: COLORS.positive,
+  down: COLORS.negative,
+  same: COLORS.textMuted,
+};
+
 function movement(row: { pos: number; lastPos: number | null }): { text: string; color: string } {
-  if (row.lastPos === null) return { text: 'NEW', color: COLORS.accent };
-  const d = row.lastPos - row.pos;
-  if (d > 0) return { text: `▲${d}`, color: COLORS.positive };
-  if (d < 0) return { text: `▼${-d}`, color: COLORS.negative };
-  return { text: '=', color: COLORS.textMuted };
+  const move = readMovement(row.pos, row.lastPos);
+  return { text: move.text, color: MOVE_COLOR[move.kind] };
 }
 
 /**
@@ -41,6 +49,7 @@ function movement(row: { pos: number; lastPos: number | null }): { text: string;
  * artist's positions start face down — tap to see where they landed.
  */
 export default function ChartModal() {
+  const router = useRouter();
   const player = usePlayerStore((s) => s.player);
   const week = useGameStore((s) => s.week);
   const chart = useCalendarStore((s) => s.chart);
@@ -51,6 +60,8 @@ export default function ChartModal() {
   const [revealed, setRevealed] = useState(!pendingReveal);
   /** Revealed by the player just now: the positions land one by one. */
   const [justRevealed, setJustRevealed] = useState(false);
+  /** The song whose "why it charted" reading is open, if any. */
+  const [explain, setExplain] = useState<string | null>(null);
   if (!player) return null;
 
   const mine = history
@@ -74,21 +85,13 @@ export default function ChartModal() {
     }
   };
 
-  const verdict = (() => {
-    if (!best) return null;
-    const last = lastPos(best.trackId);
-    if (best.position === 1) return 'NUMBER ONE.';
-    if (best.position <= 10 && (last === null || last > 10)) return 'Top ten.';
-    if (last !== null && last - best.position >= 5) return 'Climbing.';
-    if (last !== null && best.position - last >= 8) return 'Sliding.';
-    return 'Holding.';
-  })();
+  const verdict = best ? chartVerdict(best.position, lastPos(best.trackId)) : null;
 
   return (
     <Screen scroll tint={COLORS.accent}>
       <ScreenHeader
         eyebrow={`THE CHART · ${formatDate(week).toUpperCase()}`}
-        title={pendingReveal && !revealed ? 'Chart day' : 'The Hot 50'}
+        title={pendingReveal && !revealed ? 'Chart day' : 'The Hot 100'}
         subtitle="Your songs against everyone else’s."
         accent={COLORS.accent}
         right={<Orb3D size={52} color={COLORS.accent} icon="stats-chart" />}
@@ -100,31 +103,58 @@ export default function ChartModal() {
           {mine.map((e, i) => {
             const last = lastPos(e.trackId);
             const m = movement({ pos: e.position, lastPos: last });
+            // Why it landed there is recorded with the entry; tapping the song
+            // opens it. Older saves have no reading, so there's nothing to open.
+            const why = e.factors ?? null;
+            const open = why !== null && revealed && explain === e.trackId;
             return (
               <Card key={e.trackId} accent={COLORS.primary}>
-                <View style={styles.row}>
-                  <View style={styles.posBox}>
-                    {revealed ? (
-                      <LandingPosition pos={e.position} from={last ?? 100} delay={i * STAGGER} animate={justRevealed} />
-                    ) : (
-                      <Ionicons name="help" size={30} color={COLORS.textMuted} />
-                    )}
-                  </View>
-                  <View style={styles.flex}>
-                    <Text variant="subheading" numberOfLines={1}>
-                      {e.trackTitle}
-                    </Text>
-                    {revealed ? (
-                      <Text variant="caption" color={m.color} style={styles.small}>
-                        {`${m.text === 'NEW' ? 'New entry' : m.text === '=' ? 'Same spot' : m.text} · ${formatStreams(e.streams)} streams`}
+                <Pressable
+                  onPress={why && revealed ? () => setExplain(open ? null : e.trackId) : undefined}
+                  accessibilityRole={why && revealed ? 'button' : undefined}
+                  accessibilityLabel={why && revealed ? `${e.trackTitle}: why it charted at ${e.position}` : undefined}
+                >
+                  <View style={styles.row}>
+                    <View style={styles.posBox}>
+                      {revealed ? (
+                        <LandingPosition pos={e.position} from={last ?? 100} delay={i * STAGGER} animate={justRevealed} />
+                      ) : (
+                        <Ionicons name="help" size={30} color={COLORS.textMuted} />
+                      )}
+                    </View>
+                    <View style={styles.flex}>
+                      <Text variant="subheading" numberOfLines={1}>
+                        {e.trackTitle}
                       </Text>
-                    ) : (
-                      <Text variant="caption" muted style={styles.small}>
-                        {last !== null ? `Last month: #${last}` : 'First month on the chart'}
-                      </Text>
-                    )}
+                      {revealed ? (
+                        <Text variant="caption" color={m.color} style={styles.small}>
+                          {`${m.text === 'NEW' ? 'New entry' : m.text === '=' ? 'Same spot' : m.text} · ${formatStreams(e.streams)} streams`}
+                        </Text>
+                      ) : (
+                        <Text variant="caption" muted style={styles.small}>
+                          {last !== null ? `Last month: #${last}` : 'First month on the chart'}
+                        </Text>
+                      )}
+                    </View>
+                    {why && revealed ? (
+                      <Ionicons
+                        name={open ? 'chevron-up' : 'help-circle-outline'}
+                        size={20}
+                        color={COLORS.textSecondary}
+                      />
+                    ) : null}
                   </View>
-                </View>
+                </Pressable>
+                {open && why ? (
+                  <View style={styles.why}>
+                    <ChartBreakdown
+                      factors={why}
+                      score={e.score}
+                      position={e.position}
+                      beatenBy={e.beatenBy}
+                    />
+                  </View>
+                ) : null}
               </Card>
             );
           })}
@@ -177,17 +207,28 @@ export default function ChartModal() {
 
       {revealed ? (
         <>
-          <RuleLabel>THE HOT 50</RuleLabel>
+          <RuleLabel>THE TOP TEN</RuleLabel>
           {!chart ? (
             <Text variant="caption" muted center>
               The chart turns over when the week does.
             </Text>
           ) : (
-            <View style={styles.board}>
-              {chart.rows.map((r) => (
-                <BoardRow key={`${r.pos}-${r.title}`} row={r} rivalId={rival?.id ?? null} />
-              ))}
-            </View>
+            <>
+              {/* Chart day is the reveal. The whole hundred lives on Billboard. */}
+              <View style={styles.board}>
+                {chart.rows.slice(0, 10).map((r) => (
+                  <BoardRow key={`${r.pos}-${r.title}`} row={r} rivalId={rival?.id ?? null} />
+                ))}
+              </View>
+              <Button
+                label={`See all ${chart.rows.length} on Billboard`}
+                icon="arrow-forward"
+                variant="secondary"
+                fullWidth
+                onPress={() => router.push('/billboard')}
+                style={styles.share}
+              />
+            </>
           )}
         </>
       ) : null}
@@ -258,6 +299,7 @@ function BoardRow({ row, rivalId }: { row: ChartRow; rivalId: string | null }) {
 const styles = StyleSheet.create({
   share: { marginTop: SPACING.md },
   flex: { flex: 1 },
+  why: { marginTop: SPACING.md },
   small: { marginTop: 4, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.base },
   posBox: { width: 72, alignItems: 'center', justifyContent: 'center' },

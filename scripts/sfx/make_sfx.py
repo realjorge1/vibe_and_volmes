@@ -202,9 +202,84 @@ def award():
     finish(room(x, 0.26, 1.3), 'award', 0.86)
 
 
+# ─── The reaction ladder ──────────────────────────────────────────────────────
+# A result's size should be audible. A nudge ticks, a real move sounds, and a
+# run of good calls climbs: root, third, fifth, octave. Break the run and the
+# next good call is back at the root, so the ladder means something.
+
+def tick():
+    """The smallest acknowledgement: a short, quiet marimba tap."""
+    x = part([N(0, 84, 0.16, 62)], MARIMBA, 0.3)
+    finish(highpass(x, 400), 'tick', 0.34)
+
+
+def _combo(step, pitch, sparkle):
+    """One rung of the streak: a vibes note with a little more light each time."""
+    v = part([N(0, pitch, 0.45, 88 + step * 5)], VIBES, 0.85)
+    c = part([N(0.02, pitch + 12, 0.5, 44 + step * 12)], CELESTA, 0.85)
+    x = mix((v, 1.0), (c, sparkle), seconds=0.85)
+    finish(room(x, 0.1 + step * 0.03), f'combo{step + 1}', 0.6 + step * 0.06)
+
+
+def combos():
+    """Four rungs in C: 72, 76, 79, 84."""
+    for i, pitch in enumerate((72, 76, 79, 84)):
+        _combo(i, pitch, 0.22 + i * 0.16)
+
+
+def coin():
+    """Money in: two bright notes up, quick."""
+    g = part([N(0, 84, 0.2, 86), N(0.1, 91, 0.5, 92)], GLOCK, 0.75)
+    finish(room(g, 0.12), 'coin', 0.66)
+
+
+def drain():
+    """Money out: the same shape, inverted and dulled."""
+    e = part([N(0, 67, 0.22, 76), N(0.1, 60, 0.6, 70)], EPIANO, 0.8)
+    x = lowpass(mix((e, 1.0), (sub_thump(0.8, 58, 0.4), 0.35), seconds=0.8), 1500)
+    finish(room(x, 0.1), 'drain', 0.56)
+
+
+def riser():
+    """Half a second of anticipation before something big lands."""
+    air = noise_swell(0.55, 5200, 0.95)
+    s = part([N(0, 48, 0.5, 48), N(0, 60, 0.5, 42)], STRINGS, 0.6)
+    x = mix((air, 0.1), (s, 0.4), seconds=0.6)
+    finish(x, 'riser', 0.46)
+
+
+def heart():
+    """Someone in your life: warm, close, no sparkle."""
+    h = part([N(0, 60, 0.5, 72), N(0.14, 64, 0.5, 68), N(0.28, 67, 0.9, 76)], HARP, 1.1)
+    finish(room(h, 0.18), 'heart', 0.56)
+
+
+def shatter():
+    """Something broke. Short, dry, over quickly."""
+    n = noise_swell(0.3, 9000, 0.06)
+    x = mix((highpass(n, 2200), 0.5), (sub_thump(0.4, 74, 0.55), 0.5), seconds=0.4)
+    finish(x, 'shatter', 0.6)
+
+
+def unlock():
+    """Something opened up: a short harp run."""
+    h = part([N(0, 67, 0.2, 70), N(0.07, 72, 0.2, 76), N(0.14, 76, 0.2, 82), N(0.21, 79, 0.7, 90)], HARP, 1.0)
+    c = part([N(0.21, 91, 0.6, 56)], CELESTA, 1.0)
+    finish(room(mix((h, 1.0), (c, 0.4), seconds=1.0), 0.16), 'unlock', 0.64)
+
+
+ALL = (
+    neutral, good, great, bad, advance, locked, level, release, chart, award,
+    tick, combos, coin, drain, riser, heart, shatter, unlock,
+)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for make in (neutral, good, great, bad, advance, locked, level, release, chart, award):
-        make()
+    # With names on the command line, render only those (so a new sound can be
+    # tried without touching the ones already judged on a phone).
+    wanted = set(sys.argv[1:])
+    for make in ALL:
+        if not wanted or make.__name__ in wanted:
+            make()
     total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024
     print(f'total {total} KB in {OUT}')

@@ -10,22 +10,24 @@ import {
 import { COLORS, withAlpha } from '../../constants/theme';
 
 interface Props {
-  /** The screen's color: one soft pool of it at the top. Changes cross-fade. */
+  /** A screen's own color: a faint extra pool of it in the top corner. Changes cross-fade. */
   tint?: string;
   /** Kept for callers from the old stage; the backdrop is calm everywhere now. */
   calm?: boolean;
 }
 
-/** How strongly the screen's color tints the top of the canvas: a hint, not a light show. */
-const TINT_ALPHA = 0.13;
+/** How strongly a screen's color tints its corner: a hint, not a light show. */
+const TINT_ALPHA = 0.08;
 const TRANSPARENT = 'rgba(0,0,0,0)';
-/** The navy the canvas lifts to at the very top. */
-const TOP = '#101A32';
+/** The violet the canvas lifts to at the very top. */
+const TOP = '#1B1538';
+/** The soft violet light over the top of every screen. */
+const GLOW = 'rgba(124,77,255,0.16)';
 
 /**
- * The backdrop behind every screen, like a console home: a deep navy that's
- * lit softly from the top, with one faint pool of the screen's color in the
- * corner. Still, quiet, and never competing with what's on it.
+ * The backdrop behind every screen: deep indigo, lit from the top by a soft
+ * violet light, with an optional faint pool of the screen's own color in the
+ * corner. Still, and never competing with what's on it.
  */
 export function AmbientBackground({ tint = COLORS.primary }: Props) {
   const { width: w, height: h } = useWindowDimensions();
@@ -52,14 +54,13 @@ export function AmbientBackground({ tint = COLORS.primary }: Props) {
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Canvas style={StyleSheet.absoluteFill}>
         <Rect x={0} y={0} width={w} height={h}>
-          <LinearGradient
-            start={vec(0, 0)}
-            end={vec(0, h * 0.7)}
-            colors={[TOP, COLORS.bg]}
-          />
+          <LinearGradient start={vec(0, 0)} end={vec(0, h * 0.75)} colors={[TOP, COLORS.bg]} />
         </Rect>
-        <Rect x={0} y={0} width={w} height={h * 0.6}>
-          <RadialGradient c={vec(w * 0.88, 0)} r={w * 1.05} colors={tintColors} />
+        <Rect x={0} y={0} width={w} height={h * 0.55}>
+          <RadialGradient c={vec(w * 0.5, -h * 0.04)} r={w * 0.95} colors={[GLOW, TRANSPARENT]} />
+        </Rect>
+        <Rect x={0} y={0} width={w} height={h * 0.5}>
+          <RadialGradient c={vec(w * 0.92, 0)} r={w * 0.9} colors={tintColors} />
         </Rect>
       </Canvas>
     </View>

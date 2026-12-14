@@ -87,7 +87,7 @@ export function WeekZoom() {
       <RuleLabel color={COLORS.accent}>ON THE CHART</RuleLabel>
       {mine.length === 0 ? (
         <Text variant="caption" muted center style={styles.gap}>
-          None of your songs are on the Hot 50 this week.
+          None of your songs are on the Hot 100 this week.
         </Text>
       ) : (
         <ListGroup>
@@ -116,7 +116,7 @@ export function WeekZoom() {
           })}
         </ListGroup>
       )}
-      <Button label="Open the Hot 50" icon="stats-chart" variant="secondary" fullWidth onPress={() => router.push('/chart-modal')} />
+      <Button label="Open the Hot 100" icon="stats-chart" variant="secondary" fullWidth onPress={() => router.push('/billboard')} />
 
       <RuleLabel color={next.color}>COMING UP</RuleLabel>
       <View style={styles.next}>

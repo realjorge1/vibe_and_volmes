@@ -14,13 +14,19 @@ export interface PendingEnding {
 export const SIM_EVENT_ID = 'phase3-sim';
 /** eventId prefix for story lines from player actions outside the slate. */
 export const STORY_PREFIX = 'story:';
+/** eventId prefix for the month's small unasked-for things. */
+export const FLASH_PREFIX = 'flash:';
 
 /**
  * True for Deck lines that are not the resolution of a slated event. The
  * Deck pairs the other entries with `activeEvents` by position.
  */
 export function isNoteEntry(entry: EventHistoryEntry): boolean {
-  return entry.eventId === SIM_EVENT_ID || entry.eventId.startsWith(STORY_PREFIX);
+  return (
+    entry.eventId === SIM_EVENT_ID ||
+    entry.eventId.startsWith(STORY_PREFIX) ||
+    entry.eventId.startsWith(FLASH_PREFIX)
+  );
 }
 
 interface GameStoreState {
@@ -30,9 +36,17 @@ interface GameStoreState {
   activeEvents: GameEvent[];       // events pending player decision this week
   eventHistory: string[];          // IDs of events that have fired
   eventCooldowns: Record<string, number>; // eventId → week it last fired
+  /**
+   * eventId → which of its tellings this career has already been shown.
+   * `systems/events/personalize` prefers one it hasn't used yet, so an event
+   * that comes back works through all its variants before any text repeats.
+   */
+  toldTellings: Record<string, number[]>;
   historyLog: EventHistoryEntry[]; // full readable history (last 100)
   pendingEventIndex: number;       // which active event the player is deciding on
   lastWeekSummary: EventHistoryEntry[];
+  /** flash event id -> the month it last happened, so it doesn't come round again too soon. */
+  flashHistory: Record<string, number>;
   /** Set when the career has ended; the end screen takes over. */
   ending: PendingEnding | null;
 }
@@ -54,6 +68,13 @@ interface GameStoreActions {
    * system, for filtering history later.
    */
   addStoryLine: (text: string, category: EventCategory, source: string) => void;
+  /**
+   * One of the month's small unasked-for things: it has already happened, so
+   * it arrives with what it did attached and waits in the recap to be read.
+   */
+  addLifeMoment: (moment: { text: string; effects: string[]; tone: 'good' | 'bad' | 'odd'; kind: string; id: string }) => void;
+  /** Remember which flash events fired, so they stay away for a while. */
+  rememberFlashes: (ids: string[], week: number) => void;
   setEnding: (ending: PendingEnding | null) => void;
   saveGameState: () => void;
   loadGameState: () => void;
@@ -69,9 +90,11 @@ const DEFAULT_STATE: GameStoreState = {
   activeEvents: [],
   eventHistory: [],
   eventCooldowns: {},
+  toldTellings: {},
   historyLog: [],
   pendingEventIndex: 0,
   lastWeekSummary: [],
+  flashHistory: {},
   ending: null,
 };
 
@@ -107,7 +130,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   setActiveEvents(events) {
-    set({ activeEvents: events, pendingEventIndex: 0 });
+    // Remember how each of these was told, so the next time one comes round
+    // it can be told a different way (see `toldTellings`).
+    const told = { ...get().toldTellings };
+    for (const e of events) {
+      if (e.telling === undefined) continue;
+      const seen = told[e.id] ?? [];
+      if (!seen.includes(e.telling)) told[e.id] = [...seen, e.telling];
+    }
+    set({ activeEvents: events, pendingEventIndex: 0, toldTellings: told });
   },
 
   resolveCurrentEvent(choiceId, entry) {
@@ -175,6 +206,31 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
+  addLifeMoment(moment) {
+    const { week, lastWeekSummary, historyLog } = get();
+    const entry: EventHistoryEntry = {
+      eventId: `${FLASH_PREFIX}${moment.id}`,
+      choiceId: 'flash',
+      week,
+      flavorText: moment.text,
+      category: 'personal',
+      effects: moment.effects,
+      tone: moment.tone,
+      kind: moment.kind,
+    };
+    set({
+      lastWeekSummary: [...lastWeekSummary, entry],
+      historyLog: [entry, ...historyLog].slice(0, 100),
+    });
+  },
+
+  rememberFlashes(ids, week) {
+    if (ids.length === 0) return;
+    const next = { ...get().flashHistory };
+    for (const id of ids) next[id] = week;
+    set({ flashHistory: next });
+  },
+
   setEnding(ending) {
     set({ ending });
   },
@@ -187,6 +243,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       playerTags: s.playerTags,
       eventHistory: s.eventHistory,
       eventCooldowns: s.eventCooldowns,
+      toldTellings: s.toldTellings,
       historyLog: s.historyLog,
       // The week in progress, so a relaunch resumes mid-week instead of
       // dropping the pending decisions and this week's Deck lines. Events
@@ -194,6 +251,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       activeEvents: s.activeEvents,
       pendingEventIndex: s.pendingEventIndex,
       lastWeekSummary: s.lastWeekSummary,
+      flashHistory: s.flashHistory,
       ending: s.ending,
     });
   },
@@ -208,10 +266,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
         playerTags: saved.playerTags ?? [],
         eventHistory: saved.eventHistory ?? [],
         eventCooldowns: saved.eventCooldowns ?? {},
+        toldTellings: saved.toldTellings ?? {},
         historyLog: saved.historyLog ?? [],
         activeEvents,
         pendingEventIndex: Math.min(saved.pendingEventIndex ?? 0, activeEvents.length),
         lastWeekSummary: saved.lastWeekSummary ?? [],
+        flashHistory: saved.flashHistory ?? {},
         ending: saved.ending ?? null,
       });
     }

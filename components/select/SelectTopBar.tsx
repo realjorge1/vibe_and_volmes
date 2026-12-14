@@ -51,9 +51,9 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     color: '#FFFFFF',
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 26,
-    lineHeight: 31,
-    letterSpacing: 0.6,
+    fontFamily: FONTS.families.body['700'],
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.4,
   },
 });

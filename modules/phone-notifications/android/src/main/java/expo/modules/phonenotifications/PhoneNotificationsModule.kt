@@ -95,6 +95,17 @@ class PhoneNotificationsModule : Module() {
       }
     }
 
+    // An app that dropped a channel (a renamed app) leaves a dead entry in the
+    // system settings otherwise. Named explicitly, never guessed.
+    Function("deleteChannels") { ids: List<String> ->
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        for (id in ids) {
+          nm.deleteNotificationChannel(id)
+        }
+      }
+    }
+
     // Runs on the module's background queue: decoding photos is off the UI thread.
     AsyncFunction("post") { spec: NotificationSpec ->
       post(spec)
@@ -170,7 +181,7 @@ class PhoneNotificationsModule : Module() {
     "chirp" -> R.drawable.vv_notif_chirp
     "vibegram" -> R.drawable.vv_notif_vibegram
     "toktalk" -> R.drawable.vv_notif_toktalk
-    "pulsenews" -> R.drawable.vv_notif_pulsenews
+    "vibeify" -> R.drawable.vv_notif_vibeify
     else -> R.drawable.vv_notif_career
   }
 

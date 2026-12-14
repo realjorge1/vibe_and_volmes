@@ -1,5 +1,6 @@
 import type { DmThread } from '../../types/drama';
 import { useDramaStore } from '../../store/dramaStore';
+import { isEnabled } from '../../constants/featureFlags';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useMusicStore } from '../../store/musicStore';
@@ -26,6 +27,9 @@ import { notifyDm } from '../notifications/triggers';
  * Deck lines for the week summary.
  */
 export function runDramaWeek(week: number): string[] {
+  // Beef, discourse, scandals, romance and the obsessed-fan DMs: one
+  // switch takes the whole layer out of a build.
+  if (!isEnabled('dramaLayer')) return [];
   const player = usePlayerStore.getState().player;
   if (!player) return [];
   const drama = useDramaStore.getState();

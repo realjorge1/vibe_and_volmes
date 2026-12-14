@@ -27,6 +27,7 @@ function facts(over: Partial<DisclosureFacts> = {}): DisclosureFacts {
     ventures: 0,
     canStartLabel: false,
     canStartVenture: false,
+    mogulEnabled: true,
     ...over,
   };
 }
@@ -87,5 +88,23 @@ test('the first five weeks: every screen has at most one hint, and the Deck walk
   }
   for (const id of ['deck-decide', 'deck-advance', 'studio-first', 'life-first', 'empire-first']) {
     assert.ok(seen.includes(id), `${id} shows in the first five weeks`);
+  }
+});
+
+test('with mogulEmpire off, the late game is never revealed', () => {
+  // The flag arrives as a FACT rather than a config read, so this module
+  // stays pure. Every route into the Mogul section goes through its reveal,
+  // so this one false takes the whole late game out of a build.
+  for (const over of [
+    { ownsLabel: true },
+    { ventures: 2 },
+    { canStartLabel: true },
+    { canStartVenture: true },
+  ] as Partial<DisclosureFacts>[]) {
+    assert.ok(revealsDue(facts({ ...over, mogulEnabled: true })).includes('mogul'));
+    assert.ok(
+      !revealsDue(facts({ ...over, mogulEnabled: false })).includes('mogul'),
+      JSON.stringify(over)
+    );
   }
 });

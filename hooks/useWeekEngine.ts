@@ -3,9 +3,9 @@ import type { EventChoice, GameEvent, SocialReactionType } from '../types/events
 import { useGameStore } from '../store/gameStore';
 import { applyConsequence } from '../systems/events/consequenceApplicator';
 import { getAvailableChoices, hiddenByTrait } from '../systems/events/eventEngine';
-import { effectsBetween, effectTone, statSnapshot, type EffectTone } from '../systems/events/effects';
+import { effectsBetween, effectTier, effectTone, statSnapshot, type EffectTone } from '../systems/events/effects';
 import { advanceGate, reconcileEnergy } from '../systems/live/energySystem';
-import { playSfx, sfxForTone } from '../audio/sfx/sfx';
+import { playReaction, playSfx } from '../audio/sfx/sfx';
 import { usePlayerStore } from '../store/playerStore';
 import { runWeekTransition } from '../systems/weekEngine';
 import { saveProgress } from '../systems/persistence';
@@ -20,6 +20,8 @@ export interface ChoiceOutcome {
   /** What it did, in numbers ("+1.2K fans"). */
   effects: string[];
   tone: EffectTone;
+  /** The choice planted something that might come back later. */
+  planted: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export function useWeekEngine() {
     const after = statSnapshot();
     const tone = effectTone(before, after);
     const effects = effectsBetween(before, after);
-    playSfx(sfxForTone(tone));
+    playReaction(tone, effectTier(before, after));
     reactions.current.push(result.socialReaction);
     eventIds.current.push(event.id);
 
@@ -87,12 +89,12 @@ export function useWeekEngine() {
       effects,
     });
     // The past came back and this was its payoff: the seed is spent.
-    if (event.seedId) consumeSeed(event.seedId);
+    if (event.seedId) consumeSeed(event.seedId, game.week, event.title);
     // A choice can fulfil a want (or make a fear come true) on the spot.
     checkIdentityNow();
     // Persist the decision now, so a relaunch mid-week resumes here.
     saveProgress();
-    return { event, choiceText: choice.text, flavorText: result.flavorText, effects, tone };
+    return { event, choiceText: choice.text, flavorText: result.flavorText, effects, tone, planted: !!choice.consequences.plantSeed };
   }, []);
 
   /** Roll the world to next week using everything that just happened. */

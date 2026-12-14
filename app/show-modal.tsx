@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MixSettings } from '../types/audio';
 import type { MomentSpec } from '../types/drama';
-import type { Cue, CueGrade, ShowSong, ShowVenue, StageMoment } from '../types/show';
+import type { CueGrade, ShowSong, ShowVenue, StageMoment } from '../types/show';
 import { usePlayerStore } from '../store/playerStore';
 import { useCareerStore } from '../store/careerStore';
 import { getBeat } from '../data/beats/beatCatalog';
@@ -19,6 +18,7 @@ import {
   beatInBar,
   CUE_POINTS,
   cuesForSong,
+  DROP_BAR,
   finalScore,
   gradeOffset,
   judgeSetlist,
@@ -32,44 +32,43 @@ import {
   starsFor,
 } from '../systems/show/showEngine';
 import { traitEffects } from '../systems/identity/traits';
-import { Screen } from '../components/ui/Screen';
-import { ScreenHeader } from '../components/ui/ScreenHeader';
-import { Card } from '../components/ui/Card';
-import { RuleLabel } from '../components/ui/RuleLabel';
+import { Page } from '../components/kit/Page';
+import { Surface, SurfaceButton } from '../components/kit/Surface';
+import { SectionHeader } from '../components/kit/SectionHeader';
+import { ProgressBar } from '../components/kit/Bits';
+import { Icon } from '../components/kit/Icon';
 import { Text } from '../components/ui/Typography';
 import { Button } from '../components/ui/Button';
-import { StatBar } from '../components/ui/StatBar';
-import { Grid } from '../components/ui/Grid';
-import { PressableScale } from '../components/ui/PressableScale';
-import { Orb3D } from '../components/fx/Orb3D';
-import { COLORS, GRADIENTS, RADIUS, SPACING, withAlpha } from '../constants/theme';
+import { StageScene } from '../components/stage/StageScene';
+import { BeatCounter, CrowdMeter, CueCall, CuePad, crowdMood } from '../components/stage/StageHud';
+import { COLORS, FONTS, GAME, RADIUS, SPACING, withAlpha } from '../constants/theme';
 
 type Phase = 'setlist' | 'ready' | 'playing' | 'moment' | 'between' | 'results';
-
-const GRADE_COLOR: Record<CueGrade, string> = {
-  perfect: COLORS.gold,
-  great: COLORS.positive,
-  ok: COLORS.accent,
-  miss: COLORS.negative,
-};
 
 const ENERGY_LABEL = { high: 'HIGH', mid: 'MID', low: 'SLOW' } as const;
 
 /** How each effect pad bends the live mix for two beats. */
-const FX_MIX: Record<Exclude<Cue['kind'], 'drop'>, Partial<MixSettings>> = {
+const FX_MIX: Record<'filter' | 'echo' | 'drive', Partial<MixSettings>> = {
   filter: { filter: 0.12 },
   echo: { echo: 0.9 },
   drive: { drive: 0.85 },
 };
 
 /**
- * A live show. Build the set (order matters), then play it: each song is the
- * real beat, eight bars, with a beat counter that lights on the downbeat.
- * Hit the drop on the one; hit the effect cue on time (it really sweeps the
- * filter, throws the echo, slams the drive). Between songs, the stage throws
- * something at you. The night scores out of 100.
+ * A LIVE SHOW.
+ *
+ * Build the set (order matters), then play it. Each song is the real beat,
+ * eight bars, with a counter that lights on the downbeat. Hit the drop on
+ * the one; hit the effect cue on time and it really sweeps the filter,
+ * throws the echo, slams the drive. Between songs the stage throws something
+ * at you. The night scores out of 100.
+ *
+ * The night is played inside the room rather than on a form: from the moment
+ * you take the stage every phase is drawn over a photograph of the venue,
+ * lit by how hot the crowd is (components/stage). The maths underneath is
+ * unchanged and still lives in systems/show.
  */
-export default function ShowModal() {
+function ShowModalScreen() {
   const { key } = useLocalSearchParams<{ key?: string }>();
   const router = useRouter();
   const player = usePlayerStore((s) => s.player);
@@ -77,13 +76,14 @@ export default function ShowModal() {
   if (!player) return null;
   if (!venue) {
     return (
-      <Screen scroll tint={COLORS.accent}>
-        <ScreenHeader eyebrow="LIVE" title="No show tonight" accent={COLORS.accent} right={<Orb3D size={52} color={COLORS.accent} icon="mic" />} />
-        <Text variant="body" muted center>
-          Book a club gig from the Studio, play your tour stops, or get on a festival poster.
-        </Text>
-        <Button label="Back" variant="ghost" onPress={() => router.back()} style={styles.gap} />
-      </Screen>
+      <Page title="Tonight" back={() => router.back()}>
+        <Surface tone="flat" radius={RADIUS.lg} style={styles.emptyCard}>
+          <Text style={styles.emptyTitle}>No show tonight.</Text>
+          <Text style={styles.emptyBody}>
+            Book a club gig from the Studio, play your tour stops, or get on a festival poster.
+          </Text>
+        </Surface>
+      </Page>
     );
   }
   return <ShowRunner venue={venue} onClose={() => router.back()} />;
@@ -105,6 +105,8 @@ function ShowRunner({ venue, onClose }: { venue: ShowVenue; onClose: () => void 
   const [momentEnergy, setMomentEnergy] = useState(0);
   const [bigMoment, setBigMoment] = useState<MomentSpec | null>(null);
   const [score, setScore] = useState<number | null>(null);
+  /** How the crowd moved on the last song, for the meter's delta. */
+  const [lastSwing, setLastSwing] = useState(0);
 
   const want = Math.min(venue.setLength, pool.length);
   const verdict = judgeSetlist(set);
@@ -129,6 +131,7 @@ function ShowRunner({ venue, onClose }: { venue: ShowVenue; onClose: () => void 
   const finishSong = (songPoints: number, songGrades: CueGrade[]) => {
     const song = set[index];
     const next = nextCrowdEnergy(energy, song, songPoints, 0);
+    setLastSwing(next - energy);
     setEnergy(next);
     setEnergies((e) => [...e, next]);
     setCuePoints((p) => p + songPoints);
@@ -185,82 +188,108 @@ function ShowRunner({ venue, onClose }: { venue: ShowVenue; onClose: () => void 
     setPhase('ready');
   };
 
+  const kindLabel = venue.kind === 'festival' ? 'Festival' : venue.kind === 'tour' ? 'Tour stop' : 'Club gig';
+
   // ─── Setlist ───
   if (phase === 'setlist') {
     return (
-      <Screen scroll tint={COLORS.accent}>
-        <ScreenHeader
-          eyebrow={`${venue.kind === 'festival' ? 'FESTIVAL' : venue.kind === 'tour' ? 'TOUR STOP' : 'CLUB GIG'} · ${venue.crowd.toLocaleString('en-US')} PEOPLE`}
-          title={venue.name}
-          subtitle={`${venue.city}. Pick ${want} song${want === 1 ? '' : 's'}, in order. Open loud, save the hit for last.`}
-          accent={COLORS.accent}
-          right={<Orb3D size={52} color={COLORS.accent} icon="mic" />}
-        />
+      <Page
+        title={venue.name}
+        back={onClose}
+        footer={
+          <View style={styles.footer}>
+            <Button
+              label={set.length < want ? `Pick ${want - set.length} more` : 'Take the stage'}
+              icon="mic"
+              variant="brand"
+              size="lg"
+              fullWidth
+              disabled={set.length < want || want === 0}
+              onPress={() => {
+                setEnergy(Math.round(40 + set.reduce((a, s) => a + s.heat, 0) / set.length / 5));
+                setPhase('ready');
+              }}
+            />
+            <Button label="Skip it — let the night happen" variant="ghost" fullWidth onPress={skip} disabled={want === 0} />
+          </View>
+        }
+      >
+        <Surface tone="raised" tint={COLORS.secondary} radius={RADIUS.lg} style={styles.billing}>
+          <Text style={styles.billingKind}>
+            {`${kindLabel.toUpperCase()} · ${venue.crowd.toLocaleString('en-US')} PEOPLE`}
+          </Text>
+          <Text style={styles.billingName}>{venue.name}</Text>
+          <Text style={styles.billingCity}>{venue.city}</Text>
+          <Text style={styles.billingHow}>
+            {`Pick ${want} song${want === 1 ? '' : 's'}, in the order you'll play them. Open loud. Save the hit for last.`}
+          </Text>
+        </Surface>
+
         {set.length > 0 ? (
-          <View style={styles.setRow}>
+          <>
+            <SectionHeader title="Tonight's set" meta={`${set.length} / ${want}`} />
             {set.map((s, i) => (
-              <PressableScale key={s.trackId} onPress={() => toggleSong(s)} style={styles.setChip}>
-                <Text variant="label" color={COLORS.accent}>{`${i + 1}`}</Text>
-                <Text variant="caption" weight="semibold" numberOfLines={1} style={styles.flex}>
+              <SurfaceButton
+                key={s.trackId}
+                tone="flat"
+                tint={COLORS.secondary}
+                radius={RADIUS.md}
+                onPress={() => toggleSong(s)}
+                accessibilityLabel={`Remove ${s.title} from the set`}
+                style={styles.setRow}
+              >
+                <View style={styles.slotOn}>
+                  <Text style={styles.slotOnText}>{i + 1}</Text>
+                </View>
+                <Text numberOfLines={1} style={styles.setTitle}>
                   {s.title}
                 </Text>
-                <Ionicons name="close" size={12} color={COLORS.textMuted} />
-              </PressableScale>
+                <Icon name="close" size={16} color={COLORS.textMuted} />
+              </SurfaceButton>
             ))}
-          </View>
-        ) : null}
-        {verdict.notes.length > 0 && set.length > 0 ? (
-          <Text variant="caption" color={COLORS.textSecondary} center style={styles.small}>
-            {verdict.notes.join(' ')}
-          </Text>
+            {verdict.notes.length > 0 ? (
+              <Text style={styles.verdict}>{verdict.notes.join(' ')}</Text>
+            ) : null}
+          </>
         ) : null}
 
-        <RuleLabel color={COLORS.accent}>YOUR SONGS</RuleLabel>
+        <SectionHeader title="Your songs" meta={`${pool.length} to choose from`} />
         {pool.map((s) => {
           const at = set.findIndex((x) => x.trackId === s.trackId);
           return (
-            <PressableScale
+            <SurfaceButton
               key={s.trackId}
+              tone={at >= 0 ? 'raised' : 'flat'}
+              focus={at >= 0 ? GAME.focus : undefined}
+              radius={RADIUS.md}
               onPress={() => toggleSong(s)}
-              style={[styles.songRow, at >= 0 && { borderColor: withAlpha(COLORS.accent, 0.6), backgroundColor: withAlpha(COLORS.accent, 0.1) }]}
+              accessibilityLabel={at >= 0 ? `${s.title}, number ${at + 1} in the set` : `Add ${s.title} to the set`}
+              style={styles.songRow}
             >
-              <View style={[styles.slot, at >= 0 && { backgroundColor: COLORS.accent }]}>
-                <Text variant="label" color={at >= 0 ? COLORS.bg : COLORS.textMuted}>
-                  {at >= 0 ? `${at + 1}` : '+'}
-                </Text>
+              <View style={[styles.slot, at >= 0 && styles.slotOn]}>
+                <Text style={[styles.slotText, at >= 0 && styles.slotOnText]}>{at >= 0 ? `${at + 1}` : '+'}</Text>
               </View>
-              <View style={styles.flex}>
-                <Text variant="body" weight="semibold" numberOfLines={1}>
+              <View style={styles.songBody}>
+                <Text numberOfLines={1} style={styles.songTitle}>
                   {s.title}
                 </Text>
-                <View style={styles.heatTrack}>
-                  <View style={[styles.heatFill, { width: `${s.heat}%` }]} />
+                <View style={styles.heatRow}>
+                  <ProgressBar value={s.heat / 100} height={5} style={styles.heat} />
+                  <Text style={styles.heatText}>{`${s.heat}% known`}</Text>
                 </View>
               </View>
-              <Text variant="label" color={s.energy === 'high' ? COLORS.secondary : s.energy === 'low' ? COLORS.accent : COLORS.textSecondary}>
-                {`${ENERGY_LABEL[s.energy]} · ${s.bpm}`}
+              <Text
+                style={[
+                  styles.energyTag,
+                  { color: s.energy === 'high' ? COLORS.secondary : s.energy === 'low' ? COLORS.accent : COLORS.textSecondary },
+                ]}
+              >
+                {`${ENERGY_LABEL[s.energy]}\n${s.bpm}`}
               </Text>
-            </PressableScale>
+            </SurfaceButton>
           );
         })}
-
-        <View style={styles.footer}>
-          <Button
-            label={set.length < want ? `Pick ${want - set.length} more` : 'Take the stage'}
-            icon="mic"
-            variant="brand"
-            size="lg"
-            fullWidth
-            disabled={set.length < want || want === 0}
-            onPress={() => {
-              setEnergy(Math.round(40 + set.reduce((a, s) => a + s.heat, 0) / set.length / 5));
-              setPhase('ready');
-            }}
-          />
-          <Button label="Skip it — let the night happen" variant="ghost" fullWidth onPress={skip} disabled={want === 0} />
-          <Button label="Not now" variant="ghost" fullWidth onPress={onClose} />
-        </View>
-      </Screen>
+      </Page>
     );
   }
 
@@ -268,74 +297,116 @@ function ShowRunner({ venue, onClose }: { venue: ShowVenue; onClose: () => void 
   if (phase === 'results') {
     const s = score ?? 0;
     const stars = starsFor(s);
+    const perfect = grades.filter((g) => g === 'perfect').length;
     return (
-      <Screen scroll tint={COLORS.gold}>
-        <ScreenHeader eyebrow={`LIVE AT ${venue.name.toUpperCase()}`} title={`${s}/100`} accent={COLORS.gold} right={<Orb3D size={52} color={COLORS.gold} icon="star" />} />
-        <Text variant="display" center color={COLORS.gold} style={styles.stars}>
-          {'★'.repeat(stars) + '☆'.repeat(5 - stars)}
-        </Text>
-        <Card accent={COLORS.gold}>
-          <Text variant="body">{reviewFor(s)}</Text>
-        </Card>
+      <Page
+        title={venue.name}
+        back={onClose}
+        footer={<Button label="Back home" variant="gold" size="lg" fullWidth onPress={onClose} />}
+      >
+        <Surface tone="raised" tint={COLORS.gold} radius={RADIUS.lg} style={styles.resultHero}>
+          <Text style={styles.resultEyebrow}>{`LIVE AT ${venue.name.toUpperCase()}`}</Text>
+          <Text style={styles.resultScore}>{`${s}`}</Text>
+          <Text style={styles.resultOutOf}>out of 100</Text>
+          <Text style={styles.stars}>{'★'.repeat(stars) + '☆'.repeat(5 - stars)}</Text>
+        </Surface>
+
+        <Surface tone="flat" radius={RADIUS.lg} style={styles.review}>
+          <Text style={styles.reviewText}>{reviewFor(s)}</Text>
+        </Surface>
+
         {grades.length > 0 ? (
-          <Text variant="caption" muted center style={styles.small}>
-            {`Cues: ${grades.filter((g) => g === 'perfect').length} perfect · ${grades.filter((g) => g === 'great').length} great · ${grades.filter((g) => g === 'miss').length} missed`}
-          </Text>
+          <View style={styles.cueTally}>
+            <Tally label="Perfect" value={perfect} color={COLORS.gold} />
+            <Tally label="Great" value={grades.filter((g) => g === 'great').length} color={COLORS.positive} />
+            <Tally label="OK" value={grades.filter((g) => g === 'ok').length} color={COLORS.accent} />
+            <Tally label="Missed" value={grades.filter((g) => g === 'miss').length} color={COLORS.negative} />
+          </View>
         ) : null}
-        {[...verdict.notes, ...highlights].slice(0, 5).map((h) => (
-          <Text key={h} variant="caption" color={COLORS.textSecondary} style={styles.small}>
-            {`· ${h}`}
-          </Text>
-        ))}
-        <Button label="Back to the Deck" variant="gold" size="lg" fullWidth onPress={onClose} style={styles.gap} />
-      </Screen>
+
+        {[...verdict.notes, ...highlights].length > 0 ? (
+          <>
+            <SectionHeader title="The night" />
+            {[...verdict.notes, ...highlights].slice(0, 6).map((h) => (
+              <View key={h} style={styles.noteRow}>
+                <Icon name="ellipse" size={5} color={COLORS.primaryLight} style={styles.bullet} />
+                <Text style={styles.noteText}>{h}</Text>
+              </View>
+            ))}
+          </>
+        ) : null}
+      </Page>
     );
   }
 
-  // ─── Stage moment ───
+  // ─── Stage moment: a choice, in the room, mid-set ───
   if (phase === 'moment' && moment) {
     return (
-      <Screen scroll tint={COLORS.secondary}>
-        <ScreenHeader eyebrow="ON STAGE" title="Something happens" accent={COLORS.secondary} right={<Orb3D size={52} color={COLORS.secondary} icon="flash" />} />
-        <Card accent={COLORS.secondary}>
-          <Text variant="body">{moment.prompt}</Text>
-        </Card>
-        {momentLine ? (
-          <>
-            <Card accent={momentEnergy >= 0 ? COLORS.positive : COLORS.negative}>
-              <Text variant="body">{momentLine}</Text>
-              <Text variant="label" color={momentEnergy >= 0 ? COLORS.positive : COLORS.negative} style={styles.small}>
-                {`CROWD ${momentEnergy >= 0 ? '+' : '−'}${Math.abs(momentEnergy)}`}
-              </Text>
-            </Card>
-            <Button label="Back to the music" icon="musical-notes" variant="brand" fullWidth onPress={() => setPhase('between')} />
-          </>
-        ) : (
-          moment.options.map((o) => (
-            <Button key={o.id} label={o.label} variant="secondary" fullWidth style={styles.gap} onPress={() => chooseMoment(o.id)} />
-          ))
-        )}
-      </Screen>
+      <StageSceneFrame venue={venue} energy={energy} onBail={onClose}>
+        <View style={styles.momentBody}>
+          <Text style={styles.momentEyebrow}>MID-SET</Text>
+          <Text style={styles.momentPrompt}>{moment.prompt}</Text>
+        </View>
+        <View style={styles.momentChoices}>
+          {momentLine ? (
+            <>
+              <Surface tone="deep" radius={RADIUS.lg} style={styles.momentResult}>
+                <Text style={styles.momentResultText}>{momentLine}</Text>
+                <Text
+                  style={[
+                    styles.momentSwing,
+                    { color: momentEnergy >= 0 ? COLORS.positive : COLORS.negative },
+                  ]}
+                >
+                  {`CROWD ${momentEnergy >= 0 ? '+' : '−'}${Math.abs(momentEnergy)}`}
+                </Text>
+              </Surface>
+              <Button label="Back to the music" icon="musical-notes" variant="brand" size="lg" fullWidth onPress={() => setPhase('between')} />
+            </>
+          ) : (
+            moment.options.map((o) => (
+              <Pressable
+                key={o.id}
+                onPress={() => chooseMoment(o.id)}
+                accessibilityRole="button"
+                accessibilityLabel={o.label}
+                style={({ pressed }) => [styles.choice, pressed && styles.choicePressed]}
+              >
+                <Text style={styles.choiceText}>{o.label}</Text>
+              </Pressable>
+            ))
+          )}
+        </View>
+      </StageSceneFrame>
     );
   }
 
   // ─── Between songs ───
   if (phase === 'between') {
     const last = index + 1 >= set.length;
+    const mood = crowdMood(energy);
     return (
-      <Screen scroll tint={COLORS.accent}>
-        <ScreenHeader eyebrow={`SONG ${index + 1} OF ${set.length}`} title={last ? 'That’s the set' : 'Breathe'} accent={COLORS.accent} right={<Orb3D size={52} color={COLORS.accent} icon="pulse" />} />
-        <StatBar label="Crowd energy" value={energy} color={energy >= 60 ? COLORS.positive : energy >= 35 ? COLORS.warning : COLORS.negative} />
-        <Button
-          label={last ? 'Take a bow' : `Next: ${set[index + 1].title}`}
-          icon={last ? 'star' : 'play'}
-          variant="brand"
-          size="lg"
-          fullWidth
-          onPress={nextSong}
-          style={styles.gap}
-        />
-      </Screen>
+      <StageSceneFrame venue={venue} energy={energy} delta={lastSwing} onBail={onClose}>
+        <View style={styles.betweenBody}>
+          <Text style={styles.betweenEyebrow}>{`SONG ${index + 1} OF ${set.length} DONE`}</Text>
+          <Text style={[styles.betweenMood, { color: mood.color }]}>{mood.label}</Text>
+          <Text style={styles.betweenLine}>
+            {last
+              ? 'That’s the set. Walk off or go back out — either way, they’ll remember how it ended.'
+              : `They’re at ${Math.round(energy)}. ${energy >= 60 ? 'Keep it there.' : 'Win them back.'}`}
+          </Text>
+        </View>
+        <View style={styles.momentChoices}>
+          <Button
+            label={last ? 'Take a bow' : `Next: ${set[index + 1].title}`}
+            icon={last ? 'star' : 'play'}
+            variant={last ? 'gold' : 'brand'}
+            size="lg"
+            fullWidth
+            onPress={nextSong}
+          />
+        </View>
+      </StageSceneFrame>
     );
   }
 
@@ -347,11 +418,69 @@ function ShowRunner({ venue, onClose }: { venue: ShowVenue; onClose: () => void 
       number={index + 1}
       total={set.length}
       energy={energy}
-      venueName={venue.name}
+      venue={venue}
       playing={phase === 'playing'}
       onStart={() => setPhase('playing')}
       onDone={finishSong}
+      onBail={onClose}
     />
+  );
+}
+
+/** A cue-grade count on the results screen. */
+function Tally({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <Surface tone="flat" radius={RADIUS.md} style={styles.tally}>
+      <Text style={[styles.tallyValue, { color }]}>{value}</Text>
+      <Text style={styles.tallyLabel}>{label.toUpperCase()}</Text>
+    </Surface>
+  );
+}
+
+/**
+ * The room, with the crowd meter up the side and a way out. Every phase of
+ * the night after you take the stage is drawn inside one of these, so the
+ * venue never cuts away and the crowd meter never jumps position.
+ */
+function StageSceneFrame({
+  venue,
+  energy,
+  delta,
+  beat,
+  flash,
+  onBail,
+  children,
+}: {
+  venue: ShowVenue;
+  energy: number;
+  delta?: number;
+  beat?: number | null;
+  flash?: boolean;
+  onBail: () => void;
+  children: React.ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <StageScene venueKey={venue.key} kind={venue.kind} energy={energy} beat={beat} flash={flash}>
+      <View style={[styles.sceneTop, { paddingTop: insets.top + SPACING.sm }]}>
+        <Pressable onPress={onBail} hitSlop={10} accessibilityRole="button" accessibilityLabel="Leave the stage">
+          <Icon name="chevron-down" size={24} color={COLORS.text} />
+        </Pressable>
+        <View style={styles.sceneWhere}>
+          <Text numberOfLines={1} style={[styles.sceneVenue, GAME.textShadow]}>
+            {venue.name}
+          </Text>
+          <Text numberOfLines={1} style={[styles.sceneCity, GAME.textShadow]}>
+            {venue.city}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.sceneRow}>
+        <View style={styles.sceneMain}>{children}</View>
+        <CrowdMeter energy={energy} delta={delta} style={styles.sceneMeter} />
+      </View>
+      <View style={{ height: insets.bottom }} />
+    </StageScene>
   );
 }
 
@@ -361,19 +490,21 @@ function SongStage({
   number,
   total,
   energy,
-  venueName,
+  venue,
   playing,
   onStart,
   onDone,
+  onBail,
 }: {
   song: ShowSong;
   number: number;
   total: number;
   energy: number;
-  venueName: string;
+  venue: ShowVenue;
   playing: boolean;
   onStart: () => void;
   onDone: (points: number, grades: CueGrade[]) => void;
+  onBail: () => void;
 }) {
   const beat = getBeat(song.beatId);
   const [mix, setMix] = useState<MixSettings>({ ...DEFAULT_MIX, beatVolume: 0.9 });
@@ -451,135 +582,137 @@ function SongStage({
   };
 
   const lastGrade = [...graded].reverse().find((g) => g !== null) ?? null;
+  const call = !playing
+    ? 'Count yourself in. Tap the pad on the ONE when the cue lights up.'
+    : cue
+      ? cueLive
+        ? cue.prompt
+        : 'Feel it…'
+      : 'Ride it out.';
+  // The room goes white on the downbeat of the drop bar, and only there.
+  const flash = playing && bar === DROP_BAR && beatNow === 0;
 
   return (
-    <Screen tint={COLORS.secondary}>
-      <ScreenHeader
-        eyebrow={`${venueName.toUpperCase()} · SONG ${number} OF ${total}`}
-        title={song.title}
-        subtitle={`${song.bpm} BPM · ${SEGMENT_BARS} bars`}
-        accent={COLORS.secondary}
-        right={<Orb3D size={52} color={COLORS.secondary} icon="musical-notes" />}
-      />
-      <StatBar label="Crowd energy" value={energy} color={energy >= 60 ? COLORS.positive : energy >= 35 ? COLORS.warning : COLORS.negative} />
-
-      <View style={styles.stage}>
-        <LinearGradient colors={GRADIENTS.dark} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Text variant="label" muted center>
-          {playing ? `BAR ${Math.min(SEGMENT_BARS, bar + 1)} / ${SEGMENT_BARS}` : 'READY'}
+    <StageSceneFrame venue={venue} energy={energy} beat={playing ? beatNow : null} flash={flash} onBail={onBail}>
+      <View style={styles.songHead}>
+        <Text style={[styles.songNumber, GAME.textShadow]}>{`SONG ${number} OF ${total}`}</Text>
+        <Text numberOfLines={1} style={[styles.songName, GAME.textShadow]}>
+          {song.title}
         </Text>
-        {/* The counter only moves while the music plays. */}
-        <Grid columns={4} gap={SPACING.sm} style={styles.counter}>
-          {[0, 1, 2, 3].map((b) => (
-            <View
-              key={b}
-              style={[
-                styles.beatDot,
-                playing && beatNow === b && { backgroundColor: b === 0 ? COLORS.gold : COLORS.accent, borderColor: 'transparent' },
-              ]}
-            >
-              <Text variant="subheading" color={playing && beatNow === b ? COLORS.bg : COLORS.textMuted}>
-                {b + 1}
-              </Text>
-            </View>
-          ))}
-        </Grid>
-        <Text variant="subheading" center color={cueLive ? COLORS.gold : COLORS.textSecondary} style={styles.cue}>
-          {!playing ? 'Count yourself in. Tap the pad on the ONE when the cue lights up.' : cue ? (cueLive ? cue.prompt : 'Feel it…') : 'Ride it out.'}
-        </Text>
-        {lastGrade ? (
-          <Text variant="label" center color={GRADE_COLOR[lastGrade]}>
-            {lastGrade.toUpperCase()}
-          </Text>
-        ) : null}
+        <Text style={[styles.songMeta, GAME.textShadow]}>{`${song.bpm} BPM · ${SEGMENT_BARS} bars`}</Text>
       </View>
 
-      {!playing ? (
-        <Button
-          label={loaded ? 'Start the song' : 'Tuning up…'}
-          icon="play"
-          variant="brand"
-          size="lg"
-          fullWidth
-          disabled={!loaded}
-          onPress={start}
-        />
-      ) : (
-        <PressableScale onPress={hit} scaleTo={0.94} style={[styles.pad, cueLive && styles.padLive]}>
-          <Text variant="title" color={cueLive ? COLORS.bg : COLORS.textMuted}>
-            {cue ? (cue.kind === 'drop' ? 'HIT' : cue.kind.toUpperCase()) : '—'}
-          </Text>
-        </PressableScale>
-      )}
-    </Screen>
+      <View style={styles.songMiddle}>
+        <BeatCounter beat={beatNow} bar={bar} bars={SEGMENT_BARS} playing={playing} />
+        <CueCall text={call} live={cueLive} />
+      </View>
+
+      <View style={styles.songBottom}>
+        {!playing ? (
+          <Button
+            label={loaded ? 'Start the song' : 'Tuning up…'}
+            icon="play"
+            variant="brand"
+            size="lg"
+            fullWidth
+            disabled={!loaded}
+            onPress={start}
+          />
+        ) : (
+          <CuePad cue={cue} live={cueLive} lastGrade={lastGrade} onPress={hit} />
+        )}
+      </View>
+    </StageSceneFrame>
   );
 }
 
+export default ShowModalScreen;
+
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  gap: { marginTop: SPACING.sm },
-  small: { marginTop: SPACING.xs, lineHeight: 18 },
-  stars: { fontSize: 34, lineHeight: 42, marginVertical: SPACING.sm },
-  setRow: { gap: 6, marginBottom: SPACING.sm },
-  setChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingVertical: 8,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: withAlpha(COLORS.accent, 0.12),
-    borderWidth: 1,
-    borderColor: withAlpha(COLORS.accent, 0.4),
+  // Empty.
+  emptyCard: { padding: SPACING.lg, marginTop: SPACING.base },
+  emptyTitle: { color: COLORS.text, fontFamily: FONTS.families.body['700'], fontSize: 18, lineHeight: 24 },
+  emptyBody: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['400'], fontSize: 14, lineHeight: 21, marginTop: SPACING.sm },
+
+  // Setlist.
+  footer: { gap: SPACING.sm },
+  billing: { padding: SPACING.lg, marginBottom: SPACING.base },
+  billingKind: { color: COLORS.secondary, fontFamily: FONTS.families.body['800'], fontSize: 10, lineHeight: 14, letterSpacing: 1 },
+  billingName: { color: COLORS.text, fontFamily: FONTS.families.display['800'], fontSize: 27, lineHeight: 33, letterSpacing: -0.8, marginTop: 4 },
+  billingCity: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['500'], fontSize: 14, lineHeight: 19 },
+  billingHow: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['400'], fontSize: 13.5, lineHeight: 20, marginTop: SPACING.md },
+
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: 6 },
+  setTitle: { flex: 1, color: COLORS.text, fontFamily: FONTS.families.body['600'], fontSize: 14.5, lineHeight: 20 },
+  verdict: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['400'], fontSize: 13, lineHeight: 19, marginTop: SPACING.xs, marginBottom: SPACING.sm },
+
+  songRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md, marginBottom: 6 },
+  slot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: GAME.well },
+  slotOn: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary },
+  slotText: { color: COLORS.textMuted, fontFamily: FONTS.families.body['700'], fontSize: 14, lineHeight: 18 },
+  slotOnText: { color: COLORS.text, fontFamily: FONTS.families.body['800'], fontSize: 14, lineHeight: 18 },
+  songBody: { flex: 1, minWidth: 0 },
+  songTitle: { color: COLORS.text, fontFamily: FONTS.families.body['600'], fontSize: 15, lineHeight: 20 },
+  heatRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, marginTop: 5 },
+  heat: { flex: 1 },
+  heatText: { color: COLORS.textMuted, fontFamily: FONTS.families.body['500'], fontSize: 10.5, lineHeight: 14 },
+  energyTag: { fontFamily: FONTS.families.body['800'], fontSize: 10, lineHeight: 13, letterSpacing: 0.5, textAlign: 'right' },
+
+  // The room.
+  sceneTop: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, paddingHorizontal: SPACING.base, paddingBottom: SPACING.sm },
+  sceneWhere: { flex: 1, minWidth: 0 },
+  sceneVenue: { color: COLORS.text, fontFamily: FONTS.families.body['700'], fontSize: 14, lineHeight: 18 },
+  sceneCity: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['400'], fontSize: 11.5, lineHeight: 15 },
+  sceneRow: { flex: 1, flexDirection: 'row', paddingHorizontal: SPACING.base, paddingBottom: SPACING.base, gap: SPACING.sm },
+  sceneMain: { flex: 1, justifyContent: 'space-between' },
+  sceneMeter: { paddingTop: SPACING.base, paddingBottom: SPACING.lg },
+
+  // Playing.
+  songHead: { paddingTop: SPACING.sm },
+  songNumber: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['800'], fontSize: 10, lineHeight: 14, letterSpacing: 1.2 },
+  songName: { color: COLORS.text, fontFamily: FONTS.families.display['800'], fontSize: 28, lineHeight: 34, letterSpacing: -0.9, marginTop: 2 },
+  songMeta: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['500'], fontSize: 12.5, lineHeight: 17 },
+  songMiddle: { alignItems: 'center', gap: SPACING.lg },
+  songBottom: { alignItems: 'center', paddingBottom: SPACING.sm },
+
+  // Mid-set moment.
+  momentBody: { paddingTop: SPACING.base },
+  momentEyebrow: { color: COLORS.secondary, fontFamily: FONTS.families.body['800'], fontSize: 10, lineHeight: 14, letterSpacing: 1.2, ...GAME.textShadow },
+  momentPrompt: { color: COLORS.text, fontFamily: FONTS.families.display['700'], fontSize: 24, lineHeight: 31, letterSpacing: -0.6, marginTop: SPACING.sm, ...GAME.textShadow },
+  momentChoices: { gap: SPACING.sm, paddingBottom: SPACING.sm },
+  choice: {
+    borderRadius: RADIUS.full,
+    paddingVertical: 15,
+    paddingHorizontal: SPACING.lg,
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    borderWidth: 1.5,
+    borderColor: withAlpha(COLORS.primaryLight, 0.5),
   },
-  songRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 6,
-  },
-  slot: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  heatTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)', marginTop: 6, overflow: 'hidden' },
-  heatFill: { height: 4, borderRadius: 2, backgroundColor: COLORS.secondary },
-  footer: { marginTop: SPACING.lg, gap: SPACING.sm },
-  stage: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    marginVertical: SPACING.base,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  counter: { marginTop: SPACING.base },
-  beatDot: {
-    height: 64,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cue: { marginTop: SPACING.base, minHeight: 44 },
-  pad: {
-    height: 120,
-    borderRadius: RADIUS.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-  },
-  padLive: { backgroundColor: COLORS.gold, borderColor: COLORS.gold },
+  choicePressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
+  choiceText: { color: '#1B1535', fontFamily: FONTS.families.body['700'], fontSize: 15.5, lineHeight: 21, textAlign: 'center' },
+  momentResult: { padding: SPACING.base },
+  momentResultText: { color: COLORS.text, fontFamily: FONTS.families.body['500'], fontSize: 15, lineHeight: 22 },
+  momentSwing: { fontFamily: FONTS.families.body['800'], fontSize: 11, lineHeight: 15, letterSpacing: 0.8, marginTop: SPACING.sm },
+
+  // Between.
+  betweenBody: { paddingTop: SPACING.lg },
+  betweenEyebrow: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['800'], fontSize: 10, lineHeight: 14, letterSpacing: 1.2, ...GAME.textShadow },
+  betweenMood: { fontFamily: FONTS.families.display['800'], fontSize: 34, lineHeight: 41, letterSpacing: -1, marginTop: 4, ...GAME.textShadow },
+  betweenLine: { color: COLORS.text, fontFamily: FONTS.families.body['500'], fontSize: 15, lineHeight: 22, marginTop: SPACING.sm, ...GAME.textShadow },
+
+  // Results.
+  resultHero: { padding: SPACING.lg, alignItems: 'center', marginBottom: SPACING.base },
+  resultEyebrow: { color: COLORS.gold, fontFamily: FONTS.families.body['800'], fontSize: 10, lineHeight: 14, letterSpacing: 1 },
+  resultScore: { color: COLORS.text, fontFamily: FONTS.families.display['900'], fontSize: 64, lineHeight: 72, letterSpacing: -2.5, marginTop: SPACING.sm },
+  resultOutOf: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['500'], fontSize: 13, lineHeight: 18 },
+  stars: { color: COLORS.gold, fontSize: 28, lineHeight: 36, marginTop: SPACING.md, letterSpacing: 3 },
+  review: { padding: SPACING.base },
+  reviewText: { color: COLORS.text, fontFamily: FONTS.families.body['500'], fontSize: 15, lineHeight: 22 },
+  cueTally: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.base },
+  tally: { flex: 1, alignItems: 'center', paddingVertical: SPACING.md },
+  tallyValue: { fontFamily: FONTS.families.display['800'], fontSize: 21, lineHeight: 26, fontVariant: ['tabular-nums'] },
+  tallyLabel: { color: COLORS.textMuted, fontFamily: FONTS.families.body['600'], fontSize: 8.5, lineHeight: 12, letterSpacing: 0.6 },
+  noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.sm, marginBottom: SPACING.sm },
+  bullet: { marginTop: 7 },
+  noteText: { flex: 1, color: COLORS.textSecondary, fontFamily: FONTS.families.body['400'], fontSize: 14, lineHeight: 20 },
 });

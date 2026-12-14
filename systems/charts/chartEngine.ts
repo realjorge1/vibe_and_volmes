@@ -94,36 +94,118 @@ export function computeChartScore(inp: ChartFactorInputs): ChartScore {
   return { score, factors };
 }
 
-/** Map a composite chart score (0-100) to a chart position, or off-chart. */
-export function chartPositionFromScore(score: number): number | null {
-  if (score < 26) return null;
-  if (score >= 82) return 1;
-  if (score >= 76) return 2;
-  if (score >= 70) return 5;
-  if (score >= 63) return 10;
-  if (score >= 56) return 20;
-  if (score >= 49) return 35;
-  if (score >= 42) return 55;
-  if (score >= 35) return 75;
-  if (score >= 30) return 90;
-  return CHART_SIZE;
+/**
+ * The score a record needs before it is on the chart at all. Below this an
+ * unknown artist's first release simply doesn't appear, which is the point.
+ */
+export const CHART_ENTRY_SCORE = 26;
+
+/**
+ * The score a record has to reach to be number-one material. Both sides of
+ * the contest are calibrated against this: see `SCORE_ANCHORS` below for the
+ * artist's side and `chartBoard.MAX_SCORE` for the world's.
+ */
+export const NUMBER_ONE_SCORE = 82;
+
+/**
+ * Anchor points of the score → position curve, highest position first. These
+ * are the calibration: a score of 82 is a number one, 56 is a top twenty, 30
+ * barely scrapes on. Positions BETWEEN anchors are interpolated, so every
+ * place from 1 to 100 is reachable — a song can peak at 7, or 43, and two
+ * records that are nearly as good as each other land near each other instead
+ * of being rounded into the same bucket.
+ */
+const SCORE_ANCHORS: readonly (readonly [score: number, pos: number])[] = [
+  [CHART_ENTRY_SCORE, 100],
+  [30, 90],
+  [35, 75],
+  [42, 55],
+  [49, 35],
+  [56, 20],
+  [63, 10],
+  [70, 5],
+  [76, 2],
+  [NUMBER_ONE_SCORE, 1],
+];
+
+/** Anchors for the streams-only fallback, same shape. */
+const STREAM_ANCHORS: readonly (readonly [streams: number, pos: number])[] = [
+  [5_000, 100],
+  [25_000, 85],
+  [75_000, 65],
+  [200_000, 40],
+  [500_000, 20],
+  [1_000_000, 10],
+  [2_000_000, 5],
+  [4_000_000, 2],
+  [8_000_000, 1],
+];
+
+/**
+ * Walk a rising anchor table and interpolate between the two it falls
+ * between, so the curve is continuous instead of a staircase. `log` reads the
+ * input in orders of magnitude, which is how stream counts scale.
+ */
+function interpolateAnchors(
+  value: number,
+  anchors: readonly (readonly [number, number])[],
+  log = false
+): number {
+  const at = (n: number) => (log ? Math.log10(Math.max(1, n)) : n);
+  const v = at(value);
+  const first = anchors[0];
+  const last = anchors[anchors.length - 1];
+  if (v <= at(first[0])) return first[1];
+  if (v >= at(last[0])) return last[1];
+  for (let i = 1; i < anchors.length; i++) {
+    const [hiIn, hiPos] = anchors[i];
+    const [loIn, loPos] = anchors[i - 1];
+    if (v > at(hiIn)) continue;
+    const span = at(hiIn) - at(loIn);
+    const t = span <= 0 ? 1 : (v - at(loIn)) / span;
+    return clamp(Math.round(loPos + (hiPos - loPos) * t), 1, CHART_SIZE);
+  }
+  return last[1];
+}
+
+/**
+ * Where a record stands this week, as a real position from 1 to 100.
+ *
+ * With `field` — the composite scores of every other record in circulation
+ * this week, the world's releases included — the position is a RANK: how many
+ * records are genuinely outplaying this one. That makes the chart a contest.
+ * A great song in a quiet month goes to number one; the same song against
+ * three monsters lands at four, and the player can be pushed down by a world
+ * artist having a better week. Beating a rival means out-scoring them.
+ *
+ * Without a field (the quick-drop path, and any caller that doesn't assemble
+ * one) it falls back to the calibrated score curve.
+ */
+export function chartPositionFromScore(
+  score: number,
+  field?: readonly number[]
+): number | null {
+  if (score < CHART_ENTRY_SCORE) return null;
+  const curve = interpolateAnchors(score, SCORE_ANCHORS);
+  if (!field || field.length === 0) return curve;
+  const beatenBy = field.reduce((n, rival) => (rival > score ? n + 1 : n), 0);
+  const rank = beatenBy + 1;
+  // The rank is the contest; the curve is the ceiling on how high this record
+  // deserves to go. A monster in a quiet month goes to number one. A thin
+  // record in a quiet month does NOT — it gets the best place its own curve
+  // allows, because the chart being empty is not an achievement.
+  const position = Math.max(rank, curve);
+  return position > CHART_SIZE ? null : position;
 }
 
 /**
  * Legacy streams-only mapping. Kept as the fallback for the quick-drop path
- * and any context where the full factor set isn't available.
+ * and any context where the full factor set isn't available. Continuous, for
+ * the same reason as above.
  */
 export function getChartPosition(weeklyStreams: number): number | null {
   if (weeklyStreams < 5_000) return null;
-  if (weeklyStreams >= 8_000_000) return 1;
-  if (weeklyStreams >= 4_000_000) return 2;
-  if (weeklyStreams >= 2_000_000) return 5;
-  if (weeklyStreams >= 1_000_000) return 10;
-  if (weeklyStreams >= 500_000) return 20;
-  if (weeklyStreams >= 200_000) return 40;
-  if (weeklyStreams >= 75_000) return 65;
-  if (weeklyStreams >= 25_000) return 85;
-  return CHART_SIZE;
+  return interpolateAnchors(weeklyStreams, STREAM_ANCHORS, true);
 }
 
 /** A marketing campaign's chart push fades in the weeks after release. */
@@ -174,6 +256,13 @@ export interface ChartContext {
   buzzForTrack: (track: Track) => number;
   /** The artist's live fan count; songs still out there follow it. */
   fans?: number;
+  /**
+   * THE FIELD: the composite scores of the world's records in circulation
+   * this week, on the same 0-100 scale. The artist's songs are ranked against
+   * these, so the chart is a contest with the living world rather than a
+   * lookup on the artist's own numbers. Supplied by `chartContext.ts`.
+   */
+  field?: readonly number[];
 }
 
 /**
@@ -219,6 +308,8 @@ export function updateWeeklyCharts(
     const marketingSeed = decayMarketing(t.marketingSeed ?? 0, Math.max(0, weeksOut));
 
     let position: number | null;
+    /** The "why it charted" reading for this week, kept with the entry. */
+    let why: Pick<ChartEntry, 'score' | 'factors' | 'beatenBy'> = {};
     if (ctx) {
       const playlistSupport = clamp(
         (t.producerReputation ?? 0) * 0.45 +
@@ -233,7 +324,7 @@ export function updateWeeklyCharts(
         0,
         100
       );
-      const { score } = computeChartScore({
+      const { score, factors } = computeChartScore({
         weeklyStreams,
         socialBuzz,
         playlistSupport,
@@ -241,7 +332,12 @@ export function updateWeeklyCharts(
         labelBacking: ctx.labelBacking,
         reputation: ctx.reputation,
       });
-      position = chartPositionFromScore(score);
+      position = chartPositionFromScore(score, ctx.field);
+      why = {
+        score: Math.round(score),
+        factors,
+        beatenBy: ctx.field?.reduce((n, rival) => (rival > score ? n + 1 : n), 0),
+      };
     } else {
       position = getChartPosition(weeklyStreams);
     }
@@ -260,6 +356,14 @@ export function updateWeeklyCharts(
       isBuilding(t, weeksOut)
     );
 
+    // Every play counts, charting or not. A song people are listening to that
+    // doesn't crack the top hundred still has streams — this total is the
+    // artist's lifetime plays, which drives Vibeify's graph, the streaming
+    // clubs and the certifications. Counting only charting songs was invisible
+    // while almost everything charted; now that the chart is a contest, it
+    // would read zero lifetime plays for a working artist.
+    weeklyStreamTotal += weeklyStreams;
+
     if (position !== null && status !== 'forgotten') {
       entries.push({
         week,
@@ -267,8 +371,8 @@ export function updateWeeklyCharts(
         trackTitle: t.title,
         position,
         streams: weeklyStreams,
+        ...why,
       });
-      weeklyStreamTotal += weeklyStreams;
     }
 
     return {

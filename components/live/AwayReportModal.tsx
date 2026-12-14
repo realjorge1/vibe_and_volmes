@@ -36,7 +36,7 @@ export function AwayReportModal() {
           style={[styles.sheet, { borderColor: withAlpha(accent, 0.45) }]}
         >
           <LinearGradient
-            colors={[withAlpha(accent, 0.2), 'rgba(14,21,39,0)']}
+            colors={[withAlpha(accent, 0.2), 'rgba(29,24,56,0)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 0.6, y: 0.6 }}
             style={StyleSheet.absoluteFill}

@@ -45,6 +45,8 @@ import { dmContext } from '../drama/dramaTick';
 import { spawnMoment } from '../drama/publish';
 import { fillText } from '../drama/discourse';
 import { checkIdentityNow } from '../identity/identityTick';
+import { vibeSignal } from '../../store/vibeStore';
+import type { VibeTag } from '../vibe/vibeEngine';
 
 /**
  * Thin action layer for player-initiated Phase 3 decisions made outside
@@ -114,6 +116,23 @@ export type DoActivityResult =
  * to the feed. Energy is spent with `spendEnergy`, so the wall-clock regen is
  * reconciled first.
  */
+/**
+ * What doing a thing says about you. Nightlife late is a night owl; the
+ * studio is a grinder; giving back is generous. Deliberately coarse — this
+ * is a tendency being noticed, not a personality test.
+ */
+const ACTIVITY_VIBE: Partial<Record<string, VibeTag[]>> = {
+  music: ['grinder'],
+  'mind-body': ['disciplined'],
+  nightlife: ['night-owl', 'loud'],
+  love: ['romantic'],
+  money: ['careful'],
+  risky: ['reckless'],
+  beef: ['petty'],
+  charity: ['generous'],
+  jail: ['loner'],
+};
+
 export function playerDoActivity(activityId: string): DoActivityResult {
   const activity = getLifeActivity(activityId);
   if (!activity) return { ok: false, reason: 'Unknown activity' };
@@ -126,6 +145,11 @@ export function playerDoActivity(activityId: string): DoActivityResult {
   const availability = activityAvailability(activity, ctx);
   if (!availability.ok) return { ok: false, reason: availability.reason };
   if (!spendEnergy(activity.energyCost)) return { ok: false, reason: 'Too tired' };
+
+  // How a free evening was spent is a signal about who this person is
+  // becoming (systems/vibe). It changes nothing now and a little later.
+  const vibe = ACTIVITY_VIBE[activity.category];
+  if (vibe) vibeSignal(...vibe);
 
   const rival = activity.npc === 'rival' ? currentRival() : null;
   // Someone you might meet: single when the outcome could make them your
@@ -276,6 +300,10 @@ export function playerInteract(personId: string, interactionId: string): Interac
   store.adjustAffinity(person.id, result.affinityDelta);
   store.markSeen(person.id, week);
   if (result.gifted > 0) store.recordGift(week, result.gifted);
+
+  // Who you give your evenings to is a signal (systems/vibe).
+  vibeSignal(person.role === 'partner' ? 'romantic' : 'homebody');
+  if (result.gifted > 0) vibeSignal('generous');
   if (result.addTrait) {
     const trait = result.addTrait;
     store.setPeople(

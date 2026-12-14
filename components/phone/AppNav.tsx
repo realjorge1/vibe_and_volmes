@@ -26,7 +26,7 @@ interface Props<K extends string> {
   border?: string;
   /**
    * `icons`: icons only (Chirp, VibeGram). `labeled`: icon over a small label
-   * (TokTalk). `material`: Material 3 pill behind the active icon (VibeNews).
+   * (TokTalk). `material`: Material 3 pill behind the active icon.
    */
   variant?: 'icons' | 'labeled' | 'material';
   badgeColor?: string;

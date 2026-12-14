@@ -39,7 +39,7 @@ export function VsSplash({ faceKey, look, color, artistName, line, round, onStar
       <View style={[styles.half, { height: half }]}>
         <FighterArt faceKey={faceKey} look={look} width={width} height={half} fill={0.36} />
         <LinearGradient
-          colors={['rgba(6,10,20,0.1)', 'rgba(6,10,20,0.05)', 'rgba(6,10,20,0.9)']}
+          colors={['rgba(18,14,36,0.1)', 'rgba(18,14,36,0.05)', 'rgba(18,14,36,0.9)']}
           locations={[0, 0.45, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 0.3, y: 1 }}
@@ -75,7 +75,7 @@ export function VsSplash({ faceKey, look, color, artistName, line, round, onStar
       <View style={[styles.half, { height: half }]}>
         <Photo photo={stage} style={StyleSheet.absoluteFill} />
         <LinearGradient
-          colors={['rgba(6,10,20,0.9)', 'rgba(6,10,20,0.5)', 'rgba(6,10,20,0.75)']}
+          colors={['rgba(18,14,36,0.9)', 'rgba(18,14,36,0.5)', 'rgba(18,14,36,0.75)']}
           locations={[0, 0.5, 1]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
@@ -93,7 +93,7 @@ export function VsSplash({ faceKey, look, color, artistName, line, round, onStar
       </View>
 
       <View style={styles.footer}>
-        <Button label="Start career" icon="play" variant="gold" size="lg" onPress={onStart} fullWidth />
+        <Button label="Start career" icon="play" variant="brand" size="lg" onPress={onStart} fullWidth />
         <Button label="Back to customize" variant="ghost" onPress={onBack} fullWidth />
       </View>
     </View>
@@ -107,10 +107,10 @@ const styles = StyleSheet.create({
   industryText: { paddingHorizontal: SPACING.lg - 4, paddingBottom: SPACING.lg, alignItems: 'flex-end' },
   big: {
     color: '#FFFFFF',
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 44,
-    lineHeight: 48,
-    letterSpacing: 0.2,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -1,
     marginTop: 2,
   },
   right: { textAlign: 'right' },
@@ -128,6 +128,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
     transform: [{ rotate: '-4deg' }],
   },
-  round: { fontSize: 9.5, letterSpacing: 1.4, width: 92, textAlign: 'center' },
+  round: { fontSize: 10, letterSpacing: 0.8, width: 92, textAlign: 'center' },
   footer: { flex: 1, justifyContent: 'flex-end', gap: SPACING.xs, paddingHorizontal: SPACING.lg - 4, paddingBottom: SPACING.sm },
 });

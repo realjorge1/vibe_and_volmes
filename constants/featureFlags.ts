@@ -49,7 +49,8 @@ export type FeatureFlagId =
   | 'passivePlan'
   | 'soundLab'
   | 'voiceFirst'
-  | 'energyGate';
+  | 'energyGate'
+  | 'brandAppIcons';
 
 export interface FeatureFlag {
   /** What this build does when nothing overrides it. */
@@ -93,7 +94,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'Reading community legends/charts from the backend. Already inert ' +
       'without extra.backendUrl (systems/sync/index.ts picks localSync), so ' +
       'the default preserves current behaviour.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_COMMUNITY_ONLINE,
   },
   communityPublish: {
@@ -113,7 +114,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'Real Android notifications. Already needs the native module, the OS ' +
       'permission and the player\'s setting; the flag is for a beta build that ' +
       'wants the game silent.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_PHONE_NOTIFICATIONS,
   },
   photoSense: {
@@ -122,7 +123,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'On-device ML Kit reading of a posted photo so comments fit what it ' +
       'shows. Degrades to the caption and the file\'s details with the flag ' +
       'off (that path already exists for builds without the module).',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_PHOTO_SENSE,
   },
   realPhotos: {
@@ -131,7 +132,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'Posting the player\'s own gallery photos. The biggest single privacy ' +
       'surface in the game, so it gets its own switch — with it off the game ' +
       'never asks for photo access and uses its own camera roll.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_REAL_PHOTOS,
   },
   premiumStore: {
@@ -140,7 +141,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'The cosmetic store. Billing is a disabled seam (systems/premium/' +
       'billing.ts), so nothing can be bought; the flag is here because a ' +
       'store with no purchase path invites questions in review.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_PREMIUM_STORE,
   },
   dramaLayer: {
@@ -149,7 +150,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'Beef, discourse, scandals, romance and obsessed-fan DMs — the mature ' +
       'themes the first-run notice names. One switch to take the whole layer ' +
       'out if a store asks for a tamer build.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_DRAMA,
   },
   liveShows: {
@@ -157,7 +158,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
     why:
       'The live-show mini-game. Off-golden-path for a first beta measuring ' +
       'whether the week loop holds.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_LIVE_SHOWS,
   },
   studioFx: {
@@ -166,7 +167,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'Live DJ effects via react-native-audio-api, which only exists in a dev ' +
       'or release build. Playback and recording already fall back to ' +
       'expo-audio without it.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_STUDIO_FX,
   },
   mogulEmpire: {
@@ -175,13 +176,13 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'Owning a label and running ventures. Already behind progressive ' +
       'disclosure (systems/guide/disclosure.ts), so most beta players never ' +
       'see it; the flag is for cutting the late game entirely.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_MOGUL,
   },
   ceremonies: {
     default: true,
     why: 'Award shows and certifications — a late-career payoff, cuttable for a short beta.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_CEREMONIES,
   },
   passivePlan: {
@@ -189,7 +190,7 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
     why:
       'The daily plan and the away-simulation recap. Cuttable for a beta that ' +
       'only wants to measure the in-session week loop.',
-    wired: false,
+    wired: true,
     env: process.env.EXPO_PUBLIC_FF_PASSIVE_PLAN,
   },
   soundLab: {
@@ -220,6 +221,21 @@ export const FEATURE_FLAGS: Record<FeatureFlagId, FeatureFlag> = {
       'calendar just stops waiting for it.',
     wired: true,
     env: process.env.EXPO_PUBLIC_FF_ENERGY_GATE,
+  },
+  brandAppIcons: {
+    default: true,
+    why:
+      'The phone\'s four apps wear icons close to the real ones they parody, ' +
+      'because a fake phone with invented marks is the thing that breaks the ' +
+      'illusion first — this is the owner\'s call on the realism bar. The glyphs ' +
+      'are the brand shapes the icon fonts already ship (Ionicons logo-twitter, ' +
+      'logo-instagram, logo-tiktok; MaterialCommunityIcons spotify). Off puts ' +
+      'back the neutral marks from the look-alike pass (a quote, a stack of ' +
+      'photos, a note, four bars) on the game\'s own violet palette, which is ' +
+      'the build to ship if counsel asks for it: see ' +
+      'docs/ship-readiness/lookalike-review.md.',
+    wired: true,
+    env: process.env.EXPO_PUBLIC_FF_BRAND_APP_ICONS,
   },
 };
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { FlatList, StyleSheet, View, type LayoutChangeEvent, type ViewToken } from 'react-native';
+// RN 0.88 renamed the public export: ViewToken is now ListViewToken.
+import { FlatList, StyleSheet, View, type LayoutChangeEvent, type ListViewToken as ViewToken } from 'react-native';
 import type { SocialPost } from '../../types/social';
 
 interface Props {

@@ -51,6 +51,7 @@ export const EVENT_VARIANTS: Record<string, EventVariant[]> = {
   'jail-visiting-day': [
     { description: '{ParentTitle} wore their good coat to sit on a plastic chair behind glass. They brought nothing, because you can’t bring anything. They just look at you like they’re memorizing you.' },
     { title: 'Behind the Glass', description: '{ParentTitle} took two buses to get here. They pick up the phone on their side of the glass and, for a long moment, neither of you says anything.' },
+    { description: 'Forty minutes, a plastic chair, and a handset that smells of everyone who used it today. {ParentTitle} came anyway, the way they have every month.' },
   ],
 
   // ─── The business ───────────────────────────────────────────────────────────
@@ -58,16 +59,25 @@ export const EVENT_VARIANTS: Record<string, EventVariant[]> = {
     { description: 'A local artist you’ve seen at every open mic sent a voice memo: sixteen bars over a beat with a gap in the middle exactly your size. “Only if you’re feeling it,” they wrote.' },
     { title: 'A Feature Request', description: 'Someone respected in your scene, not famous yet, wants you on their next single. A good collab grows both of you. A bad one follows you both around.' },
     { description: 'You keep getting tagged in the same artist’s stories. Now they’ve asked straight out: a song together? People in the city have been saying you two would sound right.' },
+    { description: 'An artist two cities over sent the file at 4 a.m. with no message — just the project, and a gap where a verse should be. That’s either confidence or desperation.' },
+    { title: 'The Empty Sixteen', description: 'The beat is good. The hook is better. There are sixteen bars of nothing in the middle, and the artist who sent it says they wrote it hearing your voice.' },
+    { description: 'They asked in person, at the end of a long night, which makes it harder to say no to. A song together would put both your names in the same sentence for years.' },
   ],
   'p3-podcast-invite': [
     { description: 'The most-clipped podcast in music wants you for two hours, uncut. Millions listen. Every guest becomes a thirty-second clip, and nobody chooses which thirty seconds.' },
     { title: 'Two Microphones, No Edits', description: 'A podcast famous for long conversations and viral gotchas invited you on. It could introduce you to a huge new audience, or to their favorite kind of clip.' },
     { description: 'Your team forwarded the invite with three exclamation points and one question mark. Huge audience. Hosts who love to push. Do you go on?' },
+    { description: 'Their last guest said one careless sentence and spent a month apologising for it. The invite in your inbox is for the same two hours and the same two microphones.' },
+    { title: 'Three Hours, One Clip', description: 'They record for three hours and the internet keeps eleven seconds. Your publicist has already sent you a list of things not to say.' },
+    { description: 'You have listened to this show in the car for years. Now your name is in the subject line of the booking email, and it doesn’t feel the way you expected it to.' },
   ],
   'fan-edit-viral': [
     { description: 'A teenager stitched a hundred clips of you to your own song, color graded like a movie trailer. It has two million views. Half the comments say “who is this?” and the other half answer.' },
     { title: 'Someone Made You a Trailer', description: 'A fan edit set to your music is going around everywhere: slow motion, rain, perfectly timed cuts. It makes your life look like a film. The comments are full of new people.' },
     { description: 'The edit is better than your last music video, honestly. Two million views and climbing, and the creator tagged you with a single heart.' },
+    { description: 'Someone cut your worst year into a montage set to your own bridge and made it look like triumph. It has more views than the song it uses.' },
+    { title: 'Two Million Strangers', description: 'The edit found an audience you never reached. The comments are full of people asking what else you have made, and answering each other.' },
+    { description: 'It’s on every feed in the country tonight and it isn’t even your video. Someone with free software did in a weekend what your whole budget couldn’t.' },
   ],
   'producer-collab-offer': [
     { description: 'Dex Phantom, the producer behind three number ones this year, sent a message at 2 a.m.: “Heard your new one. Let’s build.” His beats usually start at $15K. He’s talking about a trade.' },
@@ -81,6 +91,9 @@ export const EVENT_VARIANTS: Record<string, EventVariant[]> = {
   'chart-competition': [
     { description: 'Your rival just announced their release for the same Friday as yours. The fans have already made graphics. The label wants you to blink first.' },
     { title: 'Same Friday', description: 'Two releases, one week, one chart. Your rival moved their date onto yours on purpose, and everyone knows it. The label is nervous.' },
+    { description: 'Both labels want the same Friday and neither will blink. The fan graphics are already made. Somebody is going to lose this in public.' },
+    { title: 'One Chart, Two Records', description: 'One week, one number one, and your rival has put their record directly on top of yours. The press has a headline ready either way.' },
+    { description: 'Your release date leaked and theirs moved within the hour. That isn’t a coincidence and nobody is pretending it is.' },
   ],
   'brand-deal': [
     { description: 'An energy drink brand wants one post a month for a year. The money is real. So is the way your fans talk about artists who sell energy drinks.' },
@@ -133,6 +146,66 @@ export const EVENT_VARIANTS: Record<string, EventVariant[]> = {
   ],
   'callback-diss-exec': [
     { description: '{seed}, the one you went at on a record {ago}, is running A&R at a major now. Your name came up in their very first meeting, and someone texted you a screenshot of the notes.' },
+    { title: 'They Run the Room Now', description: '{seed} has an office and a title with the word “Head” in it. You put their name in a verse {ago} and they haven’t forgotten a word of it.' },
+    { description: 'The email comes from {seed}, which is a name you last used in a bar on a record, {ago}. Back then you did all of the talking.' },
+  ],
+
+  // ─── The come-round-again pass ──────────────────────────────────────────────
+  // The events the playtest bot found reading word-for-word most often once
+  // the career-arc phases opened up and the pools stopped being starved
+  // (scripts/playtest, "Most repeated"). A twenty-five-year career slates
+  // roughly 700 moments from a pool of under 300, so some of them WILL come
+  // back; what matters is that they don't come back in the same words.
+  // `systems/events/personalize` works through every telling before reusing one.
+  'trait-money-room': [
+    { description: 'Four people in a glass room with a deck about “synergy”, and not one of them will say a number first. You came here to be paid.' },
+    { title: 'The Second Offer', description: 'They slid the paper back across the table with a slightly larger figure and exactly the same expression. Your manager is very carefully not looking at you.' },
+    { description: 'The brand has a mood board with your face on it and a budget that doesn’t match the mood board. Everyone is smiling.' },
+  ],
+  'war-fan-war': [
+    { description: 'It’s 2 a.m. and both sides are making fake screenshots of each other. Somebody posted an address. This stopped being about music a while ago.' },
+    { title: 'It Got Out of Hand', description: 'Your fans and {rival}’s have moved from arguing to organising. There are spreadsheets. There are threats. Your name is on all of it.' },
+    { description: 'A teenager with your lyrics in their bio is sending threats to a stranger over a chart position. Everyone is waiting to see whether you say anything at all.' },
+  ],
+  'family-conflict': [
+    { description: 'Nobody at home is saying the thing out loud, which is somehow louder. You have been in the booth six hours and recorded nothing worth keeping.' },
+    { title: 'Something at Home', description: 'It isn’t the kind of thing that goes in a song. It sits in the car with you on the way to the session, and it’s still there on the way back.' },
+    { description: 'There are four missed calls from home that you haven’t returned, and not returning them has become its own problem on top of the first one.' },
+  ],
+  'leaked-messages': [
+    { description: 'Someone went through two years of your messages and posted the twelve worst lines with none of the conversation around them. You remember some of them.' },
+    { title: 'Screenshots', description: 'Four screenshots, cropped exactly where they needed to be cropped. Everything that made them make sense is gone, and nobody is asking for it.' },
+    { description: 'They’re from a version of you that existed before anyone was listening, and they are now the most-read thing you have ever written.' },
+  ],
+  'arc-peak-pressure': [
+    { description: 'You can fill a stadium with one phone call and you cannot finish a verse. Everyone around you is paid to tell you that’s normal.' },
+    { title: 'Nothing Left to Want', description: 'You got all of it. The awards are in a box because there’s no more wall. The last thing you wrote that you actually liked was years ago.' },
+    { description: 'The room goes quiet for you now. Nobody tells you when something is bad any more, and you’re not certain you would hear it if they did.' },
+  ],
+  'legend-radio': [
+    { description: '“{legendHit}” is playing in a corner shop and the man at the till is mouthing every word. {legend} has been gone for years and is still in the room.' },
+    { title: 'Still in Rotation', description: 'A car goes past with “{legendHit}” loud enough to hear the bassline from the pavement. {legend} didn’t have to be anywhere for that to happen.' },
+    { description: 'It comes on at the end of a wedding and three generations know the chorus. That’s what {legend} left behind. You start doing the arithmetic on your own.' },
+  ],
+  'life-two-day-hangover': [
+    { description: 'You used to lose a morning. Now you lose a weekend, and your body has opinions about it that it didn’t used to have.' },
+    { title: 'Two Days Gone', description: 'Tuesday happened to somebody else. You have the messages to prove you were there and no memory of sending any of them.' },
+  ],
+  'asset-house-fire': [
+    { description: 'The smoke alarm worked, eventually. {home} smells like a bonfire and one wall is a different colour than it was yesterday.' },
+    { title: 'Ten Terrible Minutes', description: 'You stood in the street watching strangers go into {home} with a hose. Everything that mattered got out. Most things did.' },
+  ],
+  'forgot-lyrics': [
+    { description: 'The band kept playing. The crowd kept singing. You stood at the front with a microphone and nothing in your head at all.' },
+    { title: 'Blank', description: 'Your own words, a song you have played two hundred times, and the second verse simply wasn’t there. Four thousand phones were up.' },
+  ],
+  'soft-launch': [
+    { description: '{partner} is in none of your photos and has started to notice the pattern. “I’m not asking for a post,” they said, asking for a post.' },
+    { title: 'A Hand in a Photo', description: '{partner} said they’d settle for a hand in a photo. They said it lightly. They have brought it up twice since.' },
+  ],
+  'masters-deluxe-reissue': [
+    { description: 'There’s a tracklist online with your name on it and songs you never finished — demos, false starts, your voice cracking. You found out from a fan account.' },
+    { title: 'They Own the Tapes', description: 'Your old label is putting out all of it: the demos, the dead ends, a voice note of you humming. They don’t need your permission, so it’s already happening.' },
   ],
 
   // ─── The people ─────────────────────────────────────────────────────────────

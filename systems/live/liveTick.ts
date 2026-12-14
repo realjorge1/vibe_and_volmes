@@ -18,6 +18,7 @@ import { awardXp, checkAchievements } from '../progression/xpEngine';
 import { grantPremiumCurrency } from '../premium/premiumEngine';
 import { awardSeasonXp } from '../premium/seasonPass';
 import { notifyAway } from '../notifications/triggers';
+import { isEnabled } from '../../constants/featureFlags';
 
 /**
  * The real-time heartbeat. Called when the app gains focus (mount + AppState
@@ -42,7 +43,10 @@ export function runLiveResume(now = Date.now()): void {
   const awayMs = Math.max(0, now - live.lastSeenAt);
   const regained = reconcileEnergy(now);
 
-  if (awayMs >= LIVE_CONFIG.AWAY_REPORT_MIN_MS) {
+  // `passivePlan` is the second clock: the daily plan plus the away recap.
+  // With it off, resuming still reconciles energy (above) and nothing else
+  // happens behind the player's back.
+  if (isEnabled('passivePlan') && awayMs >= LIVE_CONFIG.AWAY_REPORT_MIN_MS) {
     const week = useGameStore.getState().week;
     const plan = usePlanStore.getState();
     const rel = useRelationshipStore.getState();

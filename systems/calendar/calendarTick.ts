@@ -59,6 +59,45 @@ function worldArtists(): Npc[] {
     .filter((n): n is Npc => !!n && n.active && n.role === 'artist');
 }
 
+/** Stars who are on the chart no matter who else is having a year. */
+const CHART_STARS = 30;
+/** Places kept for records by artists around the artist's own standing. */
+const CHART_PEERS = 50;
+
+/**
+ * WHO THE ARTIST IS UP AGAINST.
+ *
+ * A real chart is not fifty superstars. The top is the same handful of huge
+ * names every week, and the bottom half is artists at roughly the level of
+ * anyone currently trying to break in — which is what makes the bottom half
+ * climbable and the top half worth wanting.
+ *
+ * Drawing the whole field from the world's biggest artists (what this used to
+ * do) meant a developing artist was ranked against nothing but stars, so the
+ * chart gave them no feedback at all for years: every position was "off the
+ * chart" until they were a superstar themselves. Now the field is the stars
+ * PLUS the artist's own neighbourhood, sorted by how close they are in reach,
+ * so there is always someone just ahead to pass.
+ */
+function chartFieldArtists(playerFans: number): Npc[] {
+  const all = worldArtists();
+  const byReach = [...all].sort((a, b) => b.social.followers - a.social.followers);
+  const stars = byReach.slice(0, CHART_STARS);
+  const taken = new Set(stars.map((n) => n.id));
+  // The artist's neighbourhood: nearest in reach, measured in orders of
+  // magnitude so "twice as big" counts the same at every size.
+  const mine = Math.log10(Math.max(100, playerFans));
+  const peers = byReach
+    .filter((n) => !taken.has(n.id))
+    .sort(
+      (a, b) =>
+        Math.abs(Math.log10(Math.max(100, a.social.followers)) - mine) -
+        Math.abs(Math.log10(Math.max(100, b.social.followers)) - mine)
+    )
+    .slice(0, CHART_PEERS);
+  return [...stars, ...peers];
+}
+
 // ─── The chart board ──────────────────────────────────────────────────────────
 
 /** Turn the board over for `week` from this week's chart entries. */
@@ -81,16 +120,28 @@ export function updateChartBoard(week: number, entries: ChartEntry[], worldEvent
       momentum: n.momentum,
       title: generateTrackTitle(n.genre ?? player.genre),
     }));
-  const filler: WorldRelease[] = worldArtists()
-    .sort((a, b) => b.social.followers - a.social.followers)
-    .slice(0, 80)
-    .map((n) => ({
+  const field = chartFieldArtists(player.stats.fans);
+  const filler: WorldRelease[] = [
+    // What the field is pushing right now: these compete.
+    ...field.map((n) => ({
       npcId: n.id,
       artist: n.name,
       followers: n.social.followers,
       momentum: n.momentum,
       title: generateTrackTitle(n.genre ?? player.genre),
-    }));
+    })),
+    // Their catalog, to fill the cold tail of the hundred. Scored below the
+    // chart's entry score (see chartBoard.deepScore), so the longer board
+    // never costs the artist a place.
+    ...field.map((n) => ({
+      npcId: n.id,
+      artist: n.name,
+      followers: n.social.followers,
+      momentum: n.momentum,
+      title: generateTrackTitle(n.genre ?? player.genre),
+      deep: true,
+    })),
+  ];
   const rival = hottestRival();
   const existingRivalSong = cal.npcSongs.find((s) => s.rivalId === rival?.id);
 
@@ -155,7 +206,7 @@ export function updateChartBoard(week: number, entries: ChartEntry[], worldEvent
             ? last !== null
               ? `Up from #${last}. Everyone’s playing it.`
               : 'Straight into the top ten. Everyone’s playing it.'
-            : 'Your name on the Hot 50 for the first time.',
+            : 'Your name on the Hot 100 for the first time.',
         color: '#36D6FF',
         count: star.position,
         from: last ?? 51,
@@ -166,7 +217,8 @@ export function updateChartBoard(week: number, entries: ChartEntry[], worldEvent
 
 // ─── Awards ───────────────────────────────────────────────────────────────────
 
-function awardContext(): AwardContext | null {
+/** What the voters would see if nominations were today. Read by the goal card too. */
+export function awardContext(): AwardContext | null {
   const player = usePlayerStore.getState().player;
   if (!player) return null;
   const week = useGameStore.getState().week;
@@ -192,7 +244,8 @@ function awardContext(): AwardContext | null {
   };
 }
 
-function npcCandidates(): NpcCandidate[] {
+/** The world's artists, as the voters see them. */
+export function npcCandidates(): NpcCandidate[] {
   const genre = usePlayerStore.getState().player?.genre ?? 'pop';
   return worldArtists().map((n) => ({
     npcId: n.id,

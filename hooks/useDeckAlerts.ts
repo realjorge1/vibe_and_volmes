@@ -55,7 +55,7 @@ export function useDeckAlerts(): DeckAlert[] {
 
   const alerts: DeckAlert[] = [];
   const toBusiness = () =>
-    router.push({ pathname: '/(game)/empire', params: { section: 'business', at: String(Date.now()) } });
+    router.push('/business');
 
   if (legalCase?.stage === 'jailed' || legalCase?.stage === 'fugitive') {
     alerts.push({
@@ -64,7 +64,7 @@ export function useDeckAlerts(): DeckAlert[] {
       tone: COLORS.negative,
       title: legalCase.stage === 'jailed' ? 'Inside' : 'On the run',
       sub: 'Life is where you deal with it.',
-      onPress: () => router.push('/(game)/life'),
+      onPress: () => router.push('/activities'),
     });
   }
   for (const show of showsTonight()) {
@@ -135,7 +135,7 @@ export function useDeckAlerts(): DeckAlert[] {
       tone: '#A08BFF',
       title: 'Who are you?',
       sub: 'Pick two traits, or people will decide for you.',
-      onPress: () => router.push('/you-modal'),
+      onPress: () => router.push('/profile'),
     });
   }
   if (dreamOffer) {
@@ -145,7 +145,7 @@ export function useDeckAlerts(): DeckAlert[] {
       tone: COLORS.gold,
       title: 'Choose your dream',
       sub: 'One big thing for this stretch of your life.',
-      onPress: () => router.push('/you-modal'),
+      onPress: () => router.push('/profile'),
     });
   }
   if (pendingInterview) {
@@ -165,7 +165,7 @@ export function useDeckAlerts(): DeckAlert[] {
       icon: halftime ? 'american-football' : 'pricetag',
       tone: COLORS.gold,
       title: halftime ? 'Halftime show' : `${crossoverOffers.length} offer${crossoverOffers.length > 1 ? 's' : ''} outside music`,
-      sub: halftime ? 'Answer this month. Empire · Business.' : 'Brands and roles. Empire · Business.',
+      sub: halftime ? 'Answer this month. Career · Brand Deals.' : 'Brands and roles. Career · Brand Deals.',
       onPress: toBusiness,
     });
   }
@@ -175,7 +175,7 @@ export function useDeckAlerts(): DeckAlert[] {
       icon: 'document-text',
       tone: COLORS.primary,
       title: `${offers.length} label offer${offers.length > 1 ? 's' : ''}`,
-      sub: 'Review the terms in Empire · Business.',
+      sub: 'Review the terms in Career · Record Label.',
       onPress: toBusiness,
     });
   }

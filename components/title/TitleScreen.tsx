@@ -18,6 +18,8 @@ import { Text } from '../ui/Typography';
 import { Button } from '../ui/Button';
 import { Photo } from '../visuals/Photo';
 import { ArtistPortrait } from '../look/ArtistPortrait';
+import { AvatarRing } from '../kit/AvatarRing';
+import { GlossIcon } from '../kit/Icon';
 import { StarRow } from '../home/FameStars';
 import { fameStars } from '../../systems/progression/fameStars';
 import { FighterArt } from '../select/FighterArt';
@@ -66,7 +68,7 @@ export function TitleScreen({ onContinue, onNewCareer, ended }: Props) {
           <Photo photo={stage} style={StyleSheet.absoluteFill} priority="high" />
         )}
         <LinearGradient
-          colors={['rgba(6,10,20,0.55)', 'rgba(6,10,20,0.1)', 'rgba(6,10,20,0.6)', COLORS.bg]}
+          colors={['rgba(18,14,36,0.55)', 'rgba(18,14,36,0.1)', 'rgba(18,14,36,0.6)', COLORS.bg]}
           locations={[0, 0.3, 0.72, 1]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
@@ -76,11 +78,12 @@ export function TitleScreen({ onContinue, onNewCareer, ended }: Props) {
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.logo}>
+          <GlossIcon name="mci:waveform" size={54} color={COLORS.primaryLight} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.wordmark}>
-            VIBE & VOLUMES
+            Vibe & Volumes
           </Text>
-          <Text variant="label" color="#FFFFFF" center style={styles.tagline}>
-            BEDROOM DEMOS TO STADIUM LEGEND
+          <Text center style={styles.tagline}>
+            Bedroom demos to stadium legend
           </Text>
         </View>
 
@@ -99,13 +102,11 @@ export function TitleScreen({ onContinue, onNewCareer, ended }: Props) {
 
         {player ? (
           <View style={styles.slot}>
-            <ArtistPortrait size={52} />
+            <AvatarRing size={52} crown={false} />
             <View style={styles.flex}>
-              <Text variant="label" color={COLORS.textMuted}>
-                {ended ? 'CAREER OVER' : 'SAVED CAREER'}
-              </Text>
+              <Text style={styles.slotLabel}>{ended ? 'Career over' : 'Saved career'}</Text>
               <Text numberOfLines={1} style={styles.slotName}>
-                {player.artistName.toUpperCase()}
+                {player.artistName}
               </Text>
               <Text variant="caption" color={COLORS.textSecondary} numberOfLines={1}>
                 {`${formatDate(week)} · Age ${ageAtWeek(player.startAge, week)} · Level ${levelProgress(xp).level}`}
@@ -122,7 +123,7 @@ export function TitleScreen({ onContinue, onNewCareer, ended }: Props) {
             <Button
               label={heir ? `Continue as ${heir.childName}` : 'New career'}
               icon="play"
-              variant="gold"
+              variant="brand"
               size="lg"
               onPress={onNewCareer}
               fullWidth
@@ -140,8 +141,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   art: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   logo: { alignItems: 'center', marginTop: SPACING.xl, paddingHorizontal: SPACING.lg },
-  wordmark: { color: '#FFFFFF', fontFamily: FONTS.families.display['800'], fontSize: 56, lineHeight: 62, letterSpacing: 0.4 },
-  tagline: { marginTop: SPACING.sm, fontSize: 10, letterSpacing: 2.4 },
+  wordmark: { color: '#FFFFFF', fontFamily: FONTS.families.body['800'], fontSize: 40, lineHeight: 48, letterSpacing: -1.2, marginTop: SPACING.xs },
+  tagline: { marginTop: 4, color: COLORS.textSecondary, fontFamily: FONTS.families.body['500'], fontSize: 14, lineHeight: 19 },
   roster: { flexDirection: 'row', justifyContent: 'center', gap: SPACING.sm, marginBottom: SPACING.lg },
   rosterTile: { borderRadius: RADIUS.sm, overflow: 'hidden', backgroundColor: COLORS.surfaceSolid },
   slot: {
@@ -151,9 +152,12 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.lg - 4,
     marginBottom: SPACING.md,
     padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    backgroundColor: 'rgba(14,21,39,0.88)',
+    borderRadius: RADIUS.lg,
+    backgroundColor: 'rgba(29,24,56,0.9)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border,
   },
-  slotName: { color: '#FFFFFF', fontFamily: FONTS.families.display['800'], fontSize: 25, lineHeight: 29, letterSpacing: 0.2, marginTop: 1 },
-  actions: { paddingHorizontal: SPACING.lg - 4, paddingBottom: SPACING.sm },
+  slotLabel: { color: COLORS.textSecondary, fontFamily: FONTS.families.body['500'], fontSize: 12, lineHeight: 16 },
+  slotName: { color: COLORS.gold, fontFamily: FONTS.families.body['700'], fontSize: 21, lineHeight: 26, letterSpacing: -0.4, marginTop: 1 },
+  actions: { paddingHorizontal: SPACING.lg - 4, paddingBottom: SPACING.base },
 });

@@ -1,14 +1,10 @@
 import React from 'react';
-import { View, StyleSheet, type ViewStyle } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../../constants/theme';
-import { Tile3D } from '../fx/Tile3D';
-import { PressableScale } from './PressableScale';
-import { Text } from './Typography';
+import { type ViewStyle } from 'react-native';
+import { ActionRow } from '../kit/ActionRow';
 
 /**
- * A door to another screen, inside the tab it belongs to: a clay icon, what
- * it is, one line of why, and the value (or a chevron) on the right.
+ * A door to another screen: an icon on a tile, what it is, one line of why,
+ * and the value (or a chevron) on the right.
  */
 export function DoorRow({
   icon,
@@ -28,34 +24,6 @@ export function DoorRow({
   style?: ViewStyle;
 }) {
   return (
-    <PressableScale onPress={onPress} scaleTo={0.98} style={[styles.row, style]} accessibilityLabel={title}>
-      <Tile3D icon={icon} color={color} size={34} />
-      <View style={styles.flex}>
-        <Text variant="subheading">{title}</Text>
-        <Text variant="caption" muted numberOfLines={1}>
-          {sub}
-        </Text>
-      </View>
-      {value ? (
-        <Text variant="caption" weight="semibold" color={COLORS.textSecondary}>
-          {value}
-        </Text>
-      ) : null}
-      <Ionicons name="chevron-forward" size={16} color={COLORS.textMuted} />
-    </PressableScale>
+    <ActionRow icon={icon} color={color} iconStyle="tile" title={title} sub={sub} value={value} onPress={onPress} style={style} />
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS.lg - 2,
-    backgroundColor: COLORS.surface,
-    marginBottom: SPACING.md,
-  },
-  flex: { flex: 1 },
-});

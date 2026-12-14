@@ -12,7 +12,7 @@ export const HINTS: HintDef[] = [
     id: 'deck-decide',
     screen: 'deck',
     icon: 'hand-left',
-    text: 'The industry sends you items. Tap the card, pick a move, and see what it does.',
+    text: 'This month’s decision is on the photo banner. Tap it, pick a move, and see what it does.',
     when: (f) => f.week <= 2 && f.pendingCount > 0,
   },
   {
@@ -47,7 +47,7 @@ export const HINTS: HintDef[] = [
     id: 'deck-story',
     screen: 'deck',
     icon: 'book',
-    text: 'The book up top is your story: this month, this year, the whole career.',
+    text: 'Your Story (in More) is the book of your life: this month, this year, the whole career.',
     when: (f) => f.week >= 5,
   },
 

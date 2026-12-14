@@ -3,7 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { COLORS, SPACING } from '../../constants/theme';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Typography';
-import { formatDate, formatWait } from '../../utils/formatters';
+import { formatWait } from '../../utils/formatters';
 import { usePlayerStore } from '../../store/playerStore';
 import { useGameStore } from '../../store/gameStore';
 import { advanceGate, type AdvanceGate } from '../../systems/live/energySystem';
@@ -29,22 +29,19 @@ export function useAdvanceGate(): AdvanceGate {
 
 interface Props {
   pendingCount: number;
-  /** The month advancing would move into. */
-  nextWeek: number;
   onAdvance: () => void;
   /** Open the decision that is blocking the month. */
   onJumpToDecision: () => void;
 }
 
 /**
- * The one primary action in the game, pinned above the dock so it never
+ * The one primary action in the game, pinned above the tabs so it never
  * moves. While decisions are pending it can't advance time, so it opens
  * what's blocking instead. Out of energy, the calendar waits: it says
  * how long, and everything else in the game stays open.
  */
 export function AdvanceBar({
   pendingCount,
-  nextWeek,
   onAdvance,
   onJumpToDecision,
 }: Props) {
@@ -57,11 +54,11 @@ export function AdvanceBar({
     : waiting
       ? `Next month in ${formatWait(gate.msLeft)}`
       : gate.cost > 0
-        ? `Advance to ${formatDate(nextWeek)} · ${gate.cost} energy`
-        : `Advance to ${formatDate(nextWeek)}`;
+        ? `Next Month · ${gate.cost} energy`
+        : 'Next Month';
 
   return (
-    <View style={styles.bar}>
+    <View>
       {waiting ? (
         <Text variant="caption" color={COLORS.textSecondary} center style={styles.note}>
           Out of energy. Your phone and your story are still open.
@@ -69,7 +66,7 @@ export function AdvanceBar({
       ) : null}
       <Button
         label={label}
-        icon={blocked ? 'albums' : waiting ? 'battery-dead' : 'play-forward'}
+        icon={blocked ? 'albums' : waiting ? 'battery-dead' : 'play'}
         variant={blocked || waiting ? 'secondary' : 'brand'}
         size="lg"
         onPress={blocked ? onJumpToDecision : waiting ? () => playSfx('locked') : onAdvance}
@@ -80,10 +77,5 @@ export function AdvanceBar({
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    paddingHorizontal: SPACING.base + 4,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.xs,
-  },
   note: { marginBottom: SPACING.sm },
 });

@@ -97,5 +97,5 @@ function DeltaFloat({ text, up }: { text: string; up: boolean }) {
 
 const styles = StyleSheet.create({
   delta: { position: 'absolute', left: 0, right: 0, bottom: '100%', alignItems: 'center' },
-  deltaText: { fontFamily: FONTS.families.display['700'], fontSize: 13, lineHeight: 16, letterSpacing: 0.3 },
+  deltaText: { fontFamily: FONTS.families.body['700'], fontSize: 12.5, lineHeight: 16, letterSpacing: 0 },
 });

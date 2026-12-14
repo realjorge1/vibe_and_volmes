@@ -26,6 +26,12 @@ export interface DisclosureFacts {
   canStartLabel: boolean;
   /** At least one business is open to them and affordable. */
   canStartVenture: boolean;
+  /**
+   * Is the late game in this build at all (`mogulEmpire`)? Passed in rather
+   * than read here, so this module stays pure. False never reveals Mogul, so
+   * nothing in the UI can route to it.
+   */
+  mogulEnabled: boolean;
 }
 
 /** Fans at which a career is a real act: tours and the business side matter. */
@@ -50,6 +56,8 @@ function businessDue(f: DisclosureFacts): boolean {
 
 /** Empire · Mogul: a label of their own and businesses, once one is in reach. */
 function mogulDue(f: DisclosureFacts): boolean {
+  // The late game, behind its own build switch as well as its reveal.
+  if (!f.mogulEnabled) return false;
   return f.ownsLabel || f.ventures > 0 || f.canStartLabel || f.canStartVenture;
 }
 

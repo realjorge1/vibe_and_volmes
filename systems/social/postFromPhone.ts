@@ -9,6 +9,7 @@ import { importPhoto, type DeviceAsset } from './deviceGallery';
 import { postBoost, type RealPhoto } from './realPhotos';
 import { notifyMyPost, notifyStoryReplies } from '../notifications/triggers';
 import { readDevicePhoto, readStock } from './sense';
+import { vibeSignal } from '../../store/vibeStore';
 
 /**
  * Posting from the phone apps: one path for VibeGram, Chirp and TokTalk.
@@ -38,7 +39,7 @@ export interface PhonePost {
 
 export type PostResult = { ok: true; post: SocialPost } | { ok: false; reason: 'photo' | 'empty' };
 
-const PLATFORM_NAME: Record<Platform, string> = { chirper: 'Chirp', flashpic: 'VibeGram', tunetok: 'TokTalk', vibestream: 'VibeNews' };
+const PLATFORM_NAME: Record<Platform, string> = { chirper: 'Chirp', flashpic: 'VibeGram', tunetok: 'TokTalk', vibestream: 'Vibeify' };
 
 export async function postFromPhone(o: PhonePost): Promise<PostResult> {
   const now = Date.now();
@@ -81,6 +82,8 @@ export async function postFromPhone(o: PhonePost): Promise<PostResult> {
 
   useRealPhotoStore.getState().add(imported);
   useSocialStore.getState().addAuthored(post);
+  // Talking in public, by choice (systems/vibe).
+  vibeSignal('loud');
   if (!story) notifyMyPost(post.id);
   else notifyStoryReplies(post);
   reward(o.platform, now);

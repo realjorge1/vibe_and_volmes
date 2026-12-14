@@ -135,7 +135,7 @@ test('feedHighlights: one ping per app, the news app only for news', () => {
   const picks = feedHighlights(posts, 3);
   assert.equal(picks.length, 2);
   assert.equal(picks[0].account.id, 'news-1', 'the verified outlet wins');
-  assert.ok(!picks.some((p) => p.platform === 'vibestream'), 'no non-news on VibeNews');
+  assert.ok(!picks.some((p) => p.platform === 'vibestream'), 'no non-news on Vibeify');
   assert.equal(new Set(picks.map((p) => p.platform)).size, picks.length);
 });
 

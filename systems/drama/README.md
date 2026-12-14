@@ -15,7 +15,7 @@ follow them through the whole game.
 | `feedPosts.ts`, `feed.ts` | Composed takes → real feed posts (account, app, media, engagement via `computeEngagement`, so the fame relevance damping still applies) |
 | `rivalWar.ts` (pure) | Public-opinion score per rival, escalation phases, what each rival move does |
 | `dmEngine.ts` (pure) | Weekly inbox (busier with fame, romance capped to one opener per 2 weeks), follow-ups when ignored, resolving quick replies (stat-tilted rolls) |
-| `publish.ts` | Store glue: build the discourse input; `spawnMoment` = headline + trend + reactions + VibeNews article + Chronicle entry |
+| `publish.ts` | Store glue: build the discourse input; `spawnMoment` = headline + trend + reactions + Vibeify episode + Chronicle entry |
 | `dramaTick.ts` | Weekly heartbeat (in `weekEngine` step 5e, after the rivalry engine, before events and the feed) |
 
 Content is data: `data/drama/` (takes, comments, crowd names, DM arcs),
@@ -36,7 +36,7 @@ Content is data: `data/drama/` (takes, comments, crowd names, DM arcs),
 ## Where it shows
 
 Phone apps (feed posts, memes, polls, comments, DMs in VibeGram/Chirp/TokTalk,
-VibeNews articles), phone notifications (DMs), the Deck (week notes and
+Vibeify episodes), phone notifications (DMs), the Deck (week notes and
 reply results), Life (Beef and Give back activities, faces in People),
 Empire (the war tug-of-war and "the talk"), and the Chronicle.
 

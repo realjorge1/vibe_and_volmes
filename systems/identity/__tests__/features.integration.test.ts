@@ -186,9 +186,28 @@ test('callbacks: a seed comes back years later, naming the same person', () => {
   assert.ok(told.title.includes('Dre'));
   assert.equal(told.callback?.note, 'You lent Dre $500.');
   assertFilled(told);
-  consumeSeed(told.seedId!);
+  consumeSeed(told.seedId!, useGameStore.getState().week, told.title);
   assert.equal(useIdentityStore.getState().seeds.length, 0);
   assert.equal(useIdentityStore.getState().callbacksPaid, 1);
+  const log = useIdentityStore.getState().seedLog;
+  assert.equal(log[0].outcome, 'came-back', 'the screen remembers it came back');
+  assert.equal(log[0].note, 'You lent Dre $500.');
+  assert.equal(log[0].title, told.title);
+});
+
+test('callbacks: a seed nobody paid off is let go where the player can see it', () => {
+  const week = useGameStore.getState().week;
+  plantSeed({ kind: 'no-payoff-kind', after: [1, 1], who: 'none', note: 'You promised the old crew a reunion.' }, week);
+  const seed = useIdentityStore.getState().seeds[0];
+  assert.equal(useIdentityStore.getState().seedsPlanted, 1);
+  useIdentityStore.getState().fadeSeeds(seed.expiresWeek - 1);
+  assert.equal(useIdentityStore.getState().seeds.length, 1, 'still inside its window');
+  useIdentityStore.getState().fadeSeeds(seed.expiresWeek);
+  const s = useIdentityStore.getState();
+  assert.equal(s.seeds.length, 0);
+  assert.equal(s.seedsFaded, 1);
+  assert.equal(s.seedLog[0].outcome, 'faded');
+  assert.equal(s.seedLog[0].note, 'You promised the old crew a reunion.');
 });
 
 test('every callback payoff has a planter, and every referenced trait and charge exists', () => {

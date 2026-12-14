@@ -1,4 +1,4 @@
-import '../../__testing__/nativeMocks';
+import { resetFakeDb } from '../../__testing__/nativeMocks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -11,6 +11,9 @@ import {
   setFlagForTests,
   type FeatureFlagId,
 } from '../../../constants/featureFlags';
+import { usePlayerStore } from '../../../store/playerStore';
+import { useGameStore } from '../../../store/gameStore';
+import { initializeFirstWeek, runWeekTransition } from '../../weekEngine';
 
 /**
  * The flag registry's own contract, plus the one claim it makes that could
@@ -102,4 +105,46 @@ test('a flag marked wired is actually consulted somewhere', () => {
   // Sanity: the two gates this pass wired are the ones we think they are.
   assert.ok(code.includes("isEnabled('cloudAi')"), 'the AI router must consult cloudAi');
   assert.ok(code.includes("isEnabled('communityPublish')"), 'cloudSync must consult communityPublish');
+});
+
+test('turning any flag off cannot break a month', () => {
+  // The registry's own promise: "a flag can only ever take something away, so
+  // turning one off is always safe: no save migration, no lost data, no
+  // crash." That is only true if somebody checks, so this plays a month with
+  // each flag forced off, one at a time, and then with ALL of them off.
+  const play = (label: string): void => {
+    resetFakeDb();
+    useGameStore.getState().reset();
+    usePlayerStore.getState().createPlayer({
+      artistName: 'Flag',
+      realName: 'Flag Tester',
+      gender: 'nonbinary',
+      genre: 'pop' as never,
+      city: 'lagos',
+      archetype: 'indie-dreamer' as never,
+      startAge: 22,
+    });
+    usePlayerStore.getState().setStatDirect('fans', 25_000);
+    useGameStore.getState().startGame();
+    try {
+      initializeFirstWeek();
+      for (let i = 0; i < 3; i++) {
+        usePlayerStore.getState().setStatDirect('energy', 100);
+        runWeekTransition([], []);
+      }
+    } catch (err) {
+      assert.fail(`${label}: ${(err as Error).message}`);
+    }
+  };
+
+  for (const id of IDS) {
+    resetFlagsForTests();
+    setFlagForTests(id, false);
+    play(`with ${id} off`);
+  }
+
+  resetFlagsForTests();
+  for (const id of IDS) setFlagForTests(id, false);
+  play('with every flag off');
+  resetFlagsForTests();
 });

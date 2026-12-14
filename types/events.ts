@@ -279,6 +279,13 @@ export interface EventHistoryEntry {
   category: EventCategory;
   /** What the move actually did, for the card it stays on. */
   effects?: string[];
+  /**
+   * How the line reads, when it is one of the month's small unasked-for
+   * things (systems/life/flashEngine). Absent on decisions and sim notes.
+   */
+  tone?: 'good' | 'bad' | 'odd';
+  /** Which corner of a life it came from, for the icon beside it. */
+  kind?: string;
 }
 
 export interface ActiveEvent {

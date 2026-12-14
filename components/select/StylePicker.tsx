@@ -82,6 +82,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
-  label: { marginTop: 6, fontSize: 9.5, letterSpacing: 1.1 },
+  label: { marginTop: 6, fontSize: 10, letterSpacing: 0.4 },
   note: { marginTop: SPACING.base, paddingHorizontal: SPACING.sm },
 });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../components/ui/Screen';
 import { Card } from '../components/ui/Card';
@@ -19,6 +19,7 @@ import { seasonView, claimReward } from '../systems/premium/seasonPass';
 import { CURRENCY_PACKS, isBillingLive } from '../systems/premium/billing';
 import { PASSIVE_CONFIG } from '../constants/passiveConfig';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
+import { isEnabled } from '../constants/featureFlags';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 type Tab = 'shop' | 'season' | 'vibes';
@@ -44,7 +45,7 @@ const CATEGORY_ORDER: CosmeticCategory[] = [
   'season-pass',
 ];
 
-export default function StoreModal() {
+function StoreModalScreen() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('shop');
 
@@ -338,3 +339,14 @@ const styles = StyleSheet.create({
   },
   close: { marginTop: SPACING.lg },
 });
+
+/**
+ * The cosmetic store. Billing is a disabled seam, so with this off the
+ * store is simply not in the build.
+ * The route exists in every build, so the flag is checked here too — a deep
+ * link or a stale push can still arrive at it.
+ */
+export default function StoreModalRoute() {
+  if (!isEnabled('premiumStore')) return <Redirect href="/" />;
+  return <StoreModalScreen />;
+}

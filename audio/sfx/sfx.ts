@@ -21,7 +21,19 @@ export type SfxId =
   | 'level'
   | 'release'
   | 'chart'
-  | 'award';
+  | 'award'
+  // The reaction ladder and the sounds for particular kinds of news.
+  | 'tick'
+  | 'combo1'
+  | 'combo2'
+  | 'combo3'
+  | 'combo4'
+  | 'coin'
+  | 'drain'
+  | 'riser'
+  | 'heart'
+  | 'shatter'
+  | 'unlock';
 
 const load = (): Record<SfxId, number> => ({
   good: require('../../assets/sfx/good.wav'),
@@ -34,12 +46,27 @@ const load = (): Record<SfxId, number> => ({
   release: require('../../assets/sfx/release.wav'),
   chart: require('../../assets/sfx/chart.wav'),
   award: require('../../assets/sfx/award.wav'),
+  tick: require('../../assets/sfx/tick.wav'),
+  combo1: require('../../assets/sfx/combo1.wav'),
+  combo2: require('../../assets/sfx/combo2.wav'),
+  combo3: require('../../assets/sfx/combo3.wav'),
+  combo4: require('../../assets/sfx/combo4.wav'),
+  coin: require('../../assets/sfx/coin.wav'),
+  drain: require('../../assets/sfx/drain.wav'),
+  riser: require('../../assets/sfx/riser.wav'),
+  heart: require('../../assets/sfx/heart.wav'),
+  shatter: require('../../assets/sfx/shatter.wav'),
+  unlock: require('../../assets/sfx/unlock.wav'),
 });
 
 const VOLUME: Partial<Record<SfxId, number>> = {
   neutral: 0.5,
   locked: 0.6,
   advance: 0.7,
+  tick: 0.45,
+  riser: 0.55,
+  coin: 0.8,
+  drain: 0.7,
 };
 
 const players = new Map<SfxId, AudioPlayer>();
@@ -105,4 +132,63 @@ export function stopTitleMusic(): void {
     // Already gone.
   }
   music = null;
+}
+
+// ─── The reaction ladder ──────────────────────────────────────────────────────
+
+const COMBO: SfxId[] = ['combo1', 'combo2', 'combo3', 'combo4'];
+
+/**
+ * A run of good calls, climbing. Each good result in a row plays the next
+ * note up — root, third, fifth, octave — and anything that goes badly drops
+ * the run back to the bottom. The rung is held here rather than in a store
+ * because nothing but the sound depends on it; `streakLength` is exported for
+ * the one place that shows it.
+ */
+let streak = 0;
+
+export function streakLength(): number {
+  return streak;
+}
+
+export function resetStreak(): void {
+  streak = 0;
+}
+
+/**
+ * The sound a result makes, sized to the result.
+ *
+ * Tier 0 is deliberately silent: if a one-point nudge chimes, the chime stops
+ * meaning anything. A big moment gets a short riser first, so the payoff is
+ * arrived at instead of just appearing.
+ */
+export function playReaction(tone: EffectTone, tier: 0 | 1 | 2 | 3): void {
+  if (tier === 0 || tone === 'none') {
+    if (tone === 'none') streak = 0;
+    return;
+  }
+  if (tier === 1) {
+    playSfx(tone === 'bad' ? 'drain' : 'tick');
+    if (tone === 'bad') streak = 0;
+    return;
+  }
+  if (tone === 'bad') {
+    streak = 0;
+    playSfx(tier === 3 ? 'shatter' : 'bad');
+    return;
+  }
+  // A good result continues the run.
+  streak = Math.min(COMBO.length, streak + 1);
+  if (tier === 3) {
+    playSfx('riser');
+    setTimeout(() => playSfx(tone === 'great' ? 'great' : 'good'), 380);
+    return;
+  }
+  playSfx(COMBO[streak - 1]);
+}
+
+/** Money landing or leaving, where that is the whole story. */
+export function playMoney(delta: number): void {
+  if (!delta) return;
+  playSfx(delta > 0 ? 'coin' : 'drain');
 }

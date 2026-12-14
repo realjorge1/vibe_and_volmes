@@ -19,7 +19,7 @@ import { realPost, realThread, realTimeline } from '../realworld/posts';
  * news, and the ads between them, following the world's calendar (finals
  * week, a show's finale, the heatwave, the holidays). Each app gets its own
  * kind of post: takes on Chirp, photos on VibeGram, videos on TokTalk,
- * headlines on VibeNews.
+ * headlines, which Vibeify carries as podcast episodes.
  */
 
 export interface EverydayOpts {
@@ -249,7 +249,7 @@ function build(c: Ctx, platform: Platform, i: number, forced?: RegularAccount): 
 
 /**
  * How much of the everyday internet is about the real world: a good share
- * while there's live news (most of VibeNews' general news), a little from
+ * while there's live news (most of the general news), a little from
  * the calendar when offline.
  */
 export function realShare(platform: Platform, topics: readonly RealTopic[]): number {
@@ -379,7 +379,7 @@ export function everydayTrends(week: number, baseYear: number, rnd: Rnd = Math.r
   return out;
 }
 
-/** VibeNews article text for a general news story (null for anything else). */
+/** Episode notes for a general news story (null for anything else). */
 export function newsArticle(post: SocialPost): string[] | null {
   const section = post.vibe?.startsWith('news-') ? (post.vibe.slice(5) as NewsSection) : null;
   if (!section || !ARTICLE[section]) return null;

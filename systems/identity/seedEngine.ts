@@ -1,5 +1,6 @@
-import type { Seed, SeedPlant } from '../../types/identity';
+import type { Seed, SeedLogEntry, SeedPlant } from '../../types/identity';
 import type { EventTrigger, GameEvent } from '../../types/events';
+import { agoPhrase } from '../calendar/calendar';
 
 /**
  * Seeds: choices that come back. Pure.
@@ -78,4 +79,87 @@ export function seedForEvent(
 ): Seed | null {
   const t = seedTrigger(event);
   return t ? seedForTrigger(t, seeds, week, npcStageOf) : null;
+}
+
+// ─── What the player sees ────────────────────────────────────────────────────
+
+/** In its last months before it is let go, a seed is fading. */
+export const FADING_WEEKS = 6;
+
+/** Who a seed is about, for its icon. Never says how it will go. */
+export type SeedWhoKind = 'rival' | 'person' | 'someone' | 'nobody';
+
+export interface SeedLine {
+  id: string;
+  /** The deed, as it was written ("You left Tay on read when they asked for a verse."). */
+  note: string;
+  /** When, in words ("Two years ago"). */
+  when: string;
+  /** It could come back any month now. */
+  stirring: boolean;
+  /** Its window is nearly closed. */
+  fading: boolean;
+  who: SeedWhoKind;
+}
+
+export interface PastSeedLine {
+  id: string;
+  note: string;
+  /** "Came back last month", or "Never came back". */
+  when: string;
+  cameBack: boolean;
+  /** What it came back as. */
+  title?: string;
+}
+
+function sentence(s: string): string {
+  return s.length > 0 ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** "This month", "Last month", "Two years ago". */
+export function whenPhrase(weeksAgo: number): string {
+  return weeksAgo <= 0 ? 'This month' : sentence(agoPhrase(weeksAgo));
+}
+
+function whoOf(seed: Seed): SeedWhoKind {
+  if (seed.rivalId) return 'rival';
+  if (seed.personId) return 'person';
+  if (seed.name || seed.npcId) return 'someone';
+  return 'nobody';
+}
+
+/**
+ * Things that might come back, newest first: what the artist did and how
+ * long ago, in words. No weeks and no odds: only whether it could surface
+ * any month now, and whether it is about to be let go.
+ */
+export function seedLines(seeds: Seed[], week: number): SeedLine[] {
+  return liveSeeds(seeds, week)
+    .slice()
+    .sort((a, b) => b.plantedWeek - a.plantedWeek)
+    .map((seed) => {
+      const fading = isRipe(seed, week) && seed.expiresWeek - week <= FADING_WEEKS;
+      return {
+        id: seed.id,
+        note: seed.note,
+        when: whenPhrase(week - seed.plantedWeek),
+        stirring: isRipe(seed, week) && !fading,
+        fading,
+        who: whoOf(seed),
+      };
+    });
+}
+
+/** The seeds behind the artist, newest first. */
+export function pastSeedLines(log: SeedLogEntry[], week: number): PastSeedLine[] {
+  return log
+    .slice()
+    .sort((a, b) => b.endedWeek - a.endedWeek)
+    .map((e) => ({
+      id: e.id,
+      note: e.note,
+      when: e.outcome === 'came-back' ? `Came back ${whenPhrase(week - e.endedWeek).toLowerCase()}` : 'Never came back',
+      cameBack: e.outcome === 'came-back',
+      title: e.title,
+    }));
 }

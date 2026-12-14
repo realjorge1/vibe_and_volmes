@@ -94,6 +94,11 @@ export interface StoryCast {
   signedLabelName?: string | null;
   /** What's true of this artist. A telling that assumes more isn't told (claims.ts). */
   facts?: StoryFacts;
+  /**
+   * eventId → the tellings this career has already been shown, so a moment
+   * that comes back is told a way it hasn't been told yet.
+   */
+  toldTellings?: Record<string, readonly number[]>;
 }
 
 /**
@@ -485,10 +490,19 @@ export function personalizeEvent(
 
   // One telling of the moment: the base text or one of its variants.
   // `telling` keeps its place in the full list, so the bot can count repeats.
+  //
+  // Which telling is a CYCLE, not a coin flip. Picking uniformly at random
+  // meant an event with five variants was reading word-for-word the same by
+  // its third or fourth appearance, and the ones that come round every year
+  // repeated constantly. Now the tellings this career has already seen are
+  // skipped until they have all been used, then the cycle starts over.
   const tellings = tellingsOf(event);
   const honest = tellings.map((_, i) => i).filter((i) => tellingHolds(tellings[i], cast.facts));
   const pool = honest.length > 0 ? honest : tellings.map((_, i) => i);
-  const telling = pool[Math.floor(rng() * pool.length)] ?? 0;
+  const seen = cast.toldTellings?.[event.id] ?? [];
+  const unseen = pool.filter((i) => !seen.includes(i));
+  const choose = unseen.length > 0 ? unseen : pool;
+  const telling = choose[Math.floor(rng() * choose.length)] ?? 0;
   const told = tellings[telling] ?? tellings[0];
 
   return {

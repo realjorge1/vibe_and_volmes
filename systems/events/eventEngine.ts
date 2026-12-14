@@ -28,6 +28,8 @@ export interface EventContext {
   hasReleasedTrack: boolean;
   eventHistory: string[];
   eventCooldowns: Record<string, number>;
+  /** eventId → tellings already shown, so repeats read differently. */
+  toldTellings?: Record<string, readonly number[]>;
   // ─── Phase 3 context ───
   hasContract: boolean;
   onTour: boolean;
@@ -319,7 +321,15 @@ export function noveltyWeight(event: GameEvent, ctx: Pick<EventContext, 'week' |
  */
 export function generateWeekEvents(ctx: EventContext): GameEvent[] {
   const fameLevel = getFameLevelNumber(ctx.stats.fans);
-  const count = Math.max(EVENTS_PER_WEEK[fameLevel] ?? 1, ctx.inJail ? 1 : 0);
+  // Inside, the month offers ONE thing. A famous artist's slate is two or
+  // three cards, but almost nothing outside jail is eligible while they're
+  // in it, so a full slate was three jail cards a month out of a pool of
+  // about a dozen — the single biggest source of repetition in the game, and
+  // it made serving time feel like the game had broken. A confined life
+  // offering one decision a month is also simply truer.
+  // (This was `Math.max(slate, inJail ? 1 : 0)`, which is a floor of 1 on a
+  // number already at least 1, so it never did anything.)
+  const count = ctx.inJail ? 1 : EVENTS_PER_WEEK[fameLevel] ?? 1;
 
   const pool = getEligibleEvents(ctx);
   if (pool.length === 0) return [];

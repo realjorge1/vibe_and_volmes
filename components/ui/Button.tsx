@@ -7,12 +7,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS, FONTS, GAME, GRADIENTS, RADIUS, SPACING } from '../../constants/theme';
+import { COLORS, FONTS, GRADIENTS, SHADOW, SPACING } from '../../constants/theme';
+import { Icon } from '../kit/Icon';
 import { Text } from './Typography';
 
 type Variant = 'primary' | 'brand' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'gold';
-type Glyph = keyof typeof Ionicons.glyphMap;
 type Stops = readonly [string, string, ...string[]];
 
 interface Props {
@@ -22,30 +21,20 @@ interface Props {
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
-  /** Ionicons glyph drawn before the label. */
+  /** Icon drawn before the label (Ionicons name, or `mci:` for Material Community). */
   icon?: string;
-  size?: 'md' | 'lg';
+  /** Icon drawn after the label (an arrow, a chevron). */
+  iconRight?: string;
+  size?: 'sm' | 'md' | 'lg';
   style?: ViewStyle;
 }
 
-/** The lit face of each key, top to bottom. */
-const FACE: Record<Exclude<Variant, 'ghost' | 'outline'>, Stops> = {
-  primary: ['#9B7FFF', '#6F4CF2'],
-  brand: ['#F25AA8', '#8F5BF5'],
-  secondary: ['#2A3553', '#1F2842'],
+/** The pill's fill, left to right. */
+const FILL: Partial<Record<Variant, Stops>> = {
+  primary: GRADIENTS.primary,
+  brand: GRADIENTS.primary,
   danger: GRADIENTS.danger,
   gold: GRADIENTS.gold,
-};
-
-/** The extruded edge each key sits on. */
-const LIP: Record<Variant, string> = {
-  primary: '#3F26A8',
-  brand: '#57259C',
-  secondary: '#111830',
-  outline: 'transparent',
-  danger: '#8A1631',
-  gold: '#A85E0A',
-  ghost: 'transparent',
 };
 
 const FG: Record<Variant, string> = {
@@ -58,11 +47,13 @@ const FG: Record<Variant, string> = {
   gold: '#3A2200',
 };
 
+const HEIGHT = { sm: 36, md: 44, lg: 52 } as const;
+const LABEL = { sm: 14, md: 15, lg: 16 } as const;
+
 /**
- * The game's buttons: a clean key on a darker lip that sinks into it while
- * pressed, so a tap feels physical (no animation needed: the pressed frame
- * is just drawn lower). Labels in the display face, in caps. Outline and
- * ghost stay flat, so only what matters on a screen stands up.
+ * The game's buttons: rounded pills. The main action is a purple gradient
+ * pill with a soft shadow of its own color under it; secondary actions sit
+ * on a violet fill; outline and ghost stay flat. Labels in sentence case.
  */
 export function Button({
   label,
@@ -72,16 +63,15 @@ export function Button({
   loading,
   fullWidth,
   icon,
+  iconRight,
   size = 'md',
   style,
 }: Props) {
   const inactive = disabled || loading;
   const fg = FG[variant];
-  const ghost = variant === 'ghost';
-  const flat = ghost || variant === 'outline';
-  const lip = flat ? 0 : GAME.lip;
-  const faceH = size === 'lg' ? 52 : 42;
-  const radius = size === 'lg' ? RADIUS.lg - 2 : RADIUS.md + 2;
+  const fill = FILL[variant];
+  const h = variant === 'ghost' ? Math.min(HEIGHT[size], 40) : HEIGHT[size];
+  const loud = (variant === 'primary' || variant === 'brand') && !inactive;
 
   return (
     <Pressable
@@ -92,54 +82,45 @@ export function Button({
       accessibilityState={{ disabled: !!inactive }}
       style={[fullWidth && styles.fullWidth, inactive && styles.disabled, style]}
     >
-      {({ pressed }) => {
-        const down = pressed && !inactive ? lip : 0;
-        return (
-          <View
-            style={[
-              styles.shell,
-              { borderRadius: radius, paddingBottom: lip - down, paddingTop: down },
-              !flat && { backgroundColor: LIP[variant] },
-            ]}
-          >
-            <View
-              style={[
-                styles.face,
-                { minHeight: faceH, borderRadius: radius },
-                variant === 'outline' && styles.outlineFace,
-                ghost && styles.ghostFace,
-              ]}
-            >
-              {!flat ? (
-                <LinearGradient
-                  colors={FACE[variant as keyof typeof FACE]}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={StyleSheet.absoluteFill}
-                />
-              ) : null}
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.pill,
+            { minHeight: h, borderRadius: h / 2 },
+            loud && SHADOW.pill,
+            variant === 'secondary' && styles.secondary,
+            variant === 'outline' && styles.outline,
+            pressed && !inactive && styles.pressed,
+          ]}
+        >
+          {fill ? (
+            <LinearGradient
+              colors={fill}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={[StyleSheet.absoluteFill, { borderRadius: h / 2 }]}
+            />
+          ) : null}
+          {fill ? <View style={[styles.sheen, { borderTopLeftRadius: h / 2, borderTopRightRadius: h / 2 }]} /> : null}
 
-              {loading ? (
-                <ActivityIndicator color={fg} />
-              ) : (
-                <View style={styles.content}>
-                  {icon ? <Ionicons name={icon as Glyph} size={size === 'lg' ? 19 : 16} color={fg} /> : null}
-                  <Text
-                    variant="subheading"
-                    color={fg}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.75}
-                    style={[styles.label, size === 'lg' && styles.lgLabel, ghost && styles.ghostLabel]}
-                  >
-                    {ghost ? label : label.toUpperCase()}
-                  </Text>
-                </View>
-              )}
+          {loading ? (
+            <ActivityIndicator color={fg} />
+          ) : (
+            <View style={styles.content}>
+              {icon ? <Icon name={icon} size={size === 'lg' ? 19 : 17} color={fg} /> : null}
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={[styles.label, { color: fg, fontSize: LABEL[size] }, variant === 'ghost' && styles.ghostLabel]}
+              >
+                {label}
+              </Text>
+              {iconRight ? <Icon name={iconRight} size={size === 'lg' ? 19 : 17} color={fg} /> : null}
             </View>
-          </View>
-        );
-      }}
+          )}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -147,24 +128,28 @@ export function Button({
 const styles = StyleSheet.create({
   fullWidth: { width: '100%' },
   disabled: { opacity: 0.42 },
-  shell: { overflow: 'hidden' },
-  face: {
+  pill: {
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  outlineFace: { borderWidth: 1, borderColor: COLORS.borderLight },
-  ghostFace: { backgroundColor: 'transparent' },
+  secondary: { backgroundColor: COLORS.surface3 },
+  outline: { borderWidth: 1, borderColor: COLORS.borderLight },
+  pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
+  sheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '50%',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
   content: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, maxWidth: '100%' },
   label: {
-    fontFamily: FONTS.families.display['700'],
-    fontSize: 16,
+    fontFamily: FONTS.families.body['600'],
     lineHeight: 20,
-    letterSpacing: 0.9,
+    letterSpacing: -0.1,
     flexShrink: 1,
   },
-  lgLabel: { fontSize: 19, lineHeight: 24, letterSpacing: 1.1 },
-  ghostLabel: { fontFamily: FONTS.families.body['600'], fontSize: 14, lineHeight: 19, letterSpacing: 0.1 },
+  ghostLabel: { fontFamily: FONTS.families.body['500'] },
 });

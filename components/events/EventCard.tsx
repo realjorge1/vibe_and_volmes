@@ -54,7 +54,7 @@ export function EventCard({ event, progress, children }: Props) {
       <View style={styles.scene}>
         <Photo photo={photo} style={StyleSheet.absoluteFill} priority="high" />
         <LinearGradient
-          colors={['rgba(14,21,39,0.1)', 'rgba(14,21,39,0.45)', PANEL]}
+          colors={['rgba(29,24,56,0.1)', 'rgba(29,24,56,0.45)', PANEL]}
           locations={[0, 0.5, 1]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
@@ -62,7 +62,7 @@ export function EventCard({ event, progress, children }: Props) {
         />
         <View style={styles.sceneTop}>
           <Text variant="label" color="#FFFFFF" style={[styles.channel, { backgroundColor: withAlpha(color, 0.85) }]}>
-            {categoryChannel(event.category).toUpperCase()}
+            {categoryChannel(event.category)}
           </Text>
           {progress ? <Text style={styles.progress}>{progress}</Text> : null}
         </View>
@@ -89,7 +89,7 @@ export function CallbackNote({ week, note }: { week: number; note: string }) {
       <Ionicons name="time-outline" size={14} color={COLORS.gold} />
       <View style={styles.flex}>
         <Text variant="label" color={COLORS.gold}>
-          {`THE PAST COMES BACK · ${formatDate(week).toUpperCase()}`}
+          {`The past comes back · ${formatDate(week)}`}
         </Text>
         <Text variant="caption" color={COLORS.textSecondary} style={styles.callbackNote}>
           {note}
@@ -115,21 +115,21 @@ const styles = StyleSheet.create({
   },
   sceneTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   channel: {
-    fontSize: 10,
-    letterSpacing: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.sm,
+    fontSize: 11.5,
+    letterSpacing: 0.1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 11,
     overflow: 'hidden',
   },
-  progress: { color: '#FFFFFF', fontFamily: FONTS.families.display['700'], fontSize: 16, lineHeight: 20 },
+  progress: { color: '#FFFFFF', fontFamily: FONTS.families.body['700'], fontSize: 14, lineHeight: 18 },
   title: {
     marginTop: SPACING.xl,
     color: '#FFFFFF',
-    fontFamily: FONTS.families.display['700'],
-    fontSize: 28,
-    lineHeight: 32,
-    letterSpacing: 0.1,
+    fontFamily: FONTS.families.body['700'],
+    fontSize: 23,
+    lineHeight: 29,
+    letterSpacing: -0.5,
   },
   body: { paddingHorizontal: SPACING.base, paddingTop: SPACING.sm, paddingBottom: SPACING.base },
   flex: { flex: 1 },

@@ -21,9 +21,9 @@ import { Text } from '../ui/Typography';
 import { Button } from '../ui/Button';
 import { ListGroup } from '../ui/ListGroup';
 import { formatMoney } from '../../utils/formatters';
+import { GlossIcon } from '../kit/Icon';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../constants/theme';
-
-type Glyph = keyof typeof Ionicons.glyphMap;
+import { isEnabled } from '../../constants/featureFlags';
 
 /** One move: a round key and its name. Why it's unavailable comes up when you tap it. */
 function MoveKey({ icon, color, label, dim, onPress }: { icon: string; color: string; label: string; dim?: boolean; onPress: () => void }) {
@@ -32,11 +32,11 @@ function MoveKey({ icon, color, label, dim, onPress }: { icon: string; color: st
       {({ pressed }) => (
         <>
           <View style={[styles.moveKey, pressed && styles.moveKeyPressed]}>
-            <Ionicons name={icon as Glyph} size={24} color={dim ? COLORS.textMuted : color} />
+            <GlossIcon name={icon} size={26} color={dim ? '#8F89AD' : color} pad={0.12} />
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.moveLabel, dim && styles.moveLabelDim]}>
+              {label}
+            </Text>
           </View>
-          <Text numberOfLines={1} style={[styles.moveLabel, dim && styles.moveLabelDim]}>
-            {label}
-          </Text>
         </>
       )}
     </Pressable>
@@ -60,6 +60,8 @@ export function StudioMoves({ inJail }: { inJail: boolean }) {
 
   const live = () => {
     setMessage(null);
+    // The live-show mini-game is a build switch; with it off there is no door.
+    if (!isEnabled('liveShows')) return;
     if (tonight.length > 0) {
       router.push({ pathname: '/show-modal', params: { key: tonight[0].key } });
       return;
@@ -115,7 +117,7 @@ export function StudioMoves({ inJail }: { inJail: boolean }) {
       ) : null}
       {inJail ? (
         <Text variant="caption" color={COLORS.textMuted} center style={styles.message}>
-          Inside, the only studio is a prison phone (Life · Inside).
+          Inside, the only studio is a prison phone (More · Life).
         </Text>
       ) : null}
     </View>
@@ -170,7 +172,7 @@ export function CatalogPanel({ inJail }: { inJail: boolean }) {
         {({ pressed }) => (
           <View style={[styles.catalogHead, pressed && styles.catalogHeadPressed]}>
             <View style={styles.flex}>
-              <Text style={styles.catalogTitle}>CATALOG & MASTERS</Text>
+              <Text style={styles.catalogTitle}>Catalog & Masters</Text>
               <Text variant="caption" color={COLORS.textSecondary}>
                 {`Paid you ${formatMoney(statement.total)} this month · ${formatStreams(statement.streams)} streams`}
               </Text>
@@ -277,24 +279,25 @@ export function CatalogPanel({ inJail }: { inJail: boolean }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   moves: { marginBottom: SPACING.xl },
-  moveRow: { flexDirection: 'row' },
-  moveCell: { flex: 1, alignItems: 'center' },
+  moveRow: { flexDirection: 'row', gap: 10 },
+  moveCell: { flex: 1 },
   moveKey: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    height: 84,
+    gap: 4,
+    paddingHorizontal: 4,
+    borderRadius: RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.surface2,
+    backgroundColor: COLORS.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border,
   },
-  moveKeyPressed: { backgroundColor: COLORS.surface3 },
+  moveKeyPressed: { backgroundColor: COLORS.surface2, transform: [{ scale: 0.97 }] },
   moveLabel: {
-    marginTop: SPACING.sm,
     color: COLORS.text,
-    fontFamily: FONTS.families.display['600'],
-    fontSize: 15,
-    lineHeight: 19,
-    letterSpacing: 0.3,
+    fontFamily: FONTS.families.body['500'],
+    fontSize: 12.5,
+    lineHeight: 16,
   },
   moveLabelDim: { color: COLORS.textMuted },
   message: { marginTop: SPACING.md },
@@ -304,11 +307,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
     padding: SPACING.base,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     backgroundColor: COLORS.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border,
   },
   catalogHeadPressed: { backgroundColor: COLORS.surface2 },
-  catalogTitle: { color: COLORS.text, fontFamily: FONTS.families.display['700'], fontSize: 19, lineHeight: 23, letterSpacing: 0.6 },
+  catalogTitle: { color: COLORS.text, fontFamily: FONTS.families.body['700'], fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
   catalogBody: { marginTop: SPACING.md },
   bodyNote: { marginBottom: SPACING.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.md },

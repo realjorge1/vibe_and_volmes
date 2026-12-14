@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../components/ui/Screen';
 import { Card } from '../components/ui/Card';
@@ -18,6 +18,7 @@ import { projectScheduledEvents } from '../systems/passive/scheduledEvents';
 import { PASSIVE_CONFIG } from '../constants/passiveConfig';
 import type { ActivityId } from '../types/passive';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
+import { isEnabled } from '../constants/featureFlags';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -29,7 +30,7 @@ function fmtIn(ms: number): string {
   return `in ${d}d ${h % 24}h`;
 }
 
-export default function PlanModal() {
+function PlanModalScreen() {
   const router = useRouter();
   const player = usePlayerStore((s) => s.player);
   const plan = usePlanStore((s) => s.plan);
@@ -228,3 +229,13 @@ const styles = StyleSheet.create({
   actTop: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   done: { marginTop: SPACING.lg },
 });
+
+/**
+ * The daily plan and the away-simulation recap: a second clock.
+ * The route exists in every build, so the flag is checked here too — a deep
+ * link or a stale push can still arrive at it.
+ */
+export default function PlanModalRoute() {
+  if (!isEnabled('passivePlan')) return <Redirect href="/" />;
+  return <PlanModalScreen />;
+}

@@ -118,6 +118,16 @@ export interface ChartEntry {
   trackTitle: string;
   position: number;
   streams: number;
+  /**
+   * WHY it landed there, kept with the entry so the chart screen can explain
+   * a position after the fact instead of only predicting one before release.
+   * Absent on entries from the streams-only path and on saves from before
+   * this was recorded.
+   */
+  score?: number;
+  factors?: ChartFactorBreakdown;
+  /** How many of the world's records out-scored this one that week. */
+  beatenBy?: number;
 }
 
 export type ReleaseReception = 'flop' | 'mixed' | 'solid' | 'hit' | 'smash' | 'viral';
@@ -144,4 +154,20 @@ export interface ReleaseResult {
   chartScore?: number;
   /** Factor breakdown behind the chart position (multi-factor releases only). */
   chartFactors?: ChartFactorBreakdown;
+}
+
+/**
+ * One month of the artist's streaming, as Vibeify's graphs read it. Written
+ * once per week by the week engine (systems/vibeify/log.ts) so the app can
+ * show real growth and real decline instead of guessing from a single
+ * snapshot. Saves from before it existed fall back to the chart history.
+ */
+export interface StreamWeek {
+  week: number;
+  /** Every song's plays this month. */
+  streams: number;
+  /** The fan count at the end of the month (Vibeify shows it as followers). */
+  followers: number;
+  /** Per-song plays this month, trackId → streams. */
+  perTrack: Record<string, number>;
 }

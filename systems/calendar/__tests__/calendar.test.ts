@@ -147,8 +147,13 @@ test('wrapped counts only this year', () => {
 
 test('the chart board: your songs at their positions, the world around them', () => {
   const releases = Array.from({ length: 10 }, (_, i) => ({ npcId: `n${i}`, artist: `Artist ${i}`, followers: 100_000 * (i + 1), momentum: 10, title: `Song ${i}` }));
-  // The real world has 120 artists; filler comes from the biggest 80.
-  const filler = Array.from({ length: 80 }, (_, i) => ({ npcId: `f${i}`, artist: `Filler ${i}`, followers: 20_000 * (i + 1), momentum: 0, title: `Catalog ${i}` }));
+  // The real world has 120 artists; filler comes from the biggest 80, each of
+  // them twice: the record they are pushing, and a deep-catalog cut for the
+  // cold tail of the hundred.
+  const filler = [
+    ...Array.from({ length: 80 }, (_, i) => ({ npcId: `f${i}`, artist: `Filler ${i}`, followers: 20_000 * (i + 1), momentum: 0, title: `Catalog ${i}` })),
+    ...Array.from({ length: 80 }, (_, i) => ({ npcId: `f${i}`, artist: `Filler ${i}`, followers: 20_000 * (i + 1), momentum: 0, title: `Deep cut ${i}`, deep: true })),
+  ];
   const first = buildBoard({
     week: 5,
     prev: null,

@@ -35,6 +35,11 @@ export const JUST_RELEASED_TAG = 'just-released';
 export const PAROLE_TAG = 'on-parole';
 /** Weeks a fresh charge waits for a lawyer before the court appoints one. */
 const LAWYER_DEADLINE = 2;
+/**
+ * The most trouble on the inside can ever add to one sentence, in months.
+ * Without a ceiling the jail events feed the sentence that produces them.
+ */
+export const MAX_ADDED_TIME = 8;
 /** Weeks the "just released" glow lasts (homecoming events read it). */
 const HOMECOMING_WEEKS = 3;
 /** Weeks of parole after probation or release. */
@@ -67,9 +72,29 @@ export function chargeArtist(chargeId: string): void {
   const current = legal.activeCase;
 
   if (current?.stage === 'jailed') {
-    const extra = Math.max(1, Math.round((charge.sentence[0] + charge.sentence[1]) / 2));
-    legal.patchCase({ releaseWeek: (current.releaseWeek ?? week) + extra, sentenceWeeks: current.sentenceWeeks + extra });
-    line(`${charge.label} on the inside. The board added ${extra} more months.`);
+    // Trouble on the inside adds time — but it CANNOT run away with the
+    // career. A yard fight is worth a couple of months and comes round every
+    // few months while inside, so with no ceiling one bad stretch could hold
+    // an artist for decades: the playtest bot found a single yard-tension
+    // card firing twenty times in one career, each stand-your-ground adding
+    // two to five months to the sentence that was producing the card. After
+    // this much added time the board stops listening and the sentence runs
+    // its course.
+    const added = current.sentenceWeeks - (current.baseSentenceWeeks ?? current.sentenceWeeks);
+    const room = Math.max(0, MAX_ADDED_TIME - added);
+    if (room <= 0) {
+      line(`${charge.label} on the inside. It went in your file; your date didn't move.`);
+      legal.save();
+      return;
+    }
+    const wanted = Math.max(1, Math.round((charge.sentence[0] + charge.sentence[1]) / 2));
+    const extra = Math.min(wanted, room);
+    legal.patchCase({
+      releaseWeek: (current.releaseWeek ?? week) + extra,
+      sentenceWeeks: current.sentenceWeeks + extra,
+      baseSentenceWeeks: current.baseSentenceWeeks ?? current.sentenceWeeks,
+    });
+    line(`${charge.label} on the inside. The board added ${extra} more month${extra === 1 ? '' : 's'}.`);
     legal.save();
     return;
   }

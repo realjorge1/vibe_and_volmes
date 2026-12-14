@@ -28,56 +28,55 @@ interface Props extends TextProps {
 const VARIANT_STYLE: Record<Variant, TextStyle> = {
   // Hero numbers.
   display: {
-    fontSize: 56,
+    fontSize: 40,
     fontWeight: '800',
-    lineHeight: 56 * 1.05,
-    letterSpacing: -0.5,
+    lineHeight: 46,
+    letterSpacing: -1.2,
     fontVariant: ['tabular-nums'],
   },
   // Large data readout (metrics, money, fans).
   metric: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '700',
-    lineHeight: 22 * 1.2,
-    letterSpacing: 0,
+    lineHeight: 26,
+    letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },
   title: {
-    fontSize: 23,
+    fontSize: 22,
     fontWeight: '700',
-    lineHeight: 23 * 1.18,
-    letterSpacing: 0.1,
+    lineHeight: 28,
+    letterSpacing: -0.5,
   },
   heading: {
-    fontSize: 19,
+    fontSize: 17,
     fontWeight: '700',
-    lineHeight: 19 * 1.22,
-    letterSpacing: 0.1,
+    lineHeight: 22,
+    letterSpacing: -0.3,
   },
   subheading: {
     fontSize: FONTS.sizes.base,
     fontWeight: '600',
-    lineHeight: FONTS.sizes.base * 1.34,
+    lineHeight: 20,
+    letterSpacing: -0.15,
   },
   body: {
     fontSize: FONTS.sizes.base,
     fontWeight: '400',
-    lineHeight: FONTS.sizes.base * 1.5,
+    lineHeight: 22,
   },
   caption: {
     fontSize: FONTS.sizes.sm,
     fontWeight: '500',
-    lineHeight: FONTS.sizes.sm * 1.42,
+    lineHeight: 18,
   },
-  // Small all-caps label.
+  // Small label (the old all-caps labels; Inter keeps them readable).
   label: {
     fontSize: FONTS.sizes.xs,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+    fontWeight: '600',
+    letterSpacing: 0.5,
   },
 };
-
-const DISPLAY_VARIANTS: ReadonlySet<Variant> = new Set(['display', 'metric', 'title', 'heading']);
 
 type WeightKey = keyof typeof FONTS.families.body;
 
@@ -90,9 +89,9 @@ function weightKey(w: TextStyle['fontWeight']): WeightKey {
 }
 
 /**
- * The one text component. Display variants (display, metric, title,
- * heading) set in Barlow Condensed, everything else in Barlow; the weight (from the variant, `weight`, or a style override) picks
- * the matching font file, because Android cannot synthesize custom weights.
+ * The one text component: Inter at the weight asked for (from the variant,
+ * `weight`, or a style override). The weight picks the matching font file,
+ * because Android cannot synthesize weights of a custom font.
  */
 export function Text({
   variant = 'body',
@@ -103,18 +102,14 @@ export function Text({
   style,
   ...rest
 }: Props) {
-  const flat = StyleSheet.flatten([
+  const flat: TextStyle = StyleSheet.flatten([
     VARIANT_STYLE[variant],
     { color: color ?? (muted ? COLORS.textSecondary : COLORS.text) },
     weight ? { fontWeight: FONTS.weights[weight] } : null,
     center ? { textAlign: 'center' as const } : null,
     style,
-  ]);
-  const family =
-    flat.fontFamily ??
-    FONTS.families[DISPLAY_VARIANTS.has(variant) ? 'display' : 'body'][
-      weightKey(flat.fontWeight)
-    ];
+  ]) ?? {};
+  const family = flat.fontFamily ?? FONTS.families.body[weightKey(flat.fontWeight)];
 
   return (
     <RNText

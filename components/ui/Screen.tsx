@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, SPACING } from '../../constants/theme';
+import { COLORS, GUTTER, SPACING } from '../../constants/theme';
 import { ScreenBackdrop } from '../fx/Backdrop';
 
 interface Props {
@@ -63,7 +63,7 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
-  padded: { paddingHorizontal: SPACING.lg - 4 },
+  padded: { paddingHorizontal: GUTTER },
   scrollContent: { paddingBottom: SPACING['3xl'] },
   // Key art fades into COLORS.bg. The canvas behind it is lighter near the top, so
   // without this the fade's end shows as a hard line, worse the further you scroll.

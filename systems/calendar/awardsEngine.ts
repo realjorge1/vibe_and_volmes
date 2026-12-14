@@ -52,7 +52,7 @@ export function fameScore(fans: number): number {
   return Math.max(0, Math.min(100, (Math.log10(fans + 1) / Math.log10(50_000_000)) * 100));
 }
 
-function peakScore(peak: number | null): number {
+export function peakScore(peak: number | null): number {
   if (peak === null) return 15;
   if (peak === 1) return 100;
   if (peak <= 10) return 88;
@@ -89,7 +89,7 @@ export function playerScore(id: AwardCategoryId, ctx: AwardContext): { score: nu
   }
 }
 
-function npcScore(id: AwardCategoryId, n: NpcCandidate, rng: () => number): number {
+export function npcScore(id: AwardCategoryId, n: NpcCandidate, rng: () => number): number {
   const fame = fameScore(n.followers);
   const noise = (rng() * 2 - 1) * 6;
   switch (id) {

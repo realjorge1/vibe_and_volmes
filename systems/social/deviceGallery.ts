@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 import { fitSize, realKey, REAL_MAX_SIDE, type RealPhoto } from './realPhotos';
 import { prepareSense } from './sense';
+import { isEnabled } from '../../constants/featureFlags';
 
 /**
  * THE PHONE'S REAL GALLERY (native glue).
@@ -36,7 +37,14 @@ export interface DeviceAsset {
   at: number;
 }
 
+/**
+ * With `realPhotos` off the game NEVER asks for photo access and uses its own
+ * bundled camera roll — the biggest single privacy surface in the build, so it
+ * gets a switch of its own. Everything that reaches the player's gallery goes
+ * through this module.
+ */
 export function galleryAvailable(): boolean {
+  if (!isEnabled('realPhotos')) return false;
   return MediaLibrary !== null && Manipulator !== null;
 }
 

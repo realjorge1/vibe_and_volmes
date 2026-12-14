@@ -9,13 +9,13 @@ import type { AppProps } from '../components/phone/hooks';
 import { ChirpApp } from '../components/phone/apps/chirp/ChirpApp';
 import { VibeGramApp } from '../components/phone/apps/vibegram/VibeGramApp';
 import { TokTalkApp } from '../components/phone/apps/toktalk/TokTalkApp';
-import { VibeNewsApp } from '../components/phone/apps/vibenews/VibeNewsApp';
+import { VibeifyApp } from '../components/phone/apps/vibeify/VibeifyApp';
 
 const APPS: Record<Platform, (props: AppProps) => React.ReactNode> = {
   chirper: ChirpApp,
   flashpic: VibeGramApp,
   tunetok: TokTalkApp,
-  vibestream: VibeNewsApp,
+  vibestream: VibeifyApp,
 };
 
 /**

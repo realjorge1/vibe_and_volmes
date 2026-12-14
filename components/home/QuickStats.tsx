@@ -48,8 +48,8 @@ export function QuickStats({ stats }: { stats: PlayerStats }) {
                   {v}
                 </Text>
               </RingGauge>
-              <Text variant="label" muted style={styles.ringLabel}>
-                {r.label.toUpperCase()}
+              <Text variant="caption" muted style={styles.ringLabel}>
+                {r.label}
               </Text>
             </View>
           );
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   rings: { flexDirection: 'row' },
   ringCell: { flex: 1, alignItems: 'center', gap: SPACING.sm },
   ringValue: { fontSize: 14 },
-  ringLabel: { fontSize: 9, letterSpacing: 1.2 },
+  ringLabel: { fontSize: 12, lineHeight: 16 },
   recharge: { marginTop: SPACING.md, fontSize: 12 },
 });

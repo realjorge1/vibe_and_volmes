@@ -285,7 +285,7 @@ function Count({ value, label, color }: { value: number; label: string; color: s
 }
 
 const styles = StyleSheet.create({
-  scrim: { backgroundColor: 'rgba(6,10,20,0.94)' },
+  scrim: { backgroundColor: 'rgba(18,14,36,0.94)' },
   body: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -296,10 +296,10 @@ const styles = StyleSheet.create({
   eyebrow: { letterSpacing: 2.4 },
   copy: { alignItems: 'center', gap: SPACING.xs + 2, maxWidth: 420, alignSelf: 'stretch' },
   title: {
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 38,
-    lineHeight: 42,
-    letterSpacing: 0.4,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.6,
     textAlign: 'center',
   },
   line: { marginTop: SPACING.xs, lineHeight: 21 },

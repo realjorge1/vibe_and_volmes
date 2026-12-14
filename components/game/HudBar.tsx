@@ -66,5 +66,5 @@ export function HudBar({ style, hold }: Props) {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row' },
   cell: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  value: { color: COLORS.text, fontFamily: FONTS.families.display['700'], fontSize: 20, lineHeight: 25, letterSpacing: 0.2 },
+  value: { color: COLORS.text, fontFamily: FONTS.families.body['700'], fontSize: 17, lineHeight: 22, letterSpacing: -0.3 },
 });

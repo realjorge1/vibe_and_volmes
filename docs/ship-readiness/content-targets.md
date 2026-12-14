@@ -10,6 +10,34 @@ something somebody notices in week nine of a beta.
 | **Repeat share** | ≤ **25%** | Of all events slated across the run, the share the player had already seen *in that same career*. A quarter is the ceiling: some repetition is fine (a recurring rival, a yearly ceremony), a third is a game that feels small. |
 | **Word-for-word share** | ≤ **10%** | The share that was the same *telling* again — identical text. A variant of an event counts as new, which is the point: `systems/events/personalize.ts` and the event variants exist so a repeat can read differently. |
 
+### Read these against the arithmetic floor, not against zero
+
+**Neither target is reachable at the standard run length with the library as
+it stands, and no amount of tuning will get there.** The floor is division:
+
+- a 300-month career slates about **690** moments (roughly 2.3 a month);
+- about **245** of the 295 events can come up in any one career;
+- so the best possible repeat share is `1 − 245/690` ≈ **64%**;
+- with 295 base texts plus 109 variant tellings = 404 distinct tellings, the
+  best possible word-for-word share is `1 − 404/690` ≈ **41%**.
+
+Measured today: **68.7%** repeat and **47.6%** word-for-word — within about
+four and six points of those floors respectively. The gate reads FAIL, and it
+will keep reading FAIL until one of three things changes:
+
+1. **more events** — about 500 more to put repeat share near 25%;
+2. **more tellings** — the cheap one, and the one players actually feel: a
+   repeat they haven't read before doesn't register as a repeat. Variants are
+   where the leverage is, not the event count;
+3. **a smaller slate** — fewer decisions a month means fewer draws from the
+   same bag, at the cost of a thinner month.
+
+So treat the targets as a direction of travel and watch the **trend** between
+runs at a fixed seed and length. The per-pool table below is still the useful
+part: a pool circling four events is a real bug, and a pool at its floor is
+not. For reference, the two shares at a 60-month run — which is what most
+players will ever see — come out around 12% and 4%.
+
 Both are percentages of slated events, counted by
 `scripts/playtest/playtest.ts`. They are the owner's numbers to change: they
 are the defaults of `--max-repeat-share` and `--max-verbatim-share`.

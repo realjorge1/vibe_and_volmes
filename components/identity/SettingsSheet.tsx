@@ -156,7 +156,7 @@ export function SettingsSheet({ visible, onClose }: { visible: boolean; onClose:
             title="Phone notifications"
             body={
               hasNotifications
-                ? 'Chirp, VibeGram, TokTalk and VibeNews ping your real notification bar. Off = banners inside the game.'
+                ? 'Chirp, VibeGram, TokTalk and Vibeify ping your real notification bar. Off = banners inside the game.'
                 : 'This build has no notification module yet. Rebuild the app to get real notifications; banners show in the game meanwhile.'
             }
             value={phoneNotifications && hasNotifications}

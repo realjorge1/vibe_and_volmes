@@ -69,10 +69,13 @@ function applyEconomy(bundle: InfluenceBundle, week: number): void {
   const eco = careerStore.economy;
 
   const burn = lifestyleBurn(eco.weeklyBurn, eco.lifestyleTier);
+  // What the music (and everything else the week earned) brought in before
+  // living costs. The side job reads this to decide whether it's still needed.
+  const earned = Math.max(0, bundle.moneyDelta);
   bundle.moneyDelta -= burn;
 
   // The side job keeps the lights on until the music can.
-  const side = sideJobPay(player.stats.fans);
+  const side = sideJobPay(player.stats.fans, earned, burn);
   if (side > 0) {
     bundle.moneyDelta += side;
     careerStore.recordLedger({ week, amount: side, kind: 'side-job', note: 'Side job' });

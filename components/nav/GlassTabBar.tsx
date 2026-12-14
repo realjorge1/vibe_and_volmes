@@ -3,32 +3,37 @@ import { View, Pressable, StyleSheet } from 'react-native';
 // expo-router 58 runs its own tab navigator: the bar gets an emitter and navigateToTab, not `navigation`.
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../../constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useNotificationStore } from '../../store/notificationStore';
+import { COLORS, FONTS, GRADIENTS, SPACING } from '../../constants/theme';
 import { Text } from '../ui/Typography';
 
 type Glyph = keyof typeof Ionicons.glyphMap;
 
-/** Per-tab glyph (outline when idle, filled when focused) and color. */
+/** Per-tab glyph (outline when idle, filled when open) and the color of its screen. */
 export const TAB_META: Record<string, { icon: string; color: string }> = {
-  index: { icon: 'layers', color: COLORS.primary },
-  studio: { icon: 'mic', color: COLORS.secondary },
-  social: { icon: 'chatbubbles', color: COLORS.accent },
-  life: { icon: 'heart', color: '#FF7EBD' },
-  empire: { icon: 'trophy', color: COLORS.gold },
+  index: { icon: 'home', color: COLORS.primary },
+  career: { icon: 'star', color: COLORS.primary },
+  studio: { icon: 'mic', color: COLORS.primary },
+  social: { icon: 'people', color: COLORS.primary },
+  more: { icon: 'grid', color: COLORS.primary },
 };
+
+const IDLE = '#7E7799';
+const SLAB = '#171231';
 
 function TabItem({
   label,
   icon,
-  color,
   focused,
+  badge,
   onPress,
   onLongPress,
 }: {
   label: string;
   icon: string;
-  color: string;
   focused: boolean;
+  badge: number;
   onPress: () => void;
   onLongPress: () => void;
 }) {
@@ -39,27 +44,51 @@ function TabItem({
       style={styles.item}
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
-      accessibilityLabel={label}
+      accessibilityLabel={badge > 0 ? `${label}, ${badge} new` : label}
     >
-      <Ionicons
-        name={(focused ? icon : `${icon}-outline`) as Glyph}
-        size={23}
-        color={focused ? color : COLORS.textMuted}
-      />
-      <Text variant="label" color={focused ? COLORS.text : COLORS.textMuted} style={styles.label} numberOfLines={1}>
-        {label.toUpperCase()}
-      </Text>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.slot, pressed && !focused && styles.slotPressed]}>
+            {/* The open tab's icon sits on a lit purple pill — the one thing on the bar that glows. */}
+            {focused ? (
+              <LinearGradient
+                colors={GRADIENTS.primary}
+                start={{ x: 0.2, y: 0 }}
+                end={{ x: 0.8, y: 1 }}
+                style={[StyleSheet.absoluteFill, styles.pill]}
+              />
+            ) : null}
+            <Ionicons
+              name={(focused ? icon : `${icon}-outline`) as Glyph}
+              size={focused ? 21 : 22}
+              color={focused ? '#FFFFFF' : IDLE}
+            />
+            {badge > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text numberOfLines={1} style={[styles.label, focused ? styles.labelOn : styles.labelOff]}>
+            {label}
+          </Text>
+        </>
+      )}
     </Pressable>
   );
 }
 
 /**
- * The dock: a plain bar along the bottom edge. The screen you're on lights
- * up in its color; everything else stays out of the way.
+ * The tab bar: five tabs on an opaque slab, lit along its top edge. The open
+ * one rides a purple pill with a filled glyph and a white label; the rest are
+ * outline glyphs in grey. Social carries a red count when the apps have
+ * something new.
  */
 export function GlassTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const unread = useNotificationStore((s) => s.items.reduce((n, i) => n + (!i.read && i.app !== 'game' ? 1 : 0), 0));
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, SPACING.sm) }]}>
+      <View style={styles.topLight} />
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const focused = state.index === index;
@@ -77,8 +106,8 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, insets
             key={route.key}
             label={label}
             icon={meta.icon}
-            color={meta.color}
             focused={focused}
+            badge={route.name === 'social' ? unread : 0}
             onPress={onPress}
             onLongPress={onLongPress}
           />
@@ -91,11 +120,47 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, insets
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    paddingTop: SPACING.sm + 2,
-    backgroundColor: 'rgba(8,13,26,0.97)',
+    paddingTop: SPACING.sm,
+    backgroundColor: SLAB,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.border,
+    borderTopColor: 'rgba(0,0,0,0.5)',
+  },
+  // The lit edge along the top of the slab, inside the dark hairline.
+  topLight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(255,255,255,0.11)',
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingBottom: 2 },
-  label: { fontSize: 9.5, letterSpacing: 0.8 },
+  slot: {
+    width: 56,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
+  slotPressed: { opacity: 0.6 },
+  pill: { borderRadius: 16, boxShadow: '0px 4px 12px rgba(108,59,242,0.5)' },
+  label: { fontFamily: FONTS.families.body['600'], fontSize: 11, lineHeight: 14, letterSpacing: -0.1 },
+  labelOn: { color: COLORS.text, fontFamily: FONTS.families.body['700'] },
+  labelOff: { color: IDLE },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 11,
+    minWidth: 17,
+    height: 17,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: COLORS.negative,
+    borderWidth: 2,
+    borderColor: SLAB,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#FFFFFF', fontFamily: FONTS.families.body['700'], fontSize: 9.5, lineHeight: 11 },
 });

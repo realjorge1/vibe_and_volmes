@@ -89,7 +89,7 @@ export const REGULARS: readonly RegularAccount[] = [
   acct({ id: 'ev-tobi', username: 'Tobi', handle: 'tobi.wav', followers: 760, isVerified: false, preferredPlatforms: ['chirper', 'tunetok'], vibes: ['life', 'gaming', 'work'], avatar: { kind: 'face', gender: 'man' }, bio: 'professional overthinker' }),
   // Weather
   acct({ id: 'ev-weathernow', username: 'Weather Now', handle: 'weathernow', followers: 2_000_000, isVerified: true, preferredPlatforms: ['chirper', 'vibestream'], vibes: ['weather'], avatar: { kind: 'logo', text: '☀', bg: '#0EA5E9', fg: '#FFFFFF' }, sections: ['weather'], bio: 'forecasts you can actually use', accountType: 'news' }),
-  // News outlets (VibeNews)
+  // News outlets (their shows on Vibeify)
   acct({ id: 'ev-ledger', username: 'The Daily Ledger', handle: 'dailyledger', followers: 6_200_000, isVerified: true, preferredPlatforms: ['vibestream', 'chirper'], vibes: ['news'], avatar: { kind: 'logo', text: 'DL', bg: '#111111', fg: '#FFFFFF' }, sections: ['world', 'business'], bio: 'news, plainly', accountType: 'news' }),
   acct({ id: 'ev-metrowire', username: 'Metro Wire', handle: 'metrowire', followers: 3_400_000, isVerified: true, preferredPlatforms: ['vibestream', 'chirper'], vibes: ['news'], avatar: { kind: 'logo', text: 'MW', bg: '#B91C1C', fg: '#FFFFFF' }, sections: ['world', 'health', 'weather'], bio: 'the city and the world, every hour', accountType: 'news' }),
   acct({ id: 'ev-sportsdesk', username: 'Sports Desk', handle: 'sportsdesk', followers: 4_100_000, isVerified: true, preferredPlatforms: ['vibestream', 'chirper'], vibes: ['news', 'sports'], avatar: { kind: 'logo', text: 'SD', bg: '#1D4ED8', fg: '#FFFFFF' }, sections: ['sports'], bio: 'scores, trades, takes', accountType: 'news' }),

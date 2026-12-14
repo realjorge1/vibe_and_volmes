@@ -4,6 +4,7 @@ import {
   areNotificationsEnabled,
   cancelAllNotifications,
   cancelNotifications,
+  deleteNotificationChannels,
   ensureNotificationChannels,
   notificationsAvailable,
   postNotification,
@@ -15,6 +16,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { planAvatar } from '../visuals/scenes';
 import { photoByKey } from '../visuals/photoIndex';
 import { NOTIFY_APPS, summaryLine } from './compose';
+import { isEnabled } from '../../constants/featureFlags';
 
 /**
  * DELIVERY.
@@ -30,15 +32,26 @@ const SUMMARY_ID: Record<PhoneApp, number> = { chirper: 91, flashpic: 92, tuneto
 
 let channelsReady = false;
 
+/**
+ * Channels the game used to have. Kept here so a device that already has a
+ * build installed does not keep showing them in its notification settings.
+ * `pulsenews` belonged to VibeNews, which Vibeify replaced.
+ */
+const RETIRED_CHANNELS: readonly string[] = ['pulsenews'];
+
 function ensureChannels(): void {
   if (channelsReady) return;
   channelsReady = ensureNotificationChannels(
     Object.values(NOTIFY_APPS).map((a) => ({ id: a.channel, name: a.channelName, description: a.description }))
   );
+  if (channelsReady) deleteNotificationChannels(RETIRED_CHANNELS);
 }
 
 /** True when real notifications can be posted right now. */
 export function nativeNotificationsOn(): boolean {
+  // Build switch, on top of the player's setting and the OS permission,
+  // for a beta that has to stay silent.
+  if (!isEnabled('phoneNotifications')) return false;
   if (!useSettingsStore.getState().phoneNotifications) return false;
   return areNotificationsEnabled();
 }

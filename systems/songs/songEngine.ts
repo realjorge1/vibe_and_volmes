@@ -7,7 +7,7 @@ import { evaluateSong } from '../../audio/scoring/scoreEngine';
 import { buildProducedSong, producedSongToTrack } from '../../audio/metadata/songMetadata';
 import { getBeat } from '../../data/beats/beatCatalog';
 import { simulateRelease, type ReleaseChartOpts } from '../music/musicEngine';
-import { liveChartReads } from '../charts/chartContext';
+import { chartField, liveChartReads } from '../charts/chartContext';
 import { combineFeatures } from '../../data/collabs/featureRoster';
 import { clamp } from '../../utils/random';
 import { combinePromo, promoteTrack, type PromoPlan } from '../music/promo';
@@ -110,6 +110,9 @@ export function produceAndRelease(
   const marketingScore = promo ? promo.marketing : marketingToScore(draft.marketingBudget);
   const reads = liveChartReads(player.stats);
   const opts: ReleaseChartOpts = {
+    // Release day is a contest too: the debut is ranked against whatever the
+    // world already has out this week.
+    field: chartField(week),
     streamMultiplier:
       ROLLOUT_STREAM_MULT[draft.rollout] *
       (1 + (marketingScore / 100) * 0.8) *

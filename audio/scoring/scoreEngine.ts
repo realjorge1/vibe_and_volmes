@@ -18,6 +18,8 @@ import {
 } from '../../constants/audioConfig';
 import { clamp, gaussRand, chance } from '../../utils/random';
 import { meteringToAmplitude, estimateTimingStability } from '../waveform/waveform';
+import { beatTightness, envelopeOf, phrasing } from '../waveform/rhythm';
+import { getBeat } from '../../data/beats/beatCatalog';
 
 /**
  * The "simulated AI evaluation". There is no model here — it's a layered
@@ -79,16 +81,68 @@ const REAL_TAKE_FLOOR = 55;
 /** The harshest verdict a song with a real take can get. */
 const REAL_TAKE_VERDICT_FLOOR = 45;
 
-function performancePillar(p: Player, rec: VocalRecording | null): number {
+/**
+ * What the performance was worth.
+ *
+ * With a real take this reads FIVE things, not three. It used to be loudness,
+ * envelope variance and duration, which between them cannot tell a verse from
+ * a held note — a steady hum at a good level for forty-five seconds scored the
+ * same as a performance, because a flat wall has tidy variance and plenty of
+ * coverage. Two readings fix that, both from the envelope the recorder
+ * already saves (`audio/waveform/rhythm.ts`):
+ *
+ *   - PHRASING: does the take have phrase starts, in a human range, with a
+ *     voice that moves — or is it one undifferentiated sound?
+ *   - TIGHTNESS: do those phrases land on the beat's grid? Every beat in the
+ *     catalogue publishes a real `bpm`, and the booth records the playback
+ *     rate and the lead-in (`TakeSync`), so this is measurable and was simply
+ *     never measured. When there's no beat or too few phrases to judge, it
+ *     returns null and is left out rather than guessed at.
+ *
+ * There is still no pitch here: nothing decodes PCM on purpose, so the engine
+ * cannot hear whether a note was in tune and doesn't claim to.
+ *
+ * The floor rule is untouched and must stay: a real take can only ever raise
+ * a song. These numbers decide how far it raises it, never that it hurt.
+ */
+function performancePillar(p: Player, rec: VocalRecording | null, beat: Beat | null): number {
   const s = p.stats;
   const skill = s.vocalSkill * 0.5 + s.charisma * 0.2 + s.discipline * 0.1;
   const statRead = clamp(skill + s.talent * 0.2, 1, 100);
   // No real take (e.g. simulated path): the pure stat read.
   if (!rec) return statRead;
   const confidence = meteringToAmplitude(rec.meteringAvg) * 100; // loud + present
-  const timing = estimateTimingStability(rec.peaks);
+  const steadiness = estimateTimingStability(rec.peaks);
+  // Read the envelope at the rate it was recorded at where we have it; the
+  // renderer's 64 buckets are far too coarse for anything about timing.
+  const env = envelopeOf(rec);
+  const shaped = phrasing(env.values, env.hz);
   const lengthFit = clamp((rec.durationSec / 45) * 100, 25, 100); // ~45s+ feels full
-  const heard = clamp(skill * 0.45 + confidence * 0.22 + timing * 0.22 + lengthFit * 0.11, 1, 100);
+  // The grid the take was sung to: the beat it was recorded over if the booth
+  // captured the sync, otherwise the beat it is being put on.
+  const gridBeat = rec.sync ? getBeat(rec.sync.beatId) ?? beat : beat;
+  const tight = beatTightness(
+    env.values,
+    env.hz,
+    gridBeat ? { bpm: gridBeat.bpm, beatRate: rec.sync?.beatRate, leadSec: rec.sync?.leadSec } : null
+  );
+
+  // Weights over whichever readings exist, so a take with no beat to judge
+  // against isn't quietly penalised for the missing one.
+  const parts: { value: number; weight: number }[] = [
+    { value: skill, weight: 0.4 },
+    { value: confidence, weight: 0.14 },
+    { value: shaped, weight: 0.18 },
+    { value: steadiness, weight: 0.08 },
+    { value: lengthFit, weight: 0.08 },
+  ];
+  if (tight !== null) parts.push({ value: tight, weight: 0.18 });
+  const total = parts.reduce((n, part) => n + part.weight, 0);
+  const heard = clamp(
+    parts.reduce((n, part) => n + part.value * part.weight, 0) / total,
+    1,
+    100
+  );
   return Math.max(heard, statRead, REAL_TAKE_FLOOR);
 }
 
@@ -156,8 +210,8 @@ export function evaluateSong(input: EvaluateInput): SongScore {
 
   const breakdown: SongScoreBreakdown = {
     performance: recording
-      ? Math.max(REAL_TAKE_FLOOR, jitter(performancePillar(player, recording)))
-      : jitter(performancePillar(player, recording)),
+      ? Math.max(REAL_TAKE_FLOOR, jitter(performancePillar(player, recording, beat)))
+      : jitter(performancePillar(player, recording, beat)),
     songwriting: jitter(songwritingPillar(player, lyrics)),
     production: jitter(productionPillar(player, beat, mix)),
     starPower: jitter(starPowerPillar(player)),

@@ -1,6 +1,6 @@
 # The social layer
 
-What fills the phone apps (Chirp, VibeGram, TokTalk, VibeNews): posts about
+What fills the phone apps (Chirp, VibeGram, TokTalk, Vibeify): posts about
 the artist, the regular internet, other artists, and what the artist posts
 themselves, including their real photos.
 
@@ -113,7 +113,7 @@ only when it clearly fits a light category and nothing in its headlines or
 sources touches politics, religion, crime, deaths, illness, betting, gossip
 or pile-ons. `topics.ts` names stories the way people do ("the Dodgers",
 "Galaxy S27"), `posts.ts` makes the posts (news pages crediting the source,
-people posting and quote-posting, TokTalk videos, VibeNews with the real
+people posting and quote-posting, TokTalk videos, Vibeify episodes with the real
 headline and a link to the real article), the comment threads and the trend
 board entries. Offline, `data/realworld/seasonal.ts` keeps the calendar's
 evergreen topics (playoff baseball, a meteor shower, fashion month). Nothing

@@ -8,22 +8,13 @@ import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
-import {
-  BarlowCondensed_400Regular,
-  BarlowCondensed_500Medium,
-  BarlowCondensed_600SemiBold,
-  BarlowCondensed_700Bold,
-  BarlowCondensed_800ExtraBold,
-  BarlowCondensed_900Black,
-} from '@expo-google-fonts/barlow-condensed';
-import {
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  Barlow_700Bold,
-  Barlow_800ExtraBold,
-  Barlow_900Black,
-} from '@expo-google-fonts/barlow';
+// One import per weight, so only these six font files ship (the package root pulls in all eighteen).
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
+import { Inter_900Black } from '@expo-google-fonts/inter/900Black';
 import { GrandHotel_400Regular } from '@expo-google-fonts/grand-hotel';
 import { getDb } from '../database/db';
 import { endSession, screenForPath, startSession } from '../systems/telemetry';
@@ -48,6 +39,9 @@ const NAV_THEME = {
   },
 };
 
+/** Pages pushed over the tabs: full screen, a back arrow, no tab bar. */
+const PAGE = { animation: ANIMATIONS_ENABLED ? ('slide_from_right' as const) : ('none' as const) };
+
 export default function RootLayout() {
   // Where the player is, kept in a ref so the AppState listener (registered
   // once) always reads the current screen rather than the one it closed over.
@@ -56,18 +50,12 @@ export default function RootLayout() {
   screen.current = pathname;
 
   const [fontsLoaded, fontError] = useFonts({
-    BarlowCondensed_400Regular,
-    BarlowCondensed_500Medium,
-    BarlowCondensed_600SemiBold,
-    BarlowCondensed_700Bold,
-    BarlowCondensed_800ExtraBold,
-    BarlowCondensed_900Black,
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
-    Barlow_800ExtraBold,
-    Barlow_900Black,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+    Inter_900Black,
     // VibeGram's script wordmark.
     GrandHotel_400Regular,
   });
@@ -110,6 +98,26 @@ export default function RootLayout() {
                   animation: ANIMATIONS_ENABLED ? 'fade' : 'none',
                 }}
               >
+                {/* The pages: everything the tabs and More lead to. */}
+                <Stack.Screen name="events" options={PAGE} />
+                <Stack.Screen name="stats" options={PAGE} />
+                <Stack.Screen name="shop" options={PAGE} />
+                <Stack.Screen name="relationships" options={PAGE} />
+                <Stack.Screen name="profile" options={PAGE} />
+                <Stack.Screen name="edit-profile" options={PAGE} />
+                <Stack.Screen name="settings" options={PAGE} />
+                <Stack.Screen name="activities" options={PAGE} />
+                <Stack.Screen name="business" options={PAGE} />
+                <Stack.Screen name="empire" options={PAGE} />
+                <Stack.Screen name="tracks" options={PAGE} />
+                <Stack.Screen name="callbacks" options={PAGE} />
+                {/* The chart as a destination, not only as chart day's modal. */}
+                <Stack.Screen name="billboard" options={PAGE} />
+                {/* Every award, number one, festival slot and plaque, one shelf per year. */}
+                <Stack.Screen name="trophies" options={PAGE} />
+                {/* A conversation: its own room, so it opens over everything. */}
+                <Stack.Screen name="talk" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+
                 <Stack.Screen
                   name="interview-modal"
                   options={{ presentation: 'modal' }}
@@ -129,8 +137,6 @@ export default function RootLayout() {
                 <Stack.Screen name="plan-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="store-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="community-modal" options={{ presentation: 'modal' }} />
-                {/* Who you are (with the settings), and the big nights. */}
-                <Stack.Screen name="you-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="era-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="chart-modal" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="song-modal" options={{ presentation: 'modal' }} />

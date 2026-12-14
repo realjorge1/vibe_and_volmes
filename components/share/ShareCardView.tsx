@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ShareCardData } from '../../systems/share/shareCards';
 import { GAME_NAME } from '../../systems/share/shareCards';
+import type { ViewHandle } from '../../systems/share/shareImage';
 import { RADIUS, SPACING } from '../../constants/theme';
 import { Text } from '../ui/Typography';
 import { Plaque } from '../ceremony/Plaque';
@@ -68,7 +69,7 @@ function Wordmark() {
  * drawn in a font that has the glyphs. `collapsable={false}` keeps it one
  * native view the snapshot can find.
  */
-export const ShareCardView = forwardRef<View, { card: ShareCardData; width: number }>(function ShareCardView({ card, width }, ref) {
+export const ShareCardView = forwardRef<ViewHandle, { card: ShareCardData; width: number }>(function ShareCardView({ card, width }, ref) {
   const height = Math.round(width * CARD_RATIO);
   const plaque = card.kind === 'plaque' && card.metal;
   const big = card.headline.length <= 6 ? 64 : card.headline.length <= 14 ? 40 : 30;
@@ -157,7 +158,7 @@ export const ShareCardView = forwardRef<View, { card: ShareCardData; width: numb
 });
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS.lg, overflow: 'hidden', backgroundColor: '#0E1527' },
+  card: { borderRadius: RADIUS.lg, overflow: 'hidden', backgroundColor: '#1D1838' },
   grooves: { position: 'absolute' },
   body: { flex: 1, paddingHorizontal: SPACING.lg, paddingTop: SPACING.lg, paddingBottom: SPACING.base },
   eyebrow: { letterSpacing: 2.4, fontSize: 11 },
@@ -204,6 +205,6 @@ const styles = StyleSheet.create({
   artist: { flexShrink: 1 },
   mark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   disc: { width: 14, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
-  discHole: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#0E1527' },
+  discHole: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#1D1838' },
   markText: { fontSize: 9, letterSpacing: 1.6 },
 });

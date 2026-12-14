@@ -45,7 +45,7 @@ test('a moment hits every app at once: headline, reactions, a news article, the 
   assert.equal(m.headline, 'Nova Kay Caught Lip-Syncing');
   const feed = useSocialStore.getState().feed;
   assert.ok(feed.length >= before + 3, 'headline + reactions landed');
-  assert.ok(feed.some((p) => p.platform === 'vibestream' && p.momentId === m.id), 'VibeNews wrote it up');
+  assert.ok(feed.some((p) => p.platform === 'vibestream' && p.momentId === m.id), 'Vibeify wrote it up as an episode');
   assert.ok(useSocialStore.getState().trending.some((t) => t.hashtag === '#NovaKayLipSync'));
   assert.ok(useCareerStore.getState().history.some((h) => h.summary === m.headline), 'the Chronicle remembers');
   assert.equal(useDramaStore.getState().moments[0].id, m.id);

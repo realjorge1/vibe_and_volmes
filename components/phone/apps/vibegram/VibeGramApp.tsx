@@ -140,6 +140,7 @@ export function VibeGramApp({ origin, notifId, tab: startTab }: AppProps) {
   // A summary tap ("VibeGram · 4 new") opens on the activity heart.
   React.useEffect(() => {
     if (startTab === 'inbox') openActivity();
+    else if (startTab === 'messages') pages.push({ kind: 'messages' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

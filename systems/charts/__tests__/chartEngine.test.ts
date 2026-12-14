@@ -5,6 +5,7 @@ import {
   streamScore,
   computeChartScore,
   chartPositionFromScore,
+  getChartPosition,
   updateWeeklyCharts,
   type ChartContext,
 } from '../chartEngine';
@@ -149,4 +150,98 @@ test('updateWeeklyCharts: ctx makes label/trend/reputation lift the position', (
   const sPos = strong.entries[0]?.position ?? 101;
   const wPos = weak.entries[0]?.position ?? 101;
   assert.ok(sPos <= wPos); // more support → equal-or-better chart position
+});
+
+// ── The chart as a contest, and as a real 1-100 scale ──────────────────────
+
+test('chartPositionFromScore: the curve is continuous, not ten buckets', () => {
+  // Walk the whole chart-worthy range and collect every position it can
+  // produce. The old step function could only ever return ten values, so a
+  // song peaked at 5 or 10 and never at 7.
+  const seen = new Set<number>();
+  for (let s = 26; s <= 100; s += 0.25) {
+    const pos = chartPositionFromScore(s);
+    if (pos !== null) seen.add(pos);
+  }
+  assert.ok(seen.size > 40, `expected a real scale, got ${seen.size} distinct positions`);
+  // And the in-between places a staircase could never reach are reachable.
+  for (const wanted of [3, 7, 14, 27, 43, 68]) {
+    assert.ok(seen.has(wanted), `position ${wanted} should be reachable`);
+  }
+});
+
+test('chartPositionFromScore: monotonic across the whole range', () => {
+  let prev = Infinity;
+  for (let s = 26; s <= 100; s += 0.5) {
+    const pos = chartPositionFromScore(s);
+    assert.ok(pos !== null);
+    assert.ok((pos as number) <= prev, `score ${s} ranked worse than a lower score`);
+    prev = pos as number;
+  }
+});
+
+test('chartPositionFromScore: the field is a real contest', () => {
+  // Same record, two different months. Against a quiet field it is number
+  // one; against three monsters it is fourth. That is the whole point: the
+  // world can push the artist down.
+  const quiet = [40, 38, 20];
+  const loaded = [97, 95, 92, 40, 38];
+  assert.equal(chartPositionFromScore(90, quiet), 1);
+  assert.equal(chartPositionFromScore(90, loaded), 4);
+
+  // One rival dropping something huge costs exactly one place.
+  assert.equal(chartPositionFromScore(90, [95, 40]), 2);
+  assert.equal(chartPositionFromScore(90, [95, 93, 40]), 3);
+});
+
+test('chartPositionFromScore: a quiet chart is not an achievement', () => {
+  // A thin record in an empty world does NOT back into a number one — its
+  // own curve still caps how high it deserves to go.
+  const curveOnly = chartPositionFromScore(35);
+  assert.equal(chartPositionFromScore(35, []), curveOnly);
+  assert.equal(chartPositionFromScore(35, [10, 12]), curveOnly);
+  assert.ok((curveOnly as number) > 50, 'a 35 should be a lower-half record');
+});
+
+test('chartPositionFromScore: ranked off the chart falls off it', () => {
+  // Outscored by more than a hundred records → not on a hundred-place chart.
+  const field = Array.from({ length: 140 }, () => 95);
+  assert.equal(chartPositionFromScore(60, field), null);
+});
+
+test('getChartPosition: streams map continuously too', () => {
+  const seen = new Set<number>();
+  for (let s = 5_000; s <= 8_000_000; s = Math.round(s * 1.03)) {
+    const pos = getChartPosition(s);
+    if (pos !== null) seen.add(pos);
+  }
+  assert.ok(seen.size > 40, `expected a real scale, got ${seen.size} distinct positions`);
+  assert.equal(getChartPosition(4_999), null);
+  assert.equal(getChartPosition(20_000_000), 1);
+});
+
+test('a chart entry records why it landed there', () => {
+  // The golden path says the player can see why a song charted where it did.
+  // That is only possible if the reading survives the week it was computed in.
+  const track = makeTrack({ weeklyStreams: 900_000, releasedAtWeek: 9 });
+  const ctx: ChartContext = {
+    reputation: 70,
+    labelBacking: 60,
+    trendAlignment: 55,
+    buzzForTrack: () => 48,
+    fans: 500_000,
+    field: [95, 90, 88, 40, 30],
+  };
+  const { entries } = updateWeeklyCharts([track], 10, ctx);
+  assert.equal(entries.length, 1);
+  const entry = entries[0];
+  assert.ok(Number.isFinite(entry.score), `score should be a real number, got ${entry.score}`);
+  assert.ok(entry.factors, 'the six factors travel with the entry');
+  for (const [key, value] of Object.entries(entry.factors ?? {})) {
+    assert.ok(Number.isFinite(value), `factor ${key} should be a real number, got ${value}`);
+  }
+  assert.ok(Number.isFinite(entry.beatenBy), 'the contest is recorded too');
+  // beatenBy has to agree with the position the entry was given: you cannot
+  // be out-played by more records than there are places above you.
+  assert.ok((entry.beatenBy as number) <= entry.position - 1);
 });

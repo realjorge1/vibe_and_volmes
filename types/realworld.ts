@@ -14,7 +14,7 @@ export interface RealHeadline {
   title: string;
   /** The publication ("ESPN", "The Verge"). */
   source: string;
-  /** The article (opened in the browser from VibeNews). */
+  /** The article (opened in the browser from a Vibeify episode). */
   url: string;
   /** When it was published (ms). */
   at: number;

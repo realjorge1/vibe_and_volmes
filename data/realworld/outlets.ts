@@ -3,7 +3,7 @@ import type { RegularAccount } from '../social/everyday/accounts';
 /**
  * The pages that post real-world news in the game's apps. Their names are
  * made up (no real outlet's name or logo), and every post credits the real
- * publication it comes from ("via ESPN"). VibeNews shows the publication
+ * publication it comes from ("via ESPN"). Vibeify shows the publication
  * itself, like Google News does.
  */
 export const REAL_OUTLETS: readonly RegularAccount[] = [

@@ -8,6 +8,7 @@ import type {
   DreamRecord,
   Era,
   Seed,
+  SeedLogEntry,
   WantLogEntry,
 } from '../types/identity';
 import type { WeeklyRun } from '../types/weekly';
@@ -31,6 +32,11 @@ interface IdentityState {
   seeds: Seed[];
   /** Seeds that paid off this life. */
   callbacksPaid: number;
+  /** Seeds planted this life, and seeds that faded with nothing coming of them. */
+  seedsPlanted: number;
+  seedsFaded: number;
+  /** The latest seeds behind the artist, newest first. */
+  seedLog: SeedLogEntry[];
   eras: Era[];
   currentEraId: string | null;
   comeback: ComebackState | null;
@@ -49,7 +55,10 @@ interface IdentityActions {
   setDreamOffer: (offer: DreamOffer | null) => void;
   logDream: (record: DreamRecord) => void;
   addSeed: (seed: Seed) => void;
-  removeSeed: (id: string, paid: boolean) => void;
+  /** A seed is spent. Paid off with `title`, it is logged as having come back. */
+  removeSeed: (id: string, paid: boolean, week?: number, title?: string) => void;
+  /** Forget the seeds whose window closed by `week`, logging each as faded. */
+  fadeSeeds: (week: number) => void;
   setSeeds: (seeds: Seed[]) => void;
   addEra: (era: Era) => void;
   updateEra: (id: string, patch: Partial<Era>) => void;
@@ -73,6 +82,9 @@ const DEFAULT_STATE: IdentityState = {
   dreamLog: [],
   seeds: [],
   callbacksPaid: 0,
+  seedsPlanted: 0,
+  seedsFaded: 0,
+  seedLog: [],
   eras: [],
   currentEraId: null,
   comeback: null,
@@ -83,6 +95,10 @@ const DEFAULT_STATE: IdentityState = {
 };
 
 const SAVE_KEY = 'identity';
+/** Seeds held at once; the oldest goes when a new one would pass this. */
+const MAX_SEEDS = 40;
+/** Seeds behind the artist kept for the Might Come Back screen. */
+const MAX_SEED_LOG = 20;
 
 export const useIdentityStore = create<IdentityState & IdentityActions>((set, get) => ({
   ...DEFAULT_STATE,
@@ -112,13 +128,37 @@ export const useIdentityStore = create<IdentityState & IdentityActions>((set, ge
   },
 
   addSeed(seed) {
-    set({ seeds: [...get().seeds, seed].slice(-40) });
+    set({ seeds: [...get().seeds, seed].slice(-MAX_SEEDS), seedsPlanted: get().seedsPlanted + 1 });
   },
 
-  removeSeed(id, paid) {
+  removeSeed(id, paid, week, title) {
+    const seed = get().seeds.find((s) => s.id === id);
+    if (!seed) return;
+    const entry: SeedLogEntry | null =
+      paid && week !== undefined
+        ? { id: seed.id, note: seed.note, plantedWeek: seed.plantedWeek, endedWeek: week, outcome: 'came-back', title }
+        : null;
     set({
       seeds: get().seeds.filter((s) => s.id !== id),
       callbacksPaid: get().callbacksPaid + (paid ? 1 : 0),
+      seedLog: entry ? [entry, ...get().seedLog].slice(0, MAX_SEED_LOG) : get().seedLog,
+    });
+  },
+
+  fadeSeeds(week) {
+    const faded = get().seeds.filter((s) => week >= s.expiresWeek);
+    if (faded.length === 0) return;
+    const entries: SeedLogEntry[] = faded.map((s) => ({
+      id: s.id,
+      note: s.note,
+      plantedWeek: s.plantedWeek,
+      endedWeek: s.expiresWeek,
+      outcome: 'faded',
+    }));
+    set({
+      seeds: get().seeds.filter((s) => week < s.expiresWeek),
+      seedsFaded: get().seedsFaded + faded.length,
+      seedLog: [...entries, ...get().seedLog].slice(0, MAX_SEED_LOG),
     });
   },
 
@@ -170,6 +210,9 @@ export const useIdentityStore = create<IdentityState & IdentityActions>((set, ge
       dreamLog: s.dreamLog,
       seeds: s.seeds,
       callbacksPaid: s.callbacksPaid,
+      seedsPlanted: s.seedsPlanted,
+      seedsFaded: s.seedsFaded,
+      seedLog: s.seedLog,
       eras: s.eras,
       currentEraId: s.currentEraId,
       comeback: s.comeback,

@@ -118,7 +118,7 @@ const love = (n: number) =>
 /** Time with anyone in the artist's life (Life · People). */
 const people = (n: number) =>
   more(
-    n === 1 ? 'Spend time with someone (Life · People)' : `Spend time with people ${n} times (Life · People)`,
+    n === 1 ? 'Spend time with someone (Relationships)' : `Spend time with people ${n} times (Relationships)`,
     (s) => num(s.activityCounts?.people),
     n
   );
@@ -171,13 +171,13 @@ function critics(min: number): WeeklyStep {
   };
 }
 
-/** Below this fame a song rarely reaches the Hot 50, so the step asks for fans instead. */
+/** Below this fame a song rarely reaches the Hot 100, so the step asks for fans instead. */
 export const CHART_FAME = 3;
 
 function chartOrFans(pct: number, floor: number): WeeklyStep {
   const fans = fansUp(pct, floor);
   return {
-    label: (b) => (num(b.fameLevel) >= CHART_FAME ? 'Get a new song on the Hot 50' : (fans.label as (b: S) => string)(b)),
+    label: (b) => (num(b.fameLevel) >= CHART_FAME ? 'Get a new song on the Hot 100' : (fans.label as (b: S) => string)(b)),
     progress: (now, b) =>
       num(b.fameLevel) >= CHART_FAME ? { have: Math.max(0, num(now.charted) - num(b.charted)), need: 1 } : fans.progress(now, b),
   };

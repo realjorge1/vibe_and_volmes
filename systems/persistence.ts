@@ -14,6 +14,7 @@ import { useCultureStore } from '../store/cultureStore';
 import { useProgressionStore } from '../store/progressionStore';
 import { useLiveStore } from '../store/liveStore';
 import { useStatusStore } from '../store/statusStore';
+import { useVibeStore } from '../store/vibeStore';
 import { usePlanStore } from '../store/planStore';
 import { useCommunityStore } from '../store/communityStore';
 import { useWorldStore } from '../store/worldStore';
@@ -30,6 +31,7 @@ import { useMilestoneStore } from '../store/milestoneStore';
 import { useCeremonyStore } from '../store/ceremonyStore';
 import { useCrossoverStore } from '../store/crossoverStore';
 import { useGuideStore } from '../store/guideStore';
+import { useTalkStore } from '../store/talkStore';
 
 /**
  * Every per-save store except the NPC world. Cheap enough to call after each
@@ -67,6 +69,8 @@ export function saveProgress(): void {
   useCeremonyStore.getState().save();
   useCrossoverStore.getState().save();
   useGuideStore.getState().save();
+  useTalkStore.getState().save();
+  useVibeStore.getState().save();
   // Premium entitlements self-save on mutation (own table), like metaStore.
 }
 

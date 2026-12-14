@@ -55,7 +55,7 @@ export function GalleryGrid({ items, multi, order, focus, onPress, onEndReached,
       extraData={[focusKey, multi, order]}
       numColumns={columns}
       columnWrapperStyle={styles.row}
-      ListHeaderComponent={header}
+      ListHeaderComponent={header ?? undefined}
       onEndReached={onEndReached}
       onEndReachedThreshold={1.5}
       initialNumToRender={24}

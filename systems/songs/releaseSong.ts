@@ -63,6 +63,8 @@ export function releaseDraft(draft: SongDraft): ReleasedSong | null {
   music.addTrack(release.track);
   trackOnce('first_release');
   music.setLastRelease(release);
+  // Release week's plays count whether or not it charted.
+  music.addStreams(release.streamCount);
   if (release.chartPosition !== null) {
     music.addChartEntry({
       week,

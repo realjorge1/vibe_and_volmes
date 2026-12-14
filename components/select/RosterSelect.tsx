@@ -66,7 +66,7 @@ export function RosterSelect({ roster, focused, onFocus, onSelect, onRandom, ban
         <View style={[styles.hero, { height: heroH, borderColor: focused.color }]}>
           <FighterArt faceKey={focused.face} look={focused.look} width={heroW - 4} height={heroH - 4} radius={RADIUS.xl - 2} fill={0.3} />
           <LinearGradient
-            colors={['rgba(6,10,20,0)', 'rgba(6,10,20,0.35)', 'rgba(6,10,20,0.94)']}
+            colors={['rgba(18,14,36,0)', 'rgba(18,14,36,0.35)', 'rgba(18,14,36,0.94)']}
             locations={[0, 0.5, 1]}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
@@ -135,10 +135,10 @@ const styles = StyleSheet.create({
   heroText: { position: 'absolute', left: SPACING.base, right: SPACING.base, bottom: SPACING.md },
   name: {
     color: '#FFFFFF',
-    fontFamily: FONTS.families.display['800'],
-    fontSize: 40,
-    lineHeight: 43,
-    letterSpacing: 0.2,
+    fontFamily: FONTS.families.body['800'],
+    fontSize: 31,
+    lineHeight: 37,
+    letterSpacing: -0.8,
   },
   flavor: { marginTop: 2 },
   powers: { marginTop: SPACING.lg },
@@ -156,8 +156,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: COLORS.surfaceSolid,
   },
-  dim: { backgroundColor: 'rgba(6,10,20,0.38)' },
-  tileLabel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 3, alignItems: 'center', backgroundColor: 'rgba(6,10,20,0.72)' },
-  tileText: { fontSize: 9, letterSpacing: 1 },
+  dim: { backgroundColor: 'rgba(18,14,36,0.38)' },
+  tileLabel: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 3, alignItems: 'center', backgroundColor: 'rgba(18,14,36,0.72)' },
+  tileText: { fontSize: 9.5, letterSpacing: 0.4 },
   footer: { paddingHorizontal: PAD, paddingTop: SPACING.sm, paddingBottom: SPACING.sm },
 });

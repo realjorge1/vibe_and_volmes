@@ -34,6 +34,12 @@ export interface LegalCase {
   lawyer: LawyerTier | null;
   verdictWeek: number | null;
   sentenceWeeks: number;
+  /**
+   * The sentence as handed down, before anything that happened on the inside
+   * added to it, so added time can be capped (systems/legal MAX_ADDED_TIME).
+   * Absent on saves from before the cap, which read as "nothing added yet".
+   */
+  baseSentenceWeeks?: number;
   jailStartWeek: number | null;
   releaseWeek: number | null;
   /** Fugitive: the week the manhunt started. */

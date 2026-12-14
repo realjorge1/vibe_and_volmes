@@ -2,9 +2,11 @@ import type { PlayerStats } from '../../types/player';
 import type { Track } from '../../types/music';
 import type { ChartContext } from './chartEngine';
 import { useLabelStore } from '../../store/labelStore';
+import { useCalendarStore } from '../../store/calendarStore';
 import { LABELS } from '../../data/industry/labels';
 import { getCultureBias } from '../culture/cultureEngine';
 import { clamp } from '../../utils/random';
+import { projectPoolScores } from './chartBoard';
 
 /**
  * Assembles the LIVE, world-state chart factors (label, culture, reputation)
@@ -48,6 +50,20 @@ export function liveChartReads(stats: PlayerStats): {
 }
 
 /**
+ * THE FIELD this week: what the artist's records are actually up against.
+ *
+ * These are the world's songs already in circulation — the same pool the Hot
+ * 50 is built from (`store/calendarStore.npcSongs`) — projected one week
+ * forward so the comparison is against where those records are going, not
+ * where they were. The board re-steps the same pool with a little noise when
+ * it draws, so a neighbour can end up a place either side; the artist's own
+ * position is this rank.
+ */
+export function chartField(week: number): readonly number[] {
+  return projectPoolScores(useCalendarStore.getState().npcSongs, week);
+}
+
+/**
  * Build the per-week chart context. `latestBuzz` (0-100) is the social-buzz
  * lift for the freshest release (e.g. derived from the trend board); older
  * catalog tracks ride the shared trend alignment but carry no fresh buzz.
@@ -55,12 +71,14 @@ export function liveChartReads(stats: PlayerStats): {
 export function buildWeeklyChartContext(
   stats: PlayerStats,
   latestTrackId: string | null,
-  latestBuzz: number
+  latestBuzz: number,
+  week?: number
 ): ChartContext {
   const reads = liveChartReads(stats);
   return {
     ...reads,
     fans: stats.fans,
+    field: week === undefined ? undefined : chartField(week),
     buzzForTrack: (track: Track) =>
       track.id === latestTrackId ? clamp(latestBuzz, 0, 100) : 0,
   };

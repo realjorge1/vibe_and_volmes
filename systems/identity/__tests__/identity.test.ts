@@ -5,7 +5,7 @@ import { WANTS, getWant, WANT_SLOTS, MAX_FEARS } from '../../../data/identity/wa
 import { DREAMS } from '../../../data/identity/dreams';
 import { TRAITS, TRAIT_RULES, STARTER_TRAITS, getTrait } from '../../../data/identity/traits';
 import { fillWantText, judgeWants, rollWants, wantWeight } from '../wantsEngine';
-import { isRipe, liveSeeds, makeSeed, seedForTrigger } from '../seedEngine';
+import { FADING_WEEKS, isRipe, liveSeeds, makeSeed, pastSeedLines, seedForTrigger, seedLines, whenPhrase } from '../seedEngine';
 import { traitTag, traitsFromTags } from '../traitTags';
 import { BASE_STATS } from '../../../constants/gameConfig';
 
@@ -183,6 +183,45 @@ test('seeds ripen, bind the oldest of their kind, and expire', () => {
   assert.equal(seedForTrigger({ type: 'seed_ripe', seed: 'lent-money', npcStages: ['rising'] }, [a, b], 20, stage)?.name, 'Kim');
   assert.equal(seedForTrigger({ type: 'seed_ripe', seed: 'other' }, [a, b], 20, stage), null);
   assert.equal(liveSeeds([a, b], a.expiresWeek).length, 1);
+});
+
+test('the Might Come Back lines: newest first, in words, stirring then fading, never past their window', () => {
+  const plant = { kind: 'lent-money', after: [10, 10] as [number, number], note: 'You lent Dre $500.', name: 'Dre', npcId: 'npc-1' };
+  const old = makeSeed(plant, 5, () => 0); // ripe at 15, gone at 45
+  const fresh = makeSeed({ ...plant, kind: 'hometown-promise', note: 'You promised your old school a show.', name: undefined, npcId: undefined }, 30, () => 0);
+  const rival = makeSeed({ ...plant, note: 'You joked about Vee.', name: 'Vee', npcId: undefined, rivalId: 'r-1' }, 29, () => 0);
+
+  const at30 = seedLines([old, fresh, rival], 30);
+  assert.deepEqual(at30.map((l) => l.note), ['You promised your old school a show.', 'You joked about Vee.', 'You lent Dre $500.'], 'newest first');
+  assert.deepEqual(at30.map((l) => l.who), ['nobody', 'rival', 'someone']);
+  assert.equal(at30[0].when, 'This month');
+  assert.equal(at30[1].when, 'Last month');
+  assert.equal(at30[2].when, 'Two years ago');
+  assert.equal(at30[0].stirring, false, 'not ripe yet');
+  assert.equal(at30[2].stirring, true, 'ripe and far from its end');
+  assert.equal(at30[2].fading, false);
+
+  const nearEnd = seedLines([old], old.expiresWeek - FADING_WEEKS);
+  assert.equal(nearEnd[0].fading, true);
+  assert.equal(nearEnd[0].stirring, false, 'fading replaces stirring');
+  assert.equal(seedLines([old], old.expiresWeek).length, 0, 'past its window it is not listed');
+  // No numbers on the screen: nothing but words.
+  for (const l of at30) assert.ok(!/\d/.test(l.when), l.when);
+});
+
+test('the seeds behind you say whether they came back', () => {
+  const lines = pastSeedLines(
+    [
+      { id: 'a', note: 'You lent Dre $500.', plantedWeek: 5, endedWeek: 20, outcome: 'came-back', title: 'Dre Made It' },
+      { id: 'b', note: 'You promised a show.', plantedWeek: 2, endedWeek: 40, outcome: 'faded' },
+    ],
+    41
+  );
+  assert.deepEqual(lines.map((l) => l.id), ['b', 'a'], 'most recently ended first');
+  assert.equal(lines[0].when, 'Never came back');
+  assert.equal(lines[1].when, 'Came back a year ago');
+  assert.equal(lines[1].title, 'Dre Made It');
+  assert.equal(whenPhrase(0), 'This month');
 });
 
 test('traits are tags with a prefix', () => {

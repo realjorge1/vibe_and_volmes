@@ -3,6 +3,7 @@ import type { NotificationActor, NotificationDraft, PhoneApp, PhoneNotification 
 import type { ThreadReply } from '../social/threadGenerator';
 import type { DmThread } from '../../types/drama';
 import { planPostMedia, newsPhoto } from '../visuals/scenes';
+import { episodeTitle, showNameOf } from '../vibeify/shows';
 import { planClip } from '../visuals/clips';
 
 /**
@@ -10,8 +11,8 @@ import { planClip } from '../visuals/clips';
  *
  * Each app words its pings the way the real one does: Chirp leads with the
  * person, VibeGram puts your handle on top and "username liked your post."
- * underneath, TokTalk says "commented:" after the name, VibeNews pushes the
- * headline. Pure: drafts only, delivery happens elsewhere.
+ * underneath, TokTalk says "commented:" after the name, Vibeify leads with
+ * what happened to your music. Pure: drafts only, delivery happens elsewhere.
  */
 
 export interface Me {
@@ -25,12 +26,12 @@ export interface Me {
 /** Per-app presentation of a notification: channel, status-bar icon, color. */
 export const NOTIFY_APPS: Record<
   PhoneApp,
-  { channel: string; channelName: string; description: string; icon: 'chirp' | 'vibegram' | 'toktalk' | 'pulsenews' | 'career'; color: string; name: string }
+  { channel: string; channelName: string; description: string; icon: 'chirp' | 'vibegram' | 'toktalk' | 'vibeify' | 'career'; color: string; name: string }
 > = {
   chirper: { channel: 'chirp', channelName: 'Chirp', description: 'Mentions, replies, likes and new followers', icon: 'chirp', color: '#4DA8FF', name: 'Chirp' },
   flashpic: { channel: 'vibegram', channelName: 'VibeGram', description: 'Likes, comments, follows and stories', icon: 'vibegram', color: '#FF5FA2', name: 'VibeGram' },
   tunetok: { channel: 'toktalk', channelName: 'TokTalk', description: 'Likes, comments, follows and your sounds', icon: 'toktalk', color: '#FF4FA3', name: 'TokTalk' },
-  vibestream: { channel: 'pulsenews', channelName: 'VibeNews', description: 'Breaking music news', icon: 'pulsenews', color: '#E3294A', name: 'VibeNews' },
+  vibestream: { channel: 'vibeify', channelName: 'Vibeify', description: 'Your streams, playlist adds and new episodes', icon: 'vibeify', color: '#A08BFF', name: 'Vibeify' },
   game: { channel: 'career', channelName: 'Career', description: 'Level-ups, badges and energy', icon: 'career', color: '#8B6CFF', name: 'Vibe & Volumes' },
 };
 
@@ -91,7 +92,7 @@ export function mentionDraft(post: SocialPost, me: Me): NotificationDraft {
     case 'tunetok':
       return { ...base, kind: 'mention', title: a.username, body: `mentioned you in a video: ${snippet(post.content)}` };
     case 'vibestream':
-      return { ...base, kind: 'news', title: post.content, body: `${a.username} · Top story` };
+      return { ...base, kind: 'news', title: episodeTitle(post), body: `${showNameOf(a.id, a.username)} · New episode` };
   }
 }
 
@@ -282,6 +283,21 @@ export function viewsDraft(mine: SocialPost, me: Me): NotificationDraft {
 /** One of the game's own moments: a level, a badge, a full tank. */
 export function gameDraft(kind: 'level' | 'achievement' | 'energy' | 'info', title: string, body: string, color: string, href: string): NotificationDraft {
   return { app: 'game', kind, title, body, color, target: { kind: 'route', href } };
+}
+
+/**
+ * Vibeify about the artist's own music: a milestone, a playlist add, the
+ * month's numbers. It opens the app on the tab that shows the proof.
+ */
+export function vibeifyDraft(title: string, body: string, tab: 'home' | 'artist' | 'stats', trackId?: string): NotificationDraft {
+  return {
+    app: 'vibestream',
+    kind: 'info',
+    title,
+    body,
+    target: { kind: 'tab', tab },
+    ...(trackId ? { image: { trackId } } : {}),
+  };
 }
 
 /** One line of an app's grouped summary ("username liked your post."). */

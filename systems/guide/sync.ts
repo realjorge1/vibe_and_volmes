@@ -10,6 +10,7 @@ import { useProgressionStore } from '../../store/progressionStore';
 import { useGuideStore } from '../../store/guideStore';
 import { VENTURES } from '../../data/mogul/ventures';
 import { canStartLabel } from '../mogul/mogulEngine';
+import { isEnabled } from '../../constants/featureFlags';
 import { revealsDue, type DisclosureFacts, type RevealId } from './disclosure';
 
 /** The disclosure facts, read from the stores. */
@@ -39,6 +40,7 @@ export function disclosureFacts(): DisclosureFacts | null {
     ventures: mogul.ventures.length,
     canStartLabel: canStartLabel(fans, level, player.money, !!mogul.label).ok,
     canStartVenture: VENTURES.some((d) => fans >= d.minFans && level >= d.minLevel && player.money >= d.cost),
+    mogulEnabled: isEnabled('mogulEmpire'),
   };
 }
 

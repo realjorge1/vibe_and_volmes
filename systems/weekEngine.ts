@@ -17,7 +17,9 @@ import { getGenre } from '../data/genres';
 import { generateWeekEvents, type EventContext } from './events/eventEngine';
 import { updateWeeklyCharts } from './charts/chartEngine';
 import { buildWeeklyChartContext } from './charts/chartContext';
+import { logStreamingWeek } from './vibeify/log';
 import { releaseProgressNote, rollBreakout } from './music/releaseCurve';
+import { fanErosion } from './music/fanGrowth';
 import { generateFeed } from './social/feedGenerator';
 import { laneInput, syncCastLinks } from './social/celebContext';
 import { everydayTrends } from './social/everyday';
@@ -28,10 +30,12 @@ import { runPhase3Week } from './simulation/phase3Tick';
 import { getCultureBias } from './culture/cultureEngine';
 import { enhanceCurrentFeedAsync } from '../ai/pipelines/socialEnhancer';
 import { pruneCache } from '../ai/cache/genCache';
-import { weeklyStatDecay } from '../utils/statHelpers';
+import { formatFanCount, weeklyStatDecay } from '../utils/statHelpers';
 import { ageAtWeek, birthdayBeat, birthdayLines, lifeStageForAge } from './life/age';
 import { useActivityStore } from '../store/activityStore';
 import { usePeopleStore } from '../store/peopleStore';
+import { runFlashMonth } from './life/flashTick';
+import { runVibeMonth } from './vibe/vibeTick';
 import { useShowStore } from '../store/showStore';
 import { activePeople } from './life/peopleEngine';
 import { PLAYED_LIVE_TAG } from './show/showTags';
@@ -146,6 +150,7 @@ export function buildEventContext(): EventContext {
     hasReleasedTrack: music.hasReleasedTrack(),
     eventHistory: game.eventHistory,
     eventCooldowns: game.eventCooldowns,
+    toldTellings: game.toldTellings,
     hasContract,
     onTour: useTourStore.getState().isOnTour(),
     controversyActive:
@@ -270,30 +275,40 @@ export function initializeFirstWeek(): void {
 }
 
 /**
- * End-of-week transition. The player has resolved this week's events;
- * roll the world forward and stage the next week.
+ * The shared state of one month's turnover, passed between its phases.
  *
- * Pass the reactions/event ids gathered from this week's resolved
- * events so social reflects what just happened.
+ * These are the only values that genuinely cross phase boundaries. Naming
+ * them is the point: the ordering constraints inside this transition used to
+ * live solely in the comments of a single 250-line function, which made every
+ * addition "step 21" and made none of it callable from a test.
  */
-export function runWeekTransition(
-  eventReactions: SocialReactionType[],
-  eventIds: string[]
-): void {
-  // Activities done this week feed the same social mood as the events.
-  const activity = useActivityStore.getState().drainPending();
-  const recentReactions = [...eventReactions, ...activity.reactions];
-  const recentEventIds = [...eventIds, ...activity.storyIds];
+interface MonthTurnover {
+  /** Reactions from this month's events and activities, for the feed. */
+  recentReactions: SocialReactionType[];
+  /** Event ids behind those reactions. */
+  recentEventIds: string[];
+  /** Fans before the world rolled, so XP can reward true growth. */
+  fansBefore: number;
+  /** The recomputed chart, which the board needs after the clock moves. */
+  chartUpdate: ReturnType<typeof updateWeeklyCharts>;
+  /** Lines about what the catalog did, shown once the clock has moved. */
+  releaseNotes: string[];
+  /** The month now being entered. Set by `turnTheCalendar`. */
+  newWeek: number;
+  /** Social beats the ecosystem tick produced, for the feed. */
+  socialBeats: string[];
+}
 
+/**
+ * PHASE 1 — settle the month just played: what it cost, what the catalog
+ * earned, who turned up. Nothing here knows about the next month yet.
+ */
+function settleTheMonthJustPlayed(turnover: MonthTurnover): void {
   const player = usePlayerStore.getState();
   const game = useGameStore.getState();
   const music = useMusicStore.getState();
-
   const current = player.player;
   if (!current) return;
-
-  // Snapshot fans before the world rolls so XP can reward true growth.
-  const fansBefore = current.stats.fans;
 
   // 1. The month costs energy (the Deck won't get here without it), and low
   //    mental health worsens.
@@ -345,24 +360,48 @@ export function runWeekTransition(
   const chartCtx = buildWeeklyChartContext(
     usePlayerStore.getState().player!.stats,
     latest?.id ?? null,
-    Math.max(0, Math.min(100, (trendMult - 1) * 100))
+    Math.max(0, Math.min(100, (trendMult - 1) * 100)),
+    // The week being charted, so the artist's songs are ranked against the
+    // world's records as they stand that week rather than scored in a vacuum.
+    game.week + 1
   );
-  const chartUpdate = updateWeeklyCharts(discography, game.week + 1, chartCtx);
-  for (const t of chartUpdate.tracks) {
+  turnover.chartUpdate = updateWeeklyCharts(discography, game.week + 1, chartCtx);
+  for (const t of turnover.chartUpdate.tracks) {
     music.updateTrack(t.id, t);
   }
-  for (const entry of chartUpdate.entries) {
+  for (const entry of turnover.chartUpdate.entries) {
     music.addChartEntry(entry);
   }
+  // The month's plays across the whole catalog, charting or not.
+  music.addStreams(turnover.chartUpdate.weeklyStreamTotal);
   // Fans arrive with the plays, week by week, not all on release day.
-  if (chartUpdate.fansGained > 0) {
-    player.updateStats([{ stat: 'fans', delta: chartUpdate.fansGained }]);
+  if (turnover.chartUpdate.fansGained > 0) {
+    player.updateStats([{ stat: 'fans', delta: turnover.chartUpdate.fansGained }]);
   }
-  const releaseNotes: string[] = [];
-  for (const next of chartUpdate.tracks) {
+  // And they drift away when the artist gives them nothing. This is what
+  // makes a fall possible at all — without it the fan base only ever rose,
+  // and the career arc could never leave the come-up.
+  const lastRelease = music.discography.reduce(
+    (latest, t) => Math.max(latest, t.releasedAtWeek),
+    0
+  );
+  if (lastRelease > 0) {
+    const stats = usePlayerStore.getState().player!.stats;
+    const lost = fanErosion(stats.fans, game.week + 1 - lastRelease, stats.fanLoyalty);
+    if (lost > 0) {
+      player.updateStats([{ stat: 'fans', delta: -lost }]);
+      useGameStore
+        .getState()
+        .addWeekSummaryNotes([
+          `${formatFanCount(lost)} people stopped listening. You haven't put anything out in a while.`,
+        ]);
+    }
+  }
+  const releaseNotes = turnover.releaseNotes;
+  for (const next of turnover.chartUpdate.tracks) {
     const prev = music.discography.find((t) => t.id === next.id);
     if (!prev || prev === next) continue;
-    const position = chartUpdate.entries.find((e) => e.trackId === next.id)?.position ?? null;
+    const position = turnover.chartUpdate.entries.find((e) => e.trackId === next.id)?.position ?? null;
     const fansWon = (next.fansEarned ?? 0) - (prev.fansEarned ?? 0);
     // Breakouts and chart moves for any song; plain growth for the latest only.
     const note = releaseProgressNote(prev, next, position, fansWon);
@@ -373,6 +412,18 @@ export function runWeekTransition(
 
   // 3. Organic relationship growth.
   maybeIntroduceRival(current);
+}
+
+/**
+ * PHASE 2 — turn the calendar. After this the clock has moved, and the law
+ * has had first say, so everything downstream sees the new month and whether
+ * the artist is inside.
+ */
+function turnTheCalendar(turnover: MonthTurnover): void {
+  const game = useGameStore.getState();
+  const current = usePlayerStore.getState().player;
+  if (!current) return;
+  const releaseNotes = turnover.releaseNotes;
 
   // 4. Advance the clock.
   game.advanceWeek();
@@ -390,10 +441,22 @@ export function runWeekTransition(
   //     Everything after sees whether the artist is inside.
   runLegalWeek(newWeek);
 
+  turnover.newWeek = newWeek;
+}
+
+/**
+ * PHASE 3 — live the new month: every subsystem takes its turn, in an order
+ * that matters and is commented where it does.
+ */
+function liveTheNewMonth(turnover: MonthTurnover): void {
+  const newWeek = turnover.newWeek;
+  const chartUpdate = turnover.chartUpdate;
+
   // 5. Phase 3 ecosystem tick: labels, tours, rivalries, PR, career arc,
   //    mental health, dynamic history — all resolved through the shared
   //    influence graph. Surface its notes in the week summary.
   const phase3 = runPhase3Week(newWeek);
+  turnover.socialBeats = phase3.socialBeats;
   useGameStore.getState().addWeekSummaryNotes(phase3.notes);
 
   // 5b. The living world advances one step of its own life independently of the
@@ -444,13 +507,31 @@ export function runWeekTransition(
   //     is celebrated once (Deck line, ceremony, the internet).
   checkMilestones();
 
+  // 5i. Who the artist has been behaving like, as a quiet drift and one line.
+  //      Reads what they did, never what they chose.
+  runVibeMonth();
+
+  // 5j. The month's small weather: the shower you slipped in, the phone in
+  //     the toilet, the money somebody left in your jacket. Nothing here is
+  //     a decision and none of it interrupts — it waits in the recap.
+  runFlashMonth(newWeek);
+}
+
+/**
+ * PHASE 4 — stage what comes next: the slate, the feed, the rewards, the
+ * numbers, the ending, and the save. Reads resolved state and drives nothing.
+ */
+function stageWhatComesNext(turnover: MonthTurnover): void {
+  const game = useGameStore.getState();
+  const { newWeek, recentReactions, recentEventIds, socialBeats, fansBefore } = turnover;
+
   // 6. Stage next week's events (now aware of Phase 3 state).
   const ctx = buildEventContext();
   game.setActiveEvents(generateWeekEvents(ctx));
 
   // 7. Regenerate the social world reflecting what just happened,
   //    including the dramatic beats Phase 3 produced.
-  refreshSocial(recentReactions, [...recentEventIds, ...phase3.socialBeats]);
+  refreshSocial(recentReactions, [...recentEventIds, ...socialBeats]);
   // 7b. The artist's phone buzzes with the posts worth a push.
   notifyNewWeek();
 
@@ -464,12 +545,74 @@ export function runWeekTransition(
   //    progression dopamine spine. Reads resolved state, drives nothing.
   awardWeeklyXp(recentReactions, fansBefore);
 
+  // 9a. The month's numbers, recorded once the month has actually happened:
+  //     Statistics' charts, and Vibeify's graph.
+  //
+  //     Both are taken HERE, at the end, rather than halfway through the
+  //     transition. The streaming log used to be banked right after the chart
+  //     recompute, which meant it stored the fan count from the middle of the
+  //     month while events, people, drama and the ecosystem tick all went on
+  //     to move it — so Vibeify's graph and the artist's actual following
+  //     disagreed, by a little, every single month.
+  recordMonthStats(newWeek);
+  logStreamingWeek(newWeek, turnover.chartUpdate.tracks);
+
   // 9b. Does the career end here? The last line goes in the Deck, and the
   //     end screen takes over from the next render.
   checkForEnding(newWeek);
 
   // 10. Persist everything.
   saveAll();
+}
+
+/**
+ * End-of-week transition. The player has resolved this week's events;
+ * roll the world forward and stage the next week.
+ *
+ * Pass the reactions/event ids gathered from this week's resolved
+ * events so social reflects what just happened.
+ *
+ * The four phases run in this order and the order is load-bearing: the month
+ * is settled before the clock moves, the clock moves before the world lives
+ * the new month, and nothing is staged until the month has happened.
+ */
+export function runWeekTransition(
+  eventReactions: SocialReactionType[],
+  eventIds: string[]
+): void {
+  // Activities done this week feed the same social mood as the events.
+  const activity = useActivityStore.getState().drainPending();
+  const current = usePlayerStore.getState().player;
+  if (!current) return;
+
+  const turnover: MonthTurnover = {
+    recentReactions: [...eventReactions, ...activity.reactions],
+    recentEventIds: [...eventIds, ...activity.storyIds],
+    // Snapshot fans before the world rolls so XP can reward true growth.
+    fansBefore: current.stats.fans,
+    chartUpdate: { tracks: [], entries: [], weeklyStreamTotal: 0, fansGained: 0 },
+    releaseNotes: [],
+    newWeek: useGameStore.getState().week,
+    socialBeats: [],
+  };
+
+  settleTheMonthJustPlayed(turnover);
+  turnTheCalendar(turnover);
+  liveTheNewMonth(turnover);
+  stageWhatComesNext(turnover);
+}
+
+/** Keep the artist's numbers as they stand now, as this month's point. */
+export function recordMonthStats(week: number): void {
+  const p = usePlayerStore.getState().player;
+  if (!p) return;
+  useCareerStore.getState().recordStats({
+    week,
+    fans: p.stats.fans,
+    money: p.money,
+    reputation: p.stats.reputation,
+    streams: useMusicStore.getState().totalStreams,
+  });
 }
 
 /**

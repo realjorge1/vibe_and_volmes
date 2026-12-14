@@ -209,7 +209,7 @@ export function reactToNewLook(count: number): SocialPost[] {
   return out;
 }
 
-/** Hot moments get written up on VibeNews too, with a photo of what it's about. */
+/** Hot moments get written up for Vibeify's shows too, with a photo of what it's about. */
 export function newsArticle(moment: Moment): SocialPost | null {
   const player = usePlayerStore.getState().player;
   if (!player) return null;
